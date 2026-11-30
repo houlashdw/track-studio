@@ -23,6 +23,24 @@ def load(root, adapter_glob=''):
     return type('Ctx', (), dict(dit=dit, lm=lm, sep=sep, has_voice=has_voice))()
 
 
+def song(self, q):
+    """целая песня от ACE (text2music без исходного аудио), голосовой адаптер включён; возвращает полный микс mp3, без demucs"""
+    import subprocess
+    from acestep.inference import GenerationParams, GenerationConfig, generate_music
+    T0 = time.time(); voice = float(q.get('voice', 1.0)) if self.has_voice else 0.0
+    if self.has_voice:
+        self.dit.set_use_lora(voice > 0)
+        if voice > 0: self.dit.set_lora_scale(voice)
+    seed = int(q.get('seed', -1))
+    p = GenerationParams(task_type='text2music', caption=('vc2, ' if voice > 0 else '') + q.get('caption', 'female vocal'), lyrics=q.get('lyrics', ''), bpm=q.get('bpm') or None,
+                         vocal_language=q.get('lang', 'unknown'), duration=float(q.get('duration', 75)), inference_steps=int(q.get('steps', 40)), seed=seed)
+    r = generate_music(self.dit, self.lm, p, GenerationConfig(batch_size=1, audio_format='wav', use_random_seed=seed < 0), save_dir='/tmp/lg')
+    if not (r.success and r.audios): raise RuntimeError(str(getattr(r, 'error', r)))
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', r.audios[0]['path'], '-b:a', '192k', '/tmp/song.mp3'], check=True)
+    print('song: всего %.0f с' % (time.time() - T0), flush=True)
+    return open('/tmp/song.mp3', 'rb').read()
+
+
 def lego(self, q, beat_path):
     import subprocess, numpy as np, torch, soundfile as sf
     from acestep.inference import GenerationParams, GenerationConfig, generate_music

@@ -17,9 +17,9 @@ def kaggle_lego_many(qs):
     """все дубли голоса — одним запуском ноутбука Kaggle (по очереди на одной T4)"""
     t0 = time.time(); d = tempfile.mkdtemp()
     slug = 'tsv-' + secrets.token_hex(3); KREF = KU + '/' + slug   # каждый раз новый ноутбук: новая версия старого висела в очереди
-    open(d + '/beat.mp3', 'wb').write(base64.b64decode(qs[0]['beat_b64']))
+    fl = ['job.json']
+    if qs[0].get('beat_b64'): open(d + '/beat.mp3', 'wb').write(base64.b64decode(qs[0]['beat_b64'])); fl.insert(0, 'beat.mp3')
     json.dump([{k: v for k, v in q.items() if k != 'beat_b64'} for q in qs], open(d + '/job.json', 'w'), ensure_ascii=False)
-    fl = ['beat.mp3', 'job.json']
     if os.path.exists('/tmp/adapters.tar'): shutil.copy('/tmp/adapters.tar', d); fl.append('adapters.tar')   # адаптер голоса едет внутри задания (датасет к ноутбуку подвешивал очередь)
     run(['tar', '-czf', d + '/job.tgz', '-C', d] + fl)
     P = secrets.token_hex(24)   # пароль задания живёт только в коде приватного ноутбука и в памяти этого процесса
@@ -55,6 +55,14 @@ if __name__ == '__main__':
     q = dict(seed=seed, genre=sys.argv[4] if len(sys.argv) > 4 else 'auto', lang='auto')
     if len(sys.argv) > 5 and os.path.exists(sys.argv[5]): q['lyrics'] = open(sys.argv[5]).read()
     if len(sys.argv) > 6 and sys.argv[6].strip(): q['style'] = sys.argv[6].strip()
+    if os.environ.get('MODE') == 'song':   # целая песня от ACE: без бита и Reaper, 2 дубля с разными сидами одним запуском Kaggle
+        g = q['genre']; g = 'rage' if g == 'auto' else g
+        cap = g + ' song, female vocal, ' + q.get('style', '') + ', anime vocaloid tint'
+        takes = kaggle_lego_many([dict(task='song', seed=seed + 7919 * i, caption=cap, lyrics=q.get('lyrics', ''), lang='unknown', duration=75, steps=40) for i in range(2)])
+        for i, t in enumerate(takes):
+            open('/tmp/raw.mp3', 'wb').write(t)
+            run(['ffmpeg', '-v', 'error', '-y', '-i', '/tmp/raw.mp3', '-af', 'loudnorm=I=-10:TP=-1:LRA=11', '-ar', '44100', '-b:a', '192k', f'{out}/track_s{seed}_{i + 1}.mp3'])
+        print('готово song:', len(takes), flush=True); sys.exit(0 if takes else 1)
     work = tempfile.mkdtemp(prefix='trk')
     mp3, info, V, seed = modal_ace.build_track(q, kaggle_lego_many, pack, os.path.join(ROOT, 'app', 'smp'), work, track)
     open(f'{out}/track_s{seed}.mp3', 'wb').write(mp3)

@@ -30,7 +30,8 @@ jobs = json.load(open('/tmp/job/job.json')); res = []
 for i, q in enumerate(jobs):
     t = time.time()
     try:
-        open('%s/take%d.mp3' % (sys.argv[1], i), 'wb').write(lego_core.lego(ctx, q, '/tmp/job/beat.mp3')); res.append(dict(i=i, ok=True, t=round(time.time() - t)))
+        mp = lego_core.song(ctx, q) if q.get('task') == 'song' else lego_core.lego(ctx, q, '/tmp/job/beat.mp3')
+        open('%s/take%d.mp3' % (sys.argv[1], i), 'wb').write(mp); res.append(dict(i=i, ok=True, t=round(time.time() - t)))
     except Exception as e:
         import traceback; traceback.print_exc(); res.append(dict(i=i, ok=False, err=str(e)[:300]))
 json.dump(res, open(sys.argv[1] + '/done.json', 'w'))
