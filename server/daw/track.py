@@ -50,7 +50,7 @@ def project(pack_dir, genre, seed, smp, wav, lua, drums='kit', vox=None, voxvol=
     open(lua, 'w').write('return ' + packmod.to_lua(R) + '\n'); return R
 
 
-def fader(bpre, vpre, want=-4.5):
+def fader(bpre, vpre, want=-1.5):   # пользователь: голос тонет в бахах бита → голос громче (Gemini просил тише — уши пользователя важнее)
     SR = 22050; H = int(.4 * SR); ld = lambda f: librosa.load(f, sr=SR, mono=True)[0]
     def wr(x): k = len(x) // H; return np.sqrt((x[:k * H].reshape(k, H) ** 2).mean(1) + 1e-12)
     rb, rv = wr(ld(bpre)), wr(ld(vpre))

@@ -250,6 +250,13 @@ def build(pack_dir, genre, seed, smp, out_wav, drums='kit', vox=None, voxvol=0.0
         # фразы голоса (между паузами ≥ .25 с); в секции берём ЦЕЛЫЕ фразы, чей старт попал в окно секции (с заходом до такта назад) — никаких обрывов; в куплетах иногда пропускаем фразу, чтобы голос дышал
         xv, _sr = sf.read(vox, always_2d=True); W_ = int(.03 * _sr); ev = np.sqrt(np.convolve(xv.mean(1) ** 2, np.ones(W_) / W_, 'same')); H = int(.02 * _sr)
         ev = ev[:len(ev) // H * H].reshape(-1, H).mean(1); on_ = ev > max(ev.max() * .05, 1e-5); ph = []; i = 0; n_ = len(on_)
+        # «сайдчейн»: когда голос поёт, 808 проседает на ~3.5 дБ, кик на ~1.5 дБ — бахи не перекрывают голос
+        loud_ = ev > max(ev.max() * .12, 1e-5)
+        for t in tracks:
+            if t['name'] in ('808', 'kick'):
+                for it in t['items']:
+                    a_, b_ = int(it['t'] / .02), int((it['t'] + min(it.get('d', .3), .4)) / .02) + 1
+                    if a_ < len(loud_) and loud_[a_:b_].any(): it['v'] = it.get('v', 1.0) * (.67 if t['name'] == '808' else .84)
         while i < n_:
             if on_[i]:
                 j = i; gap = 0
