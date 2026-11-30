@@ -111,6 +111,12 @@ def make_form(R, genre):
     return F
 
 
+FX_CHOPS = False      # чопы мелодии на хуках (v3), по умолчанию выкл
+FX_VERSE2_LP = False  # отдельная глухая дорожка мелодии во 2-м куплете (v3)
+FX_OCT_DOWN = False   # слой голоса октавой ниже на хуках (v4)
+FX_VERSE_TAIL = False # дубли хвостов фраз в куплетах (v4)
+
+
 def mel_split(it, ds, chops, duck, T, cuts2=(), xf=.03, dg=.71):
     """Длинный зацикленный айтем мелодии режем на куски: под голосом громкость -3 дБ (кроссфейд), в окнах chops — вместо мелодии 8 коротких повторов."""
     if not it.get('loop') or it['d'] < 1.0 or not (chops or duck or cuts2): return [it]
@@ -188,7 +194,7 @@ def build(pack_dir, genre, seed, smp, out_wav, drums='kit', vox=None, voxvol=0.0
         if sec['name'] == 'hook': hooks.append((t0, nb * BAR))
         if sec['vox']: vitems.append((t0, nb * BAR, sec['name']))
         # мелодия: петля нужной секции (loop → индекс в MEL, если петель меньше — берём A); ключ и темп подгоняем
-        md = mels_lp if (sec['name'] == 'verse' and nvc == 1) else mels   # второй куплет: мелодия без верха (отдельная дорожка с фильтром)
+        md = mels_lp if (FX_VERSE2_LP and sec['name'] == 'verse' and nvc == 1) else mels   # второй куплет: мелодия без верха (отдельная дорожка с фильтром)
         if sec['name'] == 'verse': nvc += 1
         M = MEL[0]   # одна петля мелодии на весь трек — иначе на стыке секций звучит как другой трек
         trn = R.choice(['fill', 'fill', 'drop808', 'drop808', 'stop', 'stutter']) if nxt == 'hook' else 'none'; stop = trn == 'stop'   # чаще филл и короткий провал кика/808
@@ -321,7 +327,7 @@ def build(pack_dir, genre, seed, smp, out_wav, drums='kit', vox=None, voxvol=0.0
                 tracks.append(dict(name='voxstk', kind='audio', file=os.path.abspath(vox), lvl=0, vol=voxvol - RV.uniform(6.5, 8.5), pan=side * .85,
                                    items=[dict(x, t=x['t'] + dl_, v=1.0, pitch=cents, fi=.06) for x in hk_ph]))
         # хвост фразы куплета: последнее слово (~0.5 с) дублируется тихо (−12 дБ), панорама ±0.6 по очереди
-        vv_ = [x for x, nm in vl if nm != 'hook']
+        vv_ = [x for x, nm in vl if nm != 'hook'] if FX_VERSE_TAIL else []
         if vv_:
             for side in (-1, 1):
                 its = []
@@ -331,10 +337,10 @@ def build(pack_dir, genre, seed, smp, out_wav, drums='kit', vox=None, voxvol=0.0
                     its.append(dict(t=a + .012, d=e - a, v=1.0, rate=1.0, off=x['off'] + (a - x['t']), fi=.05, fo=.15))
                 if its: tracks.append(dict(name='voxstk', kind='audio', file=os.path.abspath(vox), lvl=0, vol=voxvol - 12, pan=side * .6, items=its))
         # хуки: третий слой октавой ниже (−14 дБ, центр) для плотности
-        if hk_ph: tracks.append(dict(name='voxstk', kind='audio', file=os.path.abspath(vox), lvl=0, vol=voxvol - 14, pan=0,
+        if FX_OCT_DOWN and hk_ph: tracks.append(dict(name='voxstk', kind='audio', file=os.path.abspath(vox), lvl=0, vol=voxvol - 14, pan=0,
                                       items=[dict(x, t=x['t'] + .012, v=1.0, pitch=-12, fi=.06) for x in hk_ph]))
     chops = []   # хуки: на последней доле каждого второго такта (кроме последнего) мелодия — 8 повторов 1/8 доли
-    for t_, d_ in hooks:
+    for t_, d_ in (hooks if FX_CHOPS else []):
         for b in range(1, int(round(d_ / BAR)) - 1, 2): chops.append((t_ + b * BAR + 3 * T, t_ + b * BAR + 4 * T))
     for t in tracks:   # мелодия: проседание под голосом и чопы на хуках
         if t['name'] not in ('mel', 'mel2'): continue

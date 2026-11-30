@@ -431,7 +431,7 @@ def build_track(q, lego_many, pack_dir, smp, work, track, log=lambda m: print(m,
     if own: V['lang'], V['vlines'], V['clines'] = parse_own(q['lyrics']); V['lyrics'] = q['lyrics']   # свой текст: язык по письму, куплет/хук разложены по секциям бита
     st = (q.get('style') or '').strip()
     if st and re.search(r'distort|bitcrush|noisy|cheap mic', st, re.I): V['vdrive'] = max(float(V['vdrive']), 0.45)
-    V['lofi'] = bool(re.search(r'bitcrush|bit crush|lo-?fi|cheap mic|distort', st, re.I))
+    V['lofi'] = False and bool(re.search(r'bitcrush|bit crush|lo-?fi|cheap mic|distort', st, re.I))
     log('голос: ' + json.dumps({k: V[k] for k in ('lang', 'timbre', 'f0max', 'tune', 'vdrive', 'vseed', 'voice')}, ensure_ascii=False))
 
     def sing(beat_mp3, bpm, key=None, sections=None, takes=1):
