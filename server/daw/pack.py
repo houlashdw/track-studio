@@ -320,6 +320,19 @@ def build(pack_dir, genre, seed, smp, out_wav, drums='kit', vox=None, voxvol=0.0
                 dl_ = RV.uniform(.014, .030); cents = side * RV.uniform(.09, .14)
                 tracks.append(dict(name='voxstk', kind='audio', file=os.path.abspath(vox), lvl=0, vol=voxvol - RV.uniform(6.5, 8.5), pan=side * .85,
                                    items=[dict(x, t=x['t'] + dl_, v=1.0, pitch=cents, fi=.06) for x in hk_ph]))
+        # хвост фразы куплета: последнее слово (~0.5 с) дублируется тихо (−12 дБ), панорама ±0.6 по очереди
+        vv_ = [x for x, nm in vl if nm != 'hook']
+        if vv_:
+            for side in (-1, 1):
+                its = []
+                for j, x in enumerate(vv_):
+                    if (j % 2 == 0) != (side < 0): continue
+                    e = x['t'] + x['d']; a = max(x['t'], e - .5)
+                    its.append(dict(t=a + .012, d=e - a, v=1.0, rate=1.0, off=x['off'] + (a - x['t']), fi=.05, fo=.15))
+                if its: tracks.append(dict(name='voxstk', kind='audio', file=os.path.abspath(vox), lvl=0, vol=voxvol - 12, pan=side * .6, items=its))
+        # хуки: третий слой октавой ниже (−14 дБ, центр) для плотности
+        if hk_ph: tracks.append(dict(name='voxstk', kind='audio', file=os.path.abspath(vox), lvl=0, vol=voxvol - 14, pan=0,
+                                      items=[dict(x, t=x['t'] + .012, v=1.0, pitch=-12, fi=.06) for x in hk_ph]))
     chops = []   # хуки: на последней доле каждого второго такта (кроме последнего) мелодия — 8 повторов 1/8 доли
     for t_, d_ in hooks:
         for b in range(1, int(round(d_ / BAR)) - 1, 2): chops.append((t_ + b * BAR + 3 * T, t_ + b * BAR + 4 * T))

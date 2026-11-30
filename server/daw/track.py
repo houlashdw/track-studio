@@ -201,11 +201,17 @@ def make_track(pack_dir, genre, seed, work, sing, smp, drums='kit', target=-10.0
     except TypeError: raws = sing(open(W('beat.mp3'), 'rb').read(), bpm)
     if isinstance(raws, (bytes, bytearray)): raws = [raws]
     tick('голос'); takes = []
-    for i, raw in enumerate(raws):   # каждый дубль: созвучие с аккордами бита (с учётом возможной транспозиции бита) — берём лучший
+    bp0, bR0 = grid_phase(W('beat.wav'), bpm, delta=.2); gt0 = bp0 / 1000 if bR0 > .4 else 0.0   # фаза сетки бита → t0 квантизации
+    for i, raw in enumerate(raws):   # каждый дубль: квантизация к сетке бита (без дезноиза) + созвучие с аккордами — счёт = созвучие + .5·доля слогов на сетке
         open(W('vox_raw%d.mp3' % i), 'wb').write(raw); x, _ = librosa.load(W('vox_raw%d.mp3' % i), sr=voxprep.SR, mono=True)
-        y, vi_ = voxprep.prep(x, bpm, raw=True); sf.write(W('vox%d.wav' % i), y, voxprep.SR, subtype='PCM_24')
-        sh_, a_, b_ = chord_fix(W('beat.wav'), W('vox%d.wav' % i)); takes.append((b_ - .006 * abs(sh_), i, vi_, round(b_, 3)))
-    _, bi, vinfo, _ = max(takes); vinfo['takes'] = [t[3] for t in takes]; vinfo['take'] = bi
+        f0, m0 = voxprep.grid_fit(x, bpm, gt0)
+        try: y = voxprep.hpf(voxprep.quantize(x, bpm, gt0, strength=.7, maxshift=.05))
+        except Exception as e: log('  квантизация не вышла: %s' % e); y = voxprep.hpf(x)
+        pk_ = np.abs(y).max(); y = y * (.9 / pk_) if pk_ > .9 else y; y = y.astype(np.float32)
+        f1, m1 = voxprep.grid_fit(y, bpm, gt0); sf.write(W('vox%d.wav' % i), y, voxprep.SR, subtype='PCM_24')
+        vi_ = dict(grid_before=round(f0, 2), ms_before=round(m0, 1), grid_after=round(f1, 2), ms_after=round(m1, 1), grid_t0_ms=round(gt0 * 1000))
+        sh_, a_, b_ = chord_fix(W('beat.wav'), W('vox%d.wav' % i)); takes.append((b_ - .006 * abs(sh_) + .5 * f1, i, vi_, round(b_, 3)))
+    _, bi, vinfo, _ = max(takes, key=lambda t: t[0]); vinfo['takes'] = [t[3] for t in takes]; vinfo['take'] = bi
     shutil.copy(W('vox_raw%d.mp3' % bi), W('vox_raw.mp3')); shutil.copy(W('vox%d.wav' % bi), W('vox.wav')); log('  дубли голоса (созвучие): %s → беру %d' % (vinfo['takes'], bi))
     sh0, c0, c1, pk = key_fix(W('vox.wav'), chb, k, md, ks)   # старая оценка по гамме — только в журнал
     sh, h0, h1 = chord_fix(W('beat.wav'), W('vox.wav')); vinfo.update(key=key, key_conf=round(ks, 2), scale_shift=sh0, shift=sh, chord_fit=h0, chord_fit_after=h1, vox_peak=pk)
