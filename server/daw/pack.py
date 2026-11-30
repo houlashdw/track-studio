@@ -111,6 +111,30 @@ def make_form(R, genre):
     return F
 
 
+def mel_split(it, ds, chops, duck, T, cuts2=(), xf=.03, dg=.71):
+    """Длинный зацикленный айтем мелодии режем на куски: под голосом громкость -3 дБ (кроссфейд), в окнах chops — вместо мелодии 8 коротких повторов."""
+    if not it.get('loop') or it['d'] < 1.0 or not (chops or duck or cuts2): return [it]
+    e = it['t'] + it['d']; cuts = list(chops) + list(cuts2); inn = lambda a, rs: any(x <= a < y for x, y in rs)
+    pts = sorted({it['t'], e} | {x for ab in cuts + duck for x in ab if it['t'] < x < e})
+    segs = []
+    for a, b in zip(pts, pts[1:]):
+        m = (a + b) / 2
+        if inn(m, cuts): continue
+        g = dg if inn(m, duck) else 1.0
+        if segs and abs(segs[-1][1] - a) < 1e-6 and segs[-1][2] == g: segs[-1][1] = b
+        else: segs.append([a, b, g])
+    src = lambda a: (it.get('off', 0) + (a - it['t']) * it['rate']) % ds
+    out = []
+    for k, (a, b, g) in enumerate(segs):
+        nxt = k + 1 < len(segs) and abs(segs[k + 1][0] - b) < 1e-6; prv = k > 0 and abs(segs[k - 1][1] - a) < 1e-6
+        out.append(dict(it, t=a, d=(b - a) + (xf if nxt else 0), v=it['v'] * g, off=src(a), fi=it.get('fi', .01) if a <= it['t'] + 1e-6 else (xf if prv else .004), fo=it.get('fo', .02) if b >= e - 1e-6 else (xf if nxt else .004)))
+    for a, b in chops:
+        if not (it['t'] <= a and b <= e): continue
+        g = dg if inn(a, duck) else 1.0; sl = (b - a) / 8
+        for j in range(8): out.append(dict(it, t=a + j * sl, d=sl * .92, v=it['v'] * g * (.75 + .03 * j), off=src(a), loop=False, fi=.001, fo=.006))
+    return out
+
+
 def build(pack_dir, genre, seed, smp, out_wav, drums='kit', vox=None, voxvol=0.0, secgain=None, xshift=0):
     R = random.Random(seed)
     if genre == 'auto': genre = R.choice(GENRES)
@@ -156,7 +180,7 @@ def build(pack_dir, genre, seed, smp, out_wav, drums='kit', vox=None, voxvol=0.0
         elif sec_['name'] in ('hook', 'outro'): secpat[si_] = order[1]
         else: secpat[si_] = order[0]
     fxw = fx_wavs(os.path.dirname(os.path.abspath(out_wav)) or '.', BAR, R)
-    mels = {}; lay = []; dl = []; fxi = []; bl = []; vitems = []; hooks = []; dbl = []
+    mels = {}; mels_lp = {}; nvc = 0; lay = []; dl = []; fxi = []; bl = []; vitems = []; hooks = []; dbl = []
     drumloop = os.path.abspath(os.path.join(pack_dir, B['files']['drums'])); rateB = bpm / B['bpm']
     bar0 = 0; nh = 0
     for si, sec in enumerate(FM):
@@ -164,6 +188,8 @@ def build(pack_dir, genre, seed, smp, out_wav, drums='kit', vox=None, voxvol=0.0
         if sec['name'] == 'hook': hooks.append((t0, nb * BAR))
         if sec['vox']: vitems.append((t0, nb * BAR, sec['name']))
         # мелодия: петля нужной секции (loop → индекс в MEL, если петель меньше — берём A); ключ и темп подгоняем
+        md = mels_lp if (sec['name'] == 'verse' and nvc == 1) else mels   # второй куплет: мелодия без верха (отдельная дорожка с фильтром)
+        if sec['name'] == 'verse': nvc += 1
         M = MEL[0]   # одна петля мелодии на весь трек — иначе на стыке секций звучит как другой трек
         trn = R.choice(['fill', 'fill', 'drop808', 'drop808', 'stop', 'stutter']) if nxt == 'hook' else 'none'; stop = trn == 'stop'   # чаще филл и короткий провал кика/808
         PT = PATS[secpat[si]]
@@ -174,8 +200,8 @@ def build(pack_dir, genre, seed, smp, out_wav, drums='kit', vox=None, voxvol=0.0
         if trn == 'stutter':   # заикание мелодии: последняя доля перед хуком — 4 повтора первой шестнадцатой петли, громче к удару
             it['d'] -= T
             for q in range(4):
-                mels.setdefault(mf, []).append(dict(t=t0 + nb * BAR - T + q * S16, d=S16 * .92, v=sec['mel'] * (.6 + .15 * q), rate=it['rate'], pp=True, pitch=pitch, fi=.002, fo=.012, loop=False, off=it.get('off', 0)))
-        mels.setdefault(mf, []).append(it)
+                md.setdefault(mf, []).append(dict(t=t0 + nb * BAR - T + q * S16, d=S16 * .92, v=sec['mel'] * (.6 + .15 * q), rate=it['rate'], pp=True, pitch=pitch, fi=.002, fo=.012, loop=False, off=it.get('off', 0)))
+        md.setdefault(mf, []).append(it)
         if genre in ('rage', 'phonk') and sec['name'] == 'hook' and not (sec['layer'] and len(MEL) > 1):   # рейдж/фонк: мелодия на хуке ярче — та же петля октавой выше поверх
             lay.append((mf, dict(t=t0, d=it['d'], v=.42, rate=it['rate'], pp=True, pitch=pitch + 12, fi=.05, fo=.05, loop=True, off=it.get('off', 0))))
         if sec['layer'] and len(MEL) > 1:   # слой: вторая петля тихо поверх на большом хуке
@@ -239,12 +265,14 @@ def build(pack_dir, genre, seed, smp, out_wav, drums='kit', vox=None, voxvol=0.0
     byfile = mels
     for fn, items in byfile.items():   # каждая петля — своя дорожка (разные файлы), обработка одна ('mel')
         tracks.append(dict(name='mel', kind='audio', file=fn, items=items, lvl=LVL['mel'] + R.uniform(-1.5, 1.0), pan=0))
+    for fn, items in mels_lp.items(): tracks.append(dict(name='mel', kind='audio', file=fn, items=items, lvl=LVL['mel'] + R.uniform(-1.5, 1.0), pan=0, lp=True))
     for fn, it in lay: tracks.append(dict(name='mel2', kind='audio', file=fn, items=[it], lvl=LVL['mel2'], pan=R.choice([-.35, .35])))
     if dl: tracks.append(dict(name='drumloop', kind='audio', file=os.path.abspath(os.path.join(pack_dir, B['files']['drums'])), items=dl, lvl=LVL['drumloop'], pan=0))
     if use_bassloop and bl: tracks.append(dict(name='bassloop', kind='audio', file=os.path.abspath(os.path.join(pack_dir, A['files']['bass'])), items=bl, lvl=LVL['bassloop'], pan=0))
     for nm in ('riser', 'impact'):
         its = [dict(t=t_, d=d_, v=1.0, rate=1.0, fi=.02, fo=.02) for k_, t_, d_ in fxi if k_ == nm]
         if its: tracks.append(dict(name='fx', kind='audio', file=fxw[nm], items=its, lvl=LVL['fx'] + (3 if nm == 'impact' else 0), pan=0))
+    duck = []
     if vox:   # вокал по секциям (интро/аутро — тишина), второй хук — с октавным дублем; копия на хуках идёт лишь на плейт-реверб
         vd = sf.info(vox).duration; dur = min(vd, total - .5)
         # фразы голоса (между паузами ≥ .25 с); в секции берём ЦЕЛЫЕ фразы, чей старт попал в окно секции (с заходом до такта назад) — никаких обрывов; в куплетах иногда пропускаем фразу, чтобы голос дышал
@@ -263,6 +291,9 @@ def build(pack_dir, genre, seed, smp, out_wav, drums='kit', vox=None, voxvol=0.0
                 while j < n_ and gap < 13: gap = 0 if on_[j] else gap + 1; j += 1
                 ph.append((i * .02, (j - gap) * .02)); i = j
             else: i += 1
+        for p0, p1 in ph:   # окна пения: мелодия там проседает; паузы голоса ≥ доли — полный уровень
+            if duck and p0 - .05 - duck[-1][1] < T: duck[-1][1] = p1 + .1
+            else: duck.append([max(0, p0 - .05), p1 + .1])
         RV = random.Random(seed * 31 + 5); vl = []; music_end = total - 2.5 - 1.5 * BAR   # до последних полутора тактов аутро (там идёт затухание)
         for t_, d_, nm in vitems:
             for k, (p0, p1) in enumerate(ph):
@@ -289,6 +320,14 @@ def build(pack_dir, genre, seed, smp, out_wav, drums='kit', vox=None, voxvol=0.0
                 dl_ = RV.uniform(.014, .030); cents = side * RV.uniform(.09, .14)
                 tracks.append(dict(name='voxstk', kind='audio', file=os.path.abspath(vox), lvl=0, vol=voxvol - RV.uniform(6.5, 8.5), pan=side * .85,
                                    items=[dict(x, t=x['t'] + dl_, v=1.0, pitch=cents, fi=.06) for x in hk_ph]))
+    chops = []   # хуки: на последней доле каждого второго такта (кроме последнего) мелодия — 8 повторов 1/8 доли
+    for t_, d_ in hooks:
+        for b in range(1, int(round(d_ / BAR)) - 1, 2): chops.append((t_ + b * BAR + 3 * T, t_ + b * BAR + 4 * T))
+    for t in tracks:   # мелодия: проседание под голосом и чопы на хуках
+        if t['name'] not in ('mel', 'mel2'): continue
+        ds_ = sf.info(t['file']).duration; new = []
+        for it in t['items']: new += mel_split(it, ds_, chops if t['name'] == 'mel' else [], duck, T, chops if t['name'] == 'mel2' else [])
+        t['items'] = new
     for t in tracks:   # фейдер: RMS звучащей части → целевая громкость
         if t['name'] in ('vox', 'voxhook', 'voxdbl', 'voxstk', 'voxthrow'): continue
         r = arms(t['file'], None if t['name'] in ('mel', 'mel2', 'bassloop', 'drumloop', 'fx') else .35)

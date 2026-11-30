@@ -431,6 +431,7 @@ def build_track(q, lego_many, pack_dir, smp, work, track, log=lambda m: print(m,
     if own: V['lang'], V['vlines'], V['clines'] = parse_own(q['lyrics']); V['lyrics'] = q['lyrics']   # свой текст: язык по письму, куплет/хук разложены по секциям бита
     st = (q.get('style') or '').strip()
     if st and re.search(r'distort|bitcrush|noisy|cheap mic', st, re.I): V['vdrive'] = max(float(V['vdrive']), 0.45)
+    V['lofi'] = bool(re.search(r'bitcrush|bit crush|lo-?fi|cheap mic|distort', st, re.I))
     log('голос: ' + json.dumps({k: V[k] for k in ('lang', 'timbre', 'f0max', 'tune', 'vdrive', 'vseed', 'voice')}, ensure_ascii=False))
 
     def sing(beat_mp3, bpm, key=None, sections=None, takes=1):
@@ -442,7 +443,7 @@ def build_track(q, lego_many, pack_dir, smp, work, track, log=lambda m: print(m,
         out = lego_many([dict(qq, seed=V['vseed'] + 7919 * i, tries=1 if takes > 1 else 3) for i in range(max(1, takes))])   # с дублями — без пересъёмки каждого
         if not out: raise RuntimeError('все дубли голоса упали')
         return out if takes > 1 else out[0]
-    mp3, info = track.make_track(pack_dir, g, seed, work, sing, smp, q.get('drums', 'kit'), vstyle=dict(tune=V['tune'], drive=V['vdrive']), log=log)
+    mp3, info = track.make_track(pack_dir, g, seed, work, sing, smp, q.get('drums', 'kit'), vstyle=dict(tune=V['tune'], drive=V['vdrive'], lofi=V.get('lofi', False)), log=log)
     log('трек: ' + json.dumps(info, ensure_ascii=False, default=float))
     return mp3, info, V, seed
 
