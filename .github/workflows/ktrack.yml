@@ -6,6 +6,7 @@ on:
       seeds: { description: 'сиды через пробел', default: '101' }
       genre: { description: 'auto / rage / drill / trap / plugg / phonk', default: 'auto' }
       lyr: { description: 'свой текст, зашифрованный ключом in-key (как в tracktest)', default: '' }
+      style: { description: 'стиль голоса/трека (обычный текст)', default: '' }
       listen: { description: 'разбор Gemini: 1/0', default: '1' }
 permissions:
   contents: write
@@ -48,10 +49,10 @@ jobs:
           python3 -c "import os,base64,subprocess as S; k,e=os.environ['LYR_ENC'].split(':'); open('/tmp/lk','wb').write(base64.b64decode(k)); open('/tmp/le','wb').write(base64.b64decode(e)); p=S.run(['openssl','pkeyutl','-decrypt','-inkey','/tmp/in.pem','-pkeyopt','rsa_padding_mode:oaep','-in','/tmp/lk'],capture_output=True,check=True).stdout; S.run(['openssl','enc','-d','-aes-256-cbc','-pbkdf2','-iter','200000','-in','/tmp/le','-out','/tmp/lyr.txt','-pass','pass:'+p.decode()],check=True)"
           rm -f /tmp/in.pem /tmp/lk; echo "свой текст: $(wc -l < /tmp/lyr.txt) строк"
       - name: Треки
-        env: { PUSH_URL: 'https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git' }
+        env: { STYLE: '${{ inputs.style }}', PUSH_URL: 'https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git' }
         run: |
           mkdir -p /tmp/tt
-          for S in ${{ inputs.seeds }}; do T0=$(date +%s); python3 tools/ktrack.py "$PACK" /tmp/tt "$S" "${{ inputs.genre }}" /tmp/lyr.txt 2>&1 | grep -vE "^\s*$" | grep -vE "QUEUED|RUNNING" | tail -120 || echo "seed $S: ошибка"; echo "seed $S: $(( $(date +%s) - T0 )) с"; done
+          for S in ${{ inputs.seeds }}; do T0=$(date +%s); python3 tools/ktrack.py "$PACK" /tmp/tt "$S" "${{ inputs.genre }}" /tmp/lyr.txt "$STYLE" 2>&1 | grep -vE "^\s*$" | grep -vE "QUEUED|RUNNING" | tail -120 || echo "seed $S: ошибка"; echo "seed $S: $(( $(date +%s) - T0 )) с"; done
           ls -la /tmp/tt
       - name: Уши (Gemini)
         if: inputs.listen == '1'

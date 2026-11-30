@@ -54,6 +54,7 @@ if __name__ == '__main__':
     pack, out, seed = sys.argv[1], sys.argv[2], int(sys.argv[3]); os.makedirs(out, exist_ok=True)
     q = dict(seed=seed, genre=sys.argv[4] if len(sys.argv) > 4 else 'auto', lang='auto')
     if len(sys.argv) > 5 and os.path.exists(sys.argv[5]): q['lyrics'] = open(sys.argv[5]).read()
+    if len(sys.argv) > 6 and sys.argv[6].strip(): q['style'] = sys.argv[6].strip()
     work = tempfile.mkdtemp(prefix='trk')
     mp3, info, V, seed = modal_ace.build_track(q, kaggle_lego_many, pack, os.path.join(ROOT, 'app', 'smp'), work, track)
     open(f'{out}/track_s{seed}.mp3', 'wb').write(mp3)

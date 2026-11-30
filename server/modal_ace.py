@@ -311,7 +311,8 @@ LYR_BANK = {
 def parse_own(text):
     """свой текст пользователя → (язык, строки куплета, строки хука). Теги [Verse]/[Chorus] уважаем; без тегов хук — повторяющиеся строки"""
     import re
-    lang = 'ja' if re.search(r'[\u3040-\u30ff\u4e00-\u9fff]', text) else 'ru' if re.search(r'[А-Яа-яЁё]', text) else 'en'
+    kana = bool(re.search(r'[\u3040-\u30ff\u4e00-\u9fff]', text)); other = bool(re.search(r'[А-Яа-яЁёA-Za-z]{3}', text))
+    lang = ('unknown' if other else 'ja') if kana else 'ru' if re.search(r'[А-Яа-яЁё]', text) else 'en'   # смесь кана + кириллица/латиница: ACE vocal_language='unknown' (автоопределение)
     if re.search(r'\[(chorus|hook|припев)', text, re.I):
         v, c, cur = [], [], None
         for ln in text.splitlines():
@@ -422,19 +423,21 @@ class Mixer:
 def build_track(q, lego_many, pack_dir, smp, work, track, log=lambda m: print(m, flush=True)):
     """общая сборка трека: жанр → голос под жанр → бит (Reaper) → дубли голоса через lego_many(список заданий) → сведение.
     lego_many(qs) → список mp3 голоса (по одному на задание). Работает и в Modal, и на раннере GitHub с голосом на Kaggle."""
-    import random as _r
+    import random as _r, re
     seed = int(q.get('seed', 1)); g = q.get('genre', 'auto')
     if g not in track.packmod.GENRES: g = _r.Random(seed).choice(track.packmod.GENRES)   # жанр решаем ДО голоса, чтобы голос был под бит
     V = pick_vocal(seed, q.get('lang', 'auto'), g)
     own = bool((q.get('lyrics') or '').strip()) and q['lyrics'].strip() != '[Instrumental]'
     if own: V['lang'], V['vlines'], V['clines'] = parse_own(q['lyrics']); V['lyrics'] = q['lyrics']   # свой текст: язык по письму, куплет/хук разложены по секциям бита
+    st = (q.get('style') or '').strip()
+    if st and re.search(r'distort|bitcrush|noisy|cheap mic', st, re.I): V['vdrive'] = max(float(V['vdrive']), 0.45)
     log('голос: ' + json.dumps({k: V[k] for k in ('lang', 'timbre', 'f0max', 'tune', 'vdrive', 'vseed', 'voice')}, ensure_ascii=False))
 
     def sing(beat_mp3, bpm, key=None, sections=None, takes=1):
         lyr = V['lyrics'] if not sections else lyrics_for(sections, V, seed, g in ('rage', 'drill', 'trap') and not own, own)
         log('текст: %s | тональность: %s' % (lyr.replace('\n', ' / ')[:300], key))
         qq = dict(beat_b64=base64.b64encode(beat_mp3).decode(), bpm=bpm, key=key or '', lang=V['lang'], lyrics=lyr,
-                  caption='%s song, female vocal in %s, %s' % (g, {'ja': 'Japanese', 'ru': 'Russian', 'en': 'English'}.get(V['lang'], 'English'), V['timbre']) + (', fast rhythmic flow, short staccato phrases, on-beat' if g in ('rage', 'drill', 'trap') else '') + (', J-pop' if g == 'plugg' else ''),
+                  caption='%s song, female vocal in %s, %s' % (g, {'ja': 'Japanese', 'ru': 'Russian', 'en': 'English'}.get(V['lang'], 'mixed languages'), V['timbre']) + (', ' + st if st else '') + (', fast rhythmic flow, short staccato phrases, on-beat' if g in ('rage', 'drill', 'trap') else '') + (', J-pop' if g == 'plugg' else ''),
                   seed=V['vseed'], voice=float(q.get('voice', V['voice'])), sex='f', steps=int(q.get('steps', 30)), f0max=float(V['f0max']), tries=3)
         out = lego_many([dict(qq, seed=V['vseed'] + 7919 * i, tries=1 if takes > 1 else 3) for i in range(max(1, takes))])   # с дублями — без пересъёмки каждого
         if not out: raise RuntimeError('все дубли голоса упали')
