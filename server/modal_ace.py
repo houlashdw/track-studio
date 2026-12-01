@@ -367,7 +367,7 @@ def pick_vocal(seed, lang, genre='auto'):
     """тембр, язык, текст, сила голоса и сид вокала — детерминированно из сида трека (каждый новый сид — новое сочетание)"""
     import random
     R = random.Random(seed * 7919 + 13)
-    if lang not in ('ja', 'ru'): lang = 'ja' if R.random() < .7 else 'ru'
+    if lang not in ('ja', 'ru'): R.random(); lang = 'ja'   # авто — только японский: русский ИИ поёт плохо (просьба пользователя)
     tim, f0max, tune, vdrive = R.choice(GENRE_VOX[genre]) if genre in GENRE_VOX else R.choice(TIMBRES) + (.85, 0)
     tim += ', slight anime vocaloid tint'; v, c = R.choice(LYR_BANK[lang]); V = v.split('|'); C = c.split('|'); R.shuffle(V) if R.random() < .35 else None
     lyr = '[Verse]\n' + '\n'.join(V) + '\n\n[Chorus]\n' + '\n'.join(C) + '\n\n[Verse]\n' + '\n'.join(R.sample(V, len(V))) + '\n\n[Chorus]\n' + '\n'.join(C)
