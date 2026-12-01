@@ -163,7 +163,7 @@ class AceLego:
         ad = sorted(glob.glob(VOL + '/adapters/base/*')); self.has_voice = False
         if ad: print(self.dit.load_lora(ad[-1])); self.has_voice = True
         from demucs.pretrained import get_model
-        self.sep = get_model('htdemucs').cuda().eval(); vol.commit()
+        self.sep = get_model('htdemucs_ft').cuda().eval(); vol.commit()
         print('lego загрузка %.0f с, голос vc2: %s' % (time.time() - t0, self.has_voice))
 
     @modal.method()
@@ -296,9 +296,9 @@ def deboxx(v, sr):
 
 
 # ---- банк для «бесконечного» разнообразия вокала: тембры, темы текста (куплет×4 + припев×4), язык — случайно по сиду ----
-TIMBRES = [('soft airy slightly synthetic timbre, warm mezzo-soprano, gentle, light vibrato', 360), ('warm soft pop voice, natural, gentle, relaxed mid register', 340),
-           ('cool detached dreamy voice, intimate, soft, airy but sung with full tone', 330), ('clear crystalline vocaloid timbre, precise, polished, gentle, not too high', 360),
-           ('melancholic emotional tender voice, slightly husky, soft', 330), ('confident vibrant pop voice, clear, full-bodied, mid register', 360)]
+TIMBRES = [('clear slightly synthetic timbre, warm full chest voice mezzo-soprano, present, light vibrato', 360), ('warm close-mic pop voice, natural, upfront, relaxed mid register', 340),
+           ('cool intimate voice, dry, present, sung with full tone', 330), ('clear crystalline vocaloid timbre, precise, polished, gentle, not too high', 360),
+           ('melancholic emotional tender voice, slightly husky, close-mic, clear', 330), ('confident vibrant pop voice, clear, full-bodied, mid register', 360)]
 LYR_BANK = {
     'ja': [('夜の街に光が揺れる|君の声が胸に響く|眠れない空を見上げて|星のかけらを数えてる', '走り出せ 夢のその先へ|輝く空を二人で越えて|離さないで この手を|未来まで届け'),
            ('窓の向こうに雨が降る|君の名前を呼んでみる|消えないままの思い出が|小さな胸を揺らしてる', 'ありがとう さよならじゃない|また会える日まで歌うよ|心の奥で光る|あの日の約束'),
@@ -354,13 +354,13 @@ GENRE_VOX = {
     'rage': [('energetic aggressive rage vocal, hyper, punchy, intense, bright, heavy auto-tune, confident, shouty melodic flow', 400, 1.0, .28),
              ('hyperpop rage female vocal, loud, glitchy, bright, hard auto-tune, energetic, defiant', 400, 1.0, .25)],
     'phonk': [('dark gritty aggressive vocal, low register, hazy, menacing, confident, rhythmic', 330, .8, .25),
-              ('cold detached dark vocal, low and breathy-free, hypnotic, rhythmic chant', 330, .8, .2)],
+              ('cold detached dark vocal, low and dry, hypnotic, rhythmic chant', 330, .8, .2)],
     'drill': [('dark cold confident melodic drill vocal, sharp, rhythmic, mid-low register, sliding notes', 350, .85, .2),
               ('moody menacing melodic vocal, tight rhythm, confident, auto-tuned, dark', 350, .9, .25)],
     'trap': [('melodic auto-tuned trap vocal, emotional, smooth, confident, catchy', 370, .95, .15),
              ('confident vibrant melodic trap vocal, clear, full-bodied, auto-tune, energetic', 370, .95, .15)],
-    'plugg': [('dreamy sweet melodic plugg vocal, airy, playful, light auto-tune, bouncy', 380, .9, 0),
-              ('soft floaty melodic vocal, sweet, laid-back, light auto-tune, warm', 360, .9, 0)]}
+    'plugg': [('sweet melodic plugg vocal, clear, upfront, playful, light auto-tune, bouncy', 380, .9, 0),
+              ('full chest melodic vocal, sweet, dry, laid-back, light auto-tune, warm', 360, .9, 0)]}
 
 
 def pick_vocal(seed, lang, genre='auto'):
@@ -371,7 +371,7 @@ def pick_vocal(seed, lang, genre='auto'):
     tim, f0max, tune, vdrive = R.choice(GENRE_VOX[genre]) if genre in GENRE_VOX else R.choice(TIMBRES) + (.85, 0)
     tim += ', slight anime vocaloid tint'; v, c = R.choice(LYR_BANK[lang]); V = v.split('|'); C = c.split('|'); R.shuffle(V) if R.random() < .35 else None
     lyr = '[Verse]\n' + '\n'.join(V) + '\n\n[Chorus]\n' + '\n'.join(C) + '\n\n[Verse]\n' + '\n'.join(R.sample(V, len(V))) + '\n\n[Chorus]\n' + '\n'.join(C)
-    return dict(lang=lang, timbre=tim, f0max=f0max, tune=tune, vdrive=vdrive, lyrics=lyr, vlines=V, clines=C, vseed=R.randrange(1, 99999), voice=round(R.uniform(.75, 1.0), 2))
+    return dict(lang=lang, timbre=tim, f0max=f0max, tune=tune, vdrive=vdrive, lyrics=lyr, vlines=V, clines=C, vseed=R.randrange(1, 99999), voice=round(R.uniform(.9, 1.0), 2))
 
 
 # ---- Трек целиком: бит из пака в Reaper → ACE-вокал → сведение и мастер (CPU-контейнер с Reaper) ----
@@ -438,7 +438,7 @@ def build_track(q, lego_many, pack_dir, smp, work, track, log=lambda m: print(m,
         lyr = V['lyrics'] if not sections else lyrics_for(sections, V, seed, g in ('rage', 'drill', 'trap') and not own, own)
         log('текст: %s | тональность: %s' % (lyr.replace('\n', ' / ')[:300], key))
         qq = dict(beat_b64=base64.b64encode(beat_mp3).decode(), bpm=bpm, key=key or '', lang=V['lang'], lyrics=lyr,
-                  caption='%s song, female vocal in %s, %s' % (g, {'ja': 'Japanese', 'ru': 'Russian', 'en': 'English'}.get(V['lang'], 'mixed languages'), V['timbre']) + (', ' + st if st else '') + (', fast rhythmic flow, short staccato phrases, on-beat' if g in ('rage', 'drill', 'trap') else '') + (', J-pop' if g == 'plugg' else ''),
+                  caption='%s song, female vocal in %s, %s' % (g, {'ja': 'Japanese', 'ru': 'Russian', 'en': 'English'}.get(V['lang'], 'mixed languages'), V['timbre']) + (', ' + st if st else '') + (', fast rhythmic flow, short staccato phrases, on-beat' if g in ('rage', 'drill', 'trap') else '') + (', J-pop' if g == 'plugg' else '') + ', close-mic dry upfront lead vocal, full-bodied, clear diction',
                   seed=V['vseed'], voice=float(q.get('voice', V['voice'])), sex='f', steps=int(q.get('steps', 30)), f0max=float(V['f0max']), tries=3)
         out = lego_many([dict(qq, seed=V['vseed'] + 7919 * i, tries=1 if takes > 1 else 3) for i in range(max(1, takes))])   # с дублями — без пересъёмки каждого
         if not out: raise RuntimeError('все дубли голоса упали')
@@ -607,7 +607,7 @@ def buzz_ab(outdir: str = 'bz', seed: int = 7):
 
 LYR_JA = '[Verse]\n夜の街に光が揺れる\n君の声が胸に響く\n\n[Chorus]\n走り出せ 夢のその先へ\n輝く空を二人で越えて'
 VOC_CAP = {'ja': 'anime vocaloid style female vocal in Japanese', 'ru': 'anime vocaloid style female vocal in Russian'}
-VOC_TAG = ', soft airy slightly synthetic timbre, warm mid-range mezzo-soprano, comfortable low-mid register, gentle, light vibrato, clear diction, J-pop'
+VOC_TAG = ', clear slightly synthetic timbre, warm mid-range mezzo-soprano, close-mic dry upfront, comfortable low-mid register, light vibrato, clear diction, J-pop'
 
 
 @app.local_entrypoint()

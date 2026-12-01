@@ -323,8 +323,8 @@ def build(pack_dir, genre, seed, smp, out_wav, drums='kit', vox=None, voxvol=0.0
         hk_ph = [x for x, nm in vl if nm == 'hook']
         if hk_ph:
             for side in (-1, 1):
-                dl_ = RV.uniform(.014, .030); cents = side * RV.uniform(.09, .14)
-                tracks.append(dict(name='voxstk', kind='audio', file=os.path.abspath(vox), lvl=0, vol=voxvol - RV.uniform(6.5, 8.5), pan=side * .85,
+                dl_ = RV.uniform(.008, .015); cents = side * RV.uniform(.03, .05)
+                tracks.append(dict(name='voxstk', kind='audio', file=os.path.abspath(vox), lvl=0, vol=voxvol - RV.uniform(10, 12), pan=side * .85,
                                    items=[dict(x, t=x['t'] + dl_, v=1.0, pitch=cents, fi=.06) for x in hk_ph]))
         # хвост фразы куплета: последнее слово (~0.5 с) дублируется тихо (−12 дБ), панорама ±0.6 по очереди
         vv_ = [x for x, nm in vl if nm != 'hook'] if FX_VERSE_TAIL else []
