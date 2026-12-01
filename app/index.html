@@ -6,6 +6,8 @@ body.simple [data-tab="fx"], body.simple [data-tab="teach"], body.simple #lyrWra
 #simpleRow { text-align: center; margin: 14px 0 4px; } #simpleRow button { background: none; border: 0; color: var(--mut, #888); text-decoration: underline; font-size: 13px; }
 </style></head><body>
 <title>Трек Студия</title>
+<!-- TS-OTA -->
+<meta name="ts-version" content="1">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
@@ -9145,5 +9147,10 @@ function toast(msg) {
   };
   setTimeout(() => { if (!ev && b.hidden) { b.textContent = '📲'; b.title = 'Как установить'; b.hidden = false; } }, 6000);
 })();
+</script>
+<div id="tsVer" style="position:fixed;right:6px;bottom:2px;font:10px sans-serif;color:#888;opacity:.55;pointer-events:none;z-index:2"></div>
+<script>
+(function(){var m=document.querySelector('meta[name="ts-version"]');var v=m?m.content:'?';var e=document.getElementById('tsVer');if(e)e.textContent='v'+v;
+window.tsOtaReady=function(n){var d=document.createElement('div');d.textContent='Обновление v'+n+' скачано — перезапусти приложение';d.style.cssText='position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:#222;color:#fff;font:12px sans-serif;padding:8px 12px;border-radius:14px;opacity:.9;z-index:99999';document.body.appendChild(d);setTimeout(function(){d.remove()},8000)}})();
 </script>
 </body></html>

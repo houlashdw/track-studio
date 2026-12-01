@@ -76,6 +76,56 @@ public class MainActivity extends Activity {
         web.setWebChromeClient(new Chrome());
         setContentView(web);
         web.loadUrl(START);
+        new Thread(this::otaCheck).start();
+    }
+
+    /* OTA: свежий index.html лежит в filesDir/ota/index.html и отдаётся под тем же адресом (тот же origin: localStorage, мосты, относительные пути) */
+    static final String OTA_URL = "https://raw.githubusercontent.com/houlashdw/track-studio/main/app/index.html";
+
+    File otaFile() { return new File(new File(getFilesDir(), "ota"), "index.html"); }
+
+    static long verOf(String html) {
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("<meta name=\"ts-version\" content=\"(\\d+)\"").matcher(html);
+        return m.find() ? Long.parseLong(m.group(1)) : -1;
+    }
+
+    static String readAll(InputStream in) throws IOException {
+        java.io.ByteArrayOutputStream b = new java.io.ByteArrayOutputStream();
+        copy(in, b);
+        return new String(b.toByteArray(), java.nio.charset.StandardCharsets.UTF_8);
+    }
+
+    void otaCheck() {
+        try {
+            Thread.sleep(8000);
+            long cur;
+            File of = otaFile();
+            long a;
+            try (InputStream in = getAssets().open("www/index.html")) { a = verOf(readAll(in)); }
+            cur = a;
+            if (of.exists()) {
+                try (InputStream in = new FileInputStream(of)) { cur = Math.max(cur, verOf(readAll(in))); }
+            }
+            java.net.HttpURLConnection c = (java.net.HttpURLConnection) new java.net.URL(OTA_URL + "?t=" + System.currentTimeMillis()).openConnection();
+            c.setConnectTimeout(15000);
+            c.setReadTimeout(60000);
+            c.setUseCaches(false);
+            if (c.getResponseCode() != 200) return;
+            String html;
+            try (InputStream in = c.getInputStream()) { html = readAll(in); }
+            if (html.length() < 100 * 1024 || !html.contains("<!-- TS-OTA -->")) return;
+            long nv = verOf(html);
+            if (nv <= cur) return;
+            File dir = of.getParentFile();
+            if (!dir.exists() && !dir.mkdirs()) return;
+            File tmp = new File(dir, "index.html.tmp");
+            try (OutputStream o = new FileOutputStream(tmp)) { o.write(html.getBytes(java.nio.charset.StandardCharsets.UTF_8)); }
+            if (!tmp.renameTo(of)) { of.delete(); if (!tmp.renameTo(of)) return; }
+            final long fv = nv;
+            runOnUiThread(() -> { if (web != null) web.evaluateJavascript("window.tsOtaReady&&tsOtaReady(" + fv + ")", null); });
+        } catch (Exception e) {
+            // нет сети и т.п. — попробуем в следующий запуск
+        }
     }
 
     /* «Назад» сворачивает приложение, а не закрывает его: трек и настройки остаются на месте */
@@ -128,7 +178,8 @@ public class MainActivity extends Activity {
             if (p == null || p.isEmpty()) p = "/";
             if (p.endsWith("/")) p = p + "index.html";
             try {
-                InputStream in = getAssets().open("www" + p);
+                File of = otaFile();
+                InputStream in = ("/index.html".equals(p) && of.exists() && of.length() > 100 * 1024) ? new FileInputStream(of) : getAssets().open("www" + p);
                 String m = mime(p);
                 boolean text = m.startsWith("text/") || m.equals("application/json");
                 WebResourceResponse res = new WebResourceResponse(m, text ? "utf-8" : null, in);
