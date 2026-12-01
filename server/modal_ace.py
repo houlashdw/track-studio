@@ -349,6 +349,62 @@ def lyrics_for(sections, V, seed, dense=False, own=False):
     return '\n\n'.join(out)
 
 
+LYR_THEMES = ['ночь и неон (night, neon lights)', 'город, который не спит', 'кибер-мир, экраны, цифровой дождь', 'любовь как игра', 'сила, я не остановлюсь', 'сладкое, но опасное', 'скорость, ночная трасса', 'одиночество в толпе, но я сияю']
+
+
+def write_lyrics(genre, bpm, sections, lang, seed, log=print):
+    """текст под бит нейросетью (Gemini). Возвращает текст с тегами по секциям или None (тогда — банк)."""
+    import random, re, time
+    key = os.environ.get('GEMINI_API_KEY')
+    if not key or lang not in ('ja', 'ru'): return None
+    try: from google import genai
+    except Exception: return None
+    R = random.Random(seed * 31 + 5); theme = R.choice(LYR_THEMES); half = genre in ('plugg', 'phonk')
+    plan, need = [], []
+    for nm, bars in sections:
+        tag = {'intro': 'Intro', 'verse': 'Verse', 'hook': 'Chorus', 'break': 'Bridge', 'outro': 'Outro'}.get(nm)
+        if not tag: continue
+        n = 0 if nm in ('intro', 'outro') else max(2, bars // 2 if half else bars)
+        if nm == 'break': n = 2
+        plan.append('[%s] — %s' % (tag, ('без строк' if not n else 'ровно %d строк' % n))); need.append((tag, n))
+    spl = 'около 5-7 слогов' if bpm >= 135 or genre in ('rage', 'drill') else 'около 6-9 слогов'
+    P = ('Ты автор текстов хип-хопа, рейджа и трэпа с подачей аниме-вокалоида. Жанр: %s, темп %d bpm. Тема: %s.\n'
+         'Язык: %s (можно вставлять короткие английские слова и эдлибы).\n'
+         'Структура СТРОГО по секциям бита, в этом порядке, каждая секция начинается с тега в отдельной строке:\n%s\n'
+         'Правила: короткие ритмичные строки (%s на строку), внутренние рифмы, повторы и call-and-response; '
+         'хук — одна цепляющая фраза, повторяемая; эдлибы в круглых скобках (yeah), (uh) и т.п. не чаще 1 на 2 строки. '
+         'Одна строка — одна строка текста, без нумерации и пояснений. Ответ — ТОЛЬКО текст с тегами.') % (
+        genre, bpm, theme, 'японский' if lang == 'ja' else 'русский', '\n'.join(plan), spl)
+    cl = genai.Client(api_key=key, http_options={'timeout': 25000})
+    names = ['gemini-4-hydrogen']
+    try:
+        fl = [m.name.split('/')[-1] for m in cl.models.list() if 'flash' in m.name and 'gemini' in m.name and not any(x in m.name for x in ('tts', 'image', 'embed', 'live', 'audio', 'lite'))]
+        names += sorted(fl, reverse=True)[:2]
+    except Exception: names += ['gemini-2.5-flash']
+    for m in names:
+        try:
+            t = (cl.models.generate_content(model=m, contents=P).text or '').strip()
+        except Exception as e:
+            log('Gemini %s: %s' % (m, str(e)[:60].replace(key, '*'))); continue
+        t = re.sub(r'^```\w*\n?|```$', '', t.strip()).strip(); out, cur, cnt = [], None, {}
+        for ln in t.splitlines():
+            ln = ln.strip()
+            if not ln: continue
+            mt = re.fullmatch(r'\[(Intro|Verse|Chorus|Bridge|Outro)[^\]]*\]', ln, re.I)
+            if mt: cur = mt.group(1).capitalize(); out.append((cur, [])); continue
+            if cur and out: out[-1][1].append(ln)
+        if len(out) != len(need) or any(a[0] != b[0] for a, b in zip(out, need)): log('Gemini %s: структура не та' % m); continue
+        ok = all(abs(len(l) - n) <= max(1, n // 4) for (_, l), (_, n) in zip(out, need))
+        if not ok: log('Gemini %s: число строк не то' % m); continue
+        res = []
+        for (tg, l), (_, n) in zip(out, need):
+            l = l[:n] if n else []
+            while len(l) < n: l.append(l[-1] if l else '')
+            res.append('[%s]' % tg + ('\n' + '\n'.join(l) if l else ''))
+        return '\n\n'.join(res), m
+    return None
+
+
 # голос под жанр: тембр (+ верх f0), сила автотюна, перегруз голоса. Бит агрессивный — и голос должен быть таким же, иначе «бит один, голос другой»
 GENRE_VOX = {
     'rage': [('energetic aggressive rage vocal, hyper, punchy, intense, bright, heavy auto-tune, confident, shouty melodic flow', 400, 1.0, .28),
@@ -379,7 +435,7 @@ _SRV = os.path.dirname(os.path.abspath(__file__))
 mix_image = (
     modal.Image.debian_slim(python_version='3.11')
     .apt_install('curl', 'xz-utils', 'xvfb', 'ffmpeg', 'libsndfile1', 'libgtk-3-0', 'libasound2', 'procps', 'rubberband-cli')
-    .pip_install('numpy<2', 'scipy', 'soundfile', 'librosa==0.10.2.post1', 'fastapi[standard]')
+    .pip_install('numpy<2', 'scipy', 'soundfile', 'librosa==0.10.2.post1', 'fastapi[standard]', 'google-genai')
     .run_commands(
         "U=$(curl -sL https://www.reaper.fm/download.php | grep -oE 'files/[0-9.x]+/reaper[0-9a-z_]+_linux_x86_64\\.tar\\.xz' | head -1); echo \"Reaper: $U\"; "
         "curl -sL \"https://www.reaper.fm/$U\" -o /tmp/r.tar.xz && mkdir -p /tmp/rp && tar xf /tmp/r.tar.xz -C /tmp/rp && "
@@ -390,7 +446,7 @@ mix_image = (
 PACK = os.environ.get('TS_PACK', 'pack1')
 
 
-@app.cls(image=mix_image, cpu=4, memory=4096, volumes={VOL: vol}, timeout=1500, scaledown_window=300)
+@app.cls(image=mix_image, cpu=4, memory=4096, volumes={VOL: vol}, secrets=[modal.Secret.from_name('ts-gemini')], timeout=1500, scaledown_window=300)
 class Mixer:
     @modal.method()
     def warm(self): return True
@@ -416,7 +472,7 @@ class Mixer:
             dd = f'{VOL}/dbg/s{seed}'; shutil.rmtree(dd, ignore_errors=True); os.makedirs(dd)
             for n in ('beat.mp3', 'vox_raw.mp3', 'vox_fx.mp3', 'mix.log'):
                 if os.path.exists(os.path.join(work, n)): shutil.copy(os.path.join(work, n), dd)
-            json.dump(dict(info, voice=V['timbre'], lang=V['lang']), open(dd + '/info.json', 'w'), ensure_ascii=False, indent=1); vol.commit()
+            json.dump(dict(info, voice=V['timbre'], lang=V['lang'], lyr_src=V.get('lyr_src')), open(dd + '/info.json', 'w'), ensure_ascii=False, indent=1); vol.commit()
         return mp3
 
 
@@ -435,7 +491,15 @@ def build_track(q, lego_many, pack_dir, smp, work, track, log=lambda m: print(m,
     log('голос: ' + json.dumps({k: V[k] for k in ('lang', 'timbre', 'f0max', 'tune', 'vdrive', 'vseed', 'voice')}, ensure_ascii=False))
 
     def sing(beat_mp3, bpm, key=None, sections=None, takes=1):
-        lyr = V['lyrics'] if not sections else lyrics_for(sections, V, seed, g in ('rage', 'drill', 'trap') and not own, own)
+        lyr = None
+        if sections and not own:
+            if 'gem' not in V:
+                try: V['gem'] = write_lyrics(g, bpm, sections, V['lang'], seed, log)
+                except Exception as e: log('Gemini: сбой %s' % type(e).__name__); V['gem'] = None
+            if V['gem']: lyr = V['gem'][0]; V['lyr_src'] = 'Gemini ' + V['gem'][1]
+        if lyr is None:
+            lyr = V['lyrics'] if not sections else lyrics_for(sections, V, seed, g in ('rage', 'drill', 'trap') and not own, own); V['lyr_src'] = 'свой' if own else 'банк'
+        log('текст: ' + V['lyr_src'])
         log('текст: %s | тональность: %s' % (lyr.replace('\n', ' / ')[:300], key))
         qq = dict(beat_b64=base64.b64encode(beat_mp3).decode(), bpm=bpm, key=key or '', lang=V['lang'], lyrics=lyr,
                   caption='%s song, female vocal in %s, %s' % (g, {'ja': 'Japanese', 'ru': 'Russian', 'en': 'English'}.get(V['lang'], 'mixed languages'), V['timbre']) + (', ' + st if st else '') + (', fast rhythmic flow, short staccato phrases, on-beat' if g in ('rage', 'drill', 'trap') else '') + (', J-pop' if g == 'plugg' else '') + ', close-mic dry upfront lead vocal, full-bodied, clear diction',

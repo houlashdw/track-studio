@@ -55,7 +55,10 @@ jobs:
           modal volume put -f ts-ace "$C" "/adapters/beat/${{ inputs.adname }}" && echo "бит-адаптер загружен"
       - name: Деплой
         if: inputs.cmd == 'deploy' || inputs.cmd == 'deployatl' || inputs.cmd == 'legotest' || inputs.cmd == 'beatad'
-        run: modal deploy "${{ inputs.file }}"
+        env: { GEMINI_API_KEY: '${{ secrets.GEMINI_API_KEY }}' }
+        run: |
+          modal secret create ts-gemini GEMINI_API_KEY="$GEMINI_API_KEY" --force >/dev/null
+          modal deploy "${{ inputs.file }}"
       - name: Запуск
         if: inputs.cmd == 'run'
         env: { P: '${{ secrets.KEYSTORE_PASS }}' }
