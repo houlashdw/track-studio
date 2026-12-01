@@ -145,7 +145,7 @@ jobs:
           one() { S=$1; for a in 1 2 3; do python3 -c "import json,os,sys; d=dict(genre='auto',lang='auto',seed=int(sys.argv[1]),debug=True); f='/tmp/lyr.txt'; d.update(lyrics=open(f).read()) if os.path.exists(f) else 0; print(json.dumps(d))" $S > /tmp/b$S.json; curl -s -o /tmp/r$S.json -X POST "$U/track" -H "Content-Type: application/json" -H "X-Key: $K" -d @/tmp/b$S.json --max-time 120; grep -q '"id"' /tmp/r$S.json && break; sleep 5; done
             ID=$(python3 -c "import json; print(json.load(open('/tmp/r$S.json'))['id'])") || { echo "seed $S: POST не дал id: $(head -c 300 /tmp/r$S.json)"; return; }
             for i in $(seq 1 320); do C=$(curl -s -o /tmp/j$S -w "%{http_code}" "$U/job/$ID" -H "X-Key: $K" --max-time 120 || true); [ "$C" = 202 ] || [ "$C" = 000 ] || break; sleep 4; done; mv /tmp/j$S /tmp/tt/track_s$S.mp3
-            echo "seed $S: код $C, $(stat -c %s /tmp/tt/track_s$S.mp3) байт, $(( $(date +%s) - T0 )) с"; }
+            [ "$C" = 200 ] || head -c 400 /tmp/tt/track_s$S.mp3 | tr -d "\n" | sed "s/^/ERRBODY: /"; echo; echo "seed $S: код $C, $(stat -c %s /tmp/tt/track_s$S.mp3) байт, $(( $(date +%s) - T0 )) с"; }
           [ -n "$SEEDS" ] && [ -z "${SEEDS//[0-9 ]/}" ] || SEEDS="101 102 103"
           for S in $SEEDS; do one $S & done; wait
           mkdir -p /tmp/tt/st; for S in $SEEDS; do rm -rf /tmp/dg; mkdir -p /tmp/dg; for n in beat.mp3 vox_raw.mp3 vox_fx.mp3 mix.log info.json; do modal volume get ts-ace /dbg/s$S/$n /tmp/dg/$n >/dev/null 2>&1; done
