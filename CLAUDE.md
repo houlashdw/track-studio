@@ -23,6 +23,9 @@
   4. тональность: `chord_fix` (созвучие с аккордами) → **транспонируем бит** под голос (голос не сдвигать — «хомяк»), мягкий автотюн `autotune` (rubberband --pitchmap, задержка калибруется `rb_offset`);
   5. баланс до мастера (`fader`, want −4.5), стак-дубли на хуках, выбросы хвостов в эхо (`voxthrow`), мастер мягкий, громкость −11 LUFS и потолок через ffmpeg.
 
+## Обновление приложения по воздуху (OTA)
+- Приложение само качает `app/index.html` из main. **При каждой правке index.html увеличивай `<meta name="ts-version" content="N">`** — иначе телефон не возьмёт обновление. Маркер `<!-- TS-OTA -->` не удалять. Новый APK нужен только при правках Java/Android.
+
 ## Как проверять (одним заходом)
 - `bash tools/run_wf.sh deploy` → `bash tools/run_wf.sh tracktest` (3 трека, сиды 101–103, свои — через input ksrc="1 2 3").
 - tracktest сам прогоняет «уши»: `tools/listen_track.py` (Gemini: сначала gemini-4-neon, затем gemini-4-hydrogen, затем flash; ключ — секрет GEMINI_API_KEY). Разборы `.md` с оценками JSON (glue, key_match, rhythm, cuts, vocal_life, beat, mix, overall).
