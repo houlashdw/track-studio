@@ -138,7 +138,7 @@ for _, t in ipairs(P.tracks) do
     local sat = addfx(tr, 'JS: Saturation'); if sat then setv(tr, sat, 'Amount', P.drive * 60) end
     comp(tr, -20, 3, 3, 120)
   elseif nm == 'vox' then   -- вокалоид: воздух 5–8 кГц, придавить 2–3 кГц, мягкий компрессор (релиз ≈ 1/8 такта), без гула (срез 120 Гц сделан до Reaper)
-    eq(tr, {{0, 110, -3}, {0, 280, 1.8, 0.7}, {0, 2200, 1.5, 1}, {0, 5200, -2, 1.2}, {0, 12500, -2.5}}); comp(tr, -24, 3.5, 15, math.min(500, 60000 / P.bpm * 0.5))
+    eq(tr, {{0, 110, -3}, {0, 280, 1.8, 0.7}, {0, 2200, 1.5, 1.5}, {0, 8000, -2.5}}); comp(tr, -24, 3.5, 15, math.min(500, 60000 / P.bpm * 0.5))
     if (P.voxdrive or 0) > 0 then   -- агрессивные жанры: перегруз и жёсткая компрессия голоса — чтобы голос был такой же злой, как бит
       local sat = addfx(tr, 'JS: Saturation'); if sat then setv(tr, sat, 'Amount', P.voxdrive * 100) end; comp(tr, -30, 4, 4, 70)
     end
