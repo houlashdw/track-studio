@@ -7,7 +7,7 @@ body.simple [data-tab="fx"], body.simple [data-tab="teach"], body.simple #lyrWra
 </style></head><body>
 <title>Трек Студия</title>
 <!-- TS-OTA -->
-<meta name="ts-version" content="2">
+<meta name="ts-version" content="3">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
@@ -220,7 +220,7 @@ body.clean #make{margin:0;font:600 16px var(--f-body);border-radius:12px;min-hei
 #result .hint{margin:0;min-height:1em}
 #cloudAudio{width:100%}
 #coverBox{display:flex;flex-direction:column;gap:10px}
-#cover{width:100%;max-width:360px;aspect-ratio:1/1;border-radius:6px;align-self:center;background:#000}
+#cover,#coverImg{width:100%;max-width:360px;aspect-ratio:1/1;border-radius:6px;align-self:center;background:#000}#coverImg{object-fit:cover}
 .nrow{display:flex;gap:8px;flex-wrap:wrap}.nrow button{flex:1}
 </style>
 
@@ -591,7 +591,7 @@ const VOICE_PACK = { rows: 320, ids: ["af_heart", "jf_alpha", "af_sky", "af_jess
         <p class="hint" id="cloudMsg" aria-live="polite"></p>
         <audio id="cloudAudio" controls hidden></audio>
         <div id="coverBox" hidden>
-          <canvas id="cover" width="1080" height="1080" aria-label="Обложка"></canvas>
+          <img id="coverImg" alt="Обложка" hidden><canvas id="cover" width="1080" height="1080" aria-label="Обложка"></canvas>
           <div class="nrow"><button type="button" class="ghost" id="coverNew">Другая обложка</button><button type="button" class="ghost" id="cloudSave">Сохранить mp3</button></div>
           <button type="button" class="pri" id="shareBtn">Поделиться (mp3 и обложка)</button>
         </div>
@@ -3737,7 +3737,7 @@ async function cloudReaper(key, prompt) {
   const tick = setInterval(() => { const s = Math.round((Date.now() - t0) / 1000); msg.textContent = 'Собираю трек в Reaper: бит → голос → сведение… ' + s + ' с' + (s > 150 ? ' (сервер просыпался — первый раз дольше)' : ''); }, 1000);
   try {
     for (let i = 0; ; i++) { try { const pr = await fetch(CLOUD_URL + '/ping'); if (pr.ok) break; } catch (e) { } if (i > 40) throw new Error('сервер не просыпается — проверь интернет или кредиты Modal'); await new Promise((ok) => setTimeout(ok, 5000)); }
-    const instr = cloudGet('ts_instr', '0') === '1', seed = 1 + Math.floor(Math.random() * 90000), body = JSON.stringify({ genre, lang, seed, instrumental: instr, lyrics: own && !instr ? cloudLyrics() : undefined }); let r = null; CLOUD.seed = seed; CLOUD.genre = genre; CLOUD.prompt = prompt; CLOUD.own = instr ? '' : own;
+    try { fetch(CLOUD_URL + '/ping?warm=cover').catch(() => { }); } catch (e) { } const instr = cloudGet('ts_instr', '0') === '1', seed = 1 + Math.floor(Math.random() * 90000), body = JSON.stringify({ genre, lang, seed, instrumental: instr, lyrics: own && !instr ? cloudLyrics() : undefined }); let r = null; CLOUD.seed = seed; CLOUD.genre = genre; CLOUD.prompt = prompt; CLOUD.own = instr ? '' : own;
     for (let i = 0; i < 3; i++) { try { r = await fetch(CLOUD_URL + '/track', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Key': key }, body }); if (r.status < 500) break; } catch (e) { if (i === 2) throw e; } await new Promise((ok) => setTimeout(ok, 3000)); }
     if (r.status === 401) { cloudSet('ts_ckey', ''); throw new Error('неверный ключ сервера — нажми «Создать» ещё раз и введи ключ'); }
     if (!r.ok) throw new Error('сервер: ' + r.status + ' ' + (await r.text()).slice(0, 200));
@@ -9222,15 +9222,25 @@ function toast(msg) {
     c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
     for (let i = 0; i < 22000; i++) { c.fillStyle = r() < .5 ? 'rgba(255,255,255,.07)' : 'rgba(0,0,0,.10)'; c.fillRect(r() * N, r() * N, 2, 2); }
     const g = c.createLinearGradient(0, 560, 0, N); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.78)'); c.fillStyle = g; c.fillRect(0, 560, N, 520);
-    const F = 'Onest, system-ui, sans-serif'; c.fillStyle = '#f3f1ea'; c.textBaseline = 'alphabetic';
-    let fs = 118, lines; const words = String(title).toUpperCase().split(/\s+/);
-    for (; fs >= 56; fs -= 6) { c.font = '700 ' + fs + 'px ' + F; lines = []; let cur = ''; for (const w of words) { const t = cur ? cur + ' ' + w : w; if (c.measureText(t).width > 900 && cur) { lines.push(cur); cur = w; } else cur = t; } lines.push(cur); if (lines.length <= 3 && lines.every((l) => c.measureText(l).width <= 900)) break; }
-    let y = 1000 - (lines.length - 1) * fs * 1.04; for (const l of lines) { c.fillText(l, 60, y); y += fs * 1.04; }
-    c.font = '500 26px ' + F; c.fillStyle = 'rgba(243,241,234,.7)'; c.fillText('TRACK STUDIO', 60, 76); c.textAlign = 'right'; c.fillText('#' + String(seed).padStart(5, '0'), N - 60, 76); c.textAlign = 'left';
   }
   let cv = 0;
-  async function coverDraw() { if (typeof CLOUD === 'undefined' || !CLOUD.seed) return; try { await document.fonts.load('700 80px Onest'); } catch (e) { } drawCover($('#cover'), CLOUD.seed, cv, titleFor(CLOUD.seed), CLOUD.genre); }
-  window.coverFresh = function () { cv = 0; $('#coverBox').hidden = false; return coverDraw(); };
+  const COVERBLOB = { b: null };
+  function coverCanvas() { $('#cover').hidden = false; $('#coverImg').hidden = true; COVERBLOB.b = null; drawCover($('#cover'), CLOUD.seed, cv, '', CLOUD.genre); }
+  let coverTok = 0;
+  async function coverDraw() {
+    if (typeof CLOUD === 'undefined' || !CLOUD.seed) return; const tok = ++coverTok, key = cloudGet('ts_ckey', ''), btn = $('#coverNew');
+    btn.disabled = true; btn.textContent = 'Рисую…'; $('#coverImg').style.opacity = .45; if ($('#cover').hidden === false) coverCanvas();
+    try {
+      const own = (CLOUD.own || '').split('\n').map((x) => x.replace(/\[[^\]]*\]/g, '').trim()).filter(Boolean)[0] || '';
+      const r = await fetch(CLOUD_URL + '/cover', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Key': key }, body: JSON.stringify({ seed: CLOUD.seed, variant: cv, style: CLOUD.prompt || '', genre: CLOUD.genre || '', lyrics: own }) });
+      if (!r.ok) throw new Error('cover ' + r.status); const j = await r.json(); if (tok !== coverTok) return;
+      const bin = atob(j.jpg), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+      COVERBLOB.b = new Blob([u], { type: 'image/jpeg' }); const im = $('#coverImg'); if (im.dataset.u) URL.revokeObjectURL(im.dataset.u); im.dataset.u = im.src = URL.createObjectURL(COVERBLOB.b);
+      im.hidden = false; $('#cover').hidden = true;
+    } catch (e) { console.error(e); if (tok === coverTok) coverCanvas(); }
+    finally { if (tok === coverTok) { btn.disabled = false; btn.textContent = 'Другая обложка'; $('#coverImg').style.opacity = 1; } }
+  }
+  window.coverFresh = function () { cv = 0; $('#coverBox').hidden = false; $('#coverImg').hidden = true; coverCanvas(); return coverDraw(); };
   const blobOf = (canvas, type, q) => new Promise((ok) => canvas.toBlob(ok, type, q));
   const slug = (t) => String(t).replace(/[^\p{L}\p{N}]+/gu, '_').replace(/^_|_$/g, '').slice(0, 40) || 'track';
   async function stage(A, blob, name) {
@@ -9240,7 +9250,7 @@ function toast(msg) {
   }
   async function share() {
     if (!CLOUD.blob) return; const say = (m) => { $('#cloudMsg').textContent = m; };
-    const title = titleFor(CLOUD.seed), base = slug(title) + '_' + CLOUD.seed, img = await blobOf($('#cover'), 'image/jpeg', .93), mp3 = new Blob([CLOUD.blob], { type: 'audio/mpeg' });
+    const title = titleFor(CLOUD.seed), base = slug(title) + '_' + CLOUD.seed, img = COVERBLOB.b || await blobOf($('#cover'), 'image/jpeg', .93), mp3 = new Blob([CLOUD.blob], { type: 'audio/mpeg' });
     try {
       const A = window.TSAndroid;
       if (A && A.finishKeep && A.shareKept) {

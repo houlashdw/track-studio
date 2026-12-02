@@ -532,6 +532,66 @@ def build_track(q, lego_many, pack_dir, smp, work, track, log=lambda m: print(m,
     return mp3, info, V, seed
 
 
+cover_image = (
+    modal.Image.debian_slim(python_version='3.11')
+    .pip_install('torch==2.5.1', 'diffusers==0.31.0', 'transformers==4.46.3', 'accelerate==1.1.1', 'safetensors', 'pillow', 'numpy<2', 'fastapi[standard]')
+)
+COVER_MODEL = 'stabilityai/sdxl-turbo'   # открытая (без логина HF), 1-4 шага
+COVER_STYLE = ('anime illustration, hand-drawn, album cover art, expressive linework, painterly, dark moody palette, '
+               'no text, no letters, no watermark')
+COVER_NEG = 'text, letters, logo, watermark, signature, caption, photo, photorealistic, 3d render, blurry, lowres, deformed'
+COVER_GENRE = {
+    'trap': 'night city rooftop, neon haze, lone hooded figure', 'drill': 'cold foggy street at night, streetlights, silhouette in a hood',
+    'plugg': 'dreamy floating bubbles and soft pastel clouds, sleepy character', 'rage': 'burning red sky, chaotic energy, wild spiky hair, lightning',
+    'phonk': 'drifting car on wet night road, smoke, retro neon, skull motif', 'pop': 'bright dreamy girl in a glowing city, confetti of light',
+    'house': 'club lights, silhouettes dancing, laser beams', 'rock': 'stormy stage, guitar, sparks', 'lofi': 'cozy rainy window, tiny room, warm lamp',
+    'rnb': 'velvet night, moonlit balcony, soft smoke', 'detroit': 'abandoned factory skyline, cold blue light',
+}
+COVER_SCENE = ['lone character looking at a huge moon', 'character walking through glowing rain', 'portrait with surreal floating shapes',
+               'character on a rooftop above a sea of lights', 'masked figure in a field of glowing flowers', 'two silhouettes under a broken sky',
+               'character surrounded by drifting paper lanterns', 'character reaching toward a giant glitching sun']
+COVER_PAL = ['deep indigo and magenta', 'black and crimson', 'teal and violet', 'midnight blue and amber', 'dark green and pink', 'charcoal and electric blue']
+
+
+def cover_prompt(q):
+    import random, re
+    r = random.Random(int(q.get('seed', 1)) * 31 + int(q.get('variant', 0)) * 7919)
+    g = str(q.get('genre', '') or '').lower()
+    scene = COVER_GENRE.get(g) or r.choice(COVER_SCENE)
+    if g in COVER_GENRE and r.random() < .6: scene += ', ' + r.choice(COVER_SCENE)
+    extra = []
+    for k in ('style', 'lyrics'):   # CLIP понимает только английский: берём ASCII-текст
+        t = re.sub(r'\[[^\]]*\]', ' ', str(q.get(k) or '')); t = [x.strip() for x in t.split('\n') if x.strip()]
+        t = t[0][:90] if t else ''
+        if t and re.fullmatch(r"[A-Za-z0-9 ,.'\-!?]+", t): extra.append(t)
+    return '%s, %s, %s palette, %s' % (COVER_STYLE, scene, r.choice(COVER_PAL), ', '.join(extra)) if extra else '%s, %s, %s palette' % (COVER_STYLE, scene, r.choice(COVER_PAL))
+
+
+@app.cls(image=cover_image, gpu=os.environ.get('TS_GPU_COVER', 'L4'), volumes={VOL: vol}, timeout=300, scaledown_window=60)
+class Cover:
+    @modal.enter()
+    def load(self):
+        import torch
+        from diffusers import AutoPipelineForText2Image
+        os.environ['HF_HOME'] = VOL + '/models/hf'; t0 = time.time()
+        self.pipe = AutoPipelineForText2Image.from_pretrained(COVER_MODEL, torch_dtype=torch.float16, variant='fp16', cache_dir=VOL + '/models/hf').to('cuda')
+        try: vol.commit()
+        except Exception as e: print('commit', e)
+        print('cover: модель %.0f с' % (time.time() - t0))
+
+    @modal.method()
+    def warm(self): return 1
+
+    @modal.method()
+    def gen(self, q: dict) -> bytes:
+        import torch
+        t0 = time.time(); p = cover_prompt(q); N = int(q.get('size', 768))
+        g = torch.Generator('cuda').manual_seed(int(q.get('seed', 1)) * 1000 + int(q.get('variant', 0)))
+        im = self.pipe(prompt=p, negative_prompt=COVER_NEG, width=N, height=N, num_inference_steps=int(q.get('steps', 4)), guidance_scale=float(q.get('cfg', 1.3)), generator=g).images[0]
+        b = io.BytesIO(); im.save(b, 'JPEG', quality=92); print('cover %.1f с: %s' % (time.time() - t0, p[:160]))
+        return b.getvalue()
+
+
 web_image = modal.Image.debian_slim(python_version='3.11').pip_install('fastapi[standard]')
 
 
@@ -553,6 +613,7 @@ def web():
                 if w == 'lego': AceLego().warm.spawn()
                 elif w == 'beat': AceBeat().warm.spawn()
                 elif w == 'ace': Ace().warm.spawn()
+                elif w == 'cover': Cover().warm.spawn()
                 elif w == 'track': Mixer().warm.spawn(); AceLego().warm.spawn()
         except Exception as e: print('warm', e)
         return {'ok': True, 'voice': True}
@@ -586,6 +647,13 @@ def web():
     async def track(request: Request, x_key: Optional[str] = Header(default=None)):
         if not ok(x_key): raise HTTPException(status_code=401, detail='bad key')
         return {'id': (await Mixer().make.spawn.aio(await request.json())).object_id}
+
+    @api.post('/cover')   # рисованная обложка (SDXL-Turbo): {seed, style, genre, lyrics?, variant?} → {"jpg": base64}
+    async def cover(request: Request, x_key: Optional[str] = Header(default=None)):
+        if not ok(x_key): raise HTTPException(status_code=401, detail='bad key')
+        try: b = await Cover().gen.remote.aio(await request.json())
+        except Exception as e: raise HTTPException(status_code=500, detail=str(e)[:300])
+        return {'jpg': base64.b64encode(b).decode()}
 
     @api.get('/job/{jid}')
     def job(jid: str, x_key: Optional[str] = Header(default=None), k: Optional[str] = None):
@@ -707,3 +775,14 @@ def track_test(outdir: str = 'trk', genre: str = 'plugg', seed: int = 1, lang: s
     os.makedirs(outdir, exist_ok=True); t0 = time.time()
     b = Mixer().make.remote(dict(genre=genre, seed=seed, lang=lang)); open(f'{outdir}/track_{genre}_{lang}.mp3', 'wb').write(b)
     print('трек %s/%s: %d КБ, всего %.0f с' % (genre, lang, len(b) // 1024, time.time() - t0))
+
+
+@app.local_entrypoint()
+def covers(outdir: str = 'cov'):
+    """две тестовые обложки (разные жанры/стили) + замер времени: холодный и тёплый"""
+    os.makedirs(outdir, exist_ok=True); c = Cover()
+    tests = [('drill', dict(seed=802, genre='drill', style='dark aggressive uk drill')), ('lofi', dict(seed=7, genre='lofi', style='sad rainy night, soft', lyrics='[Verse]\nCity lights are fading in the rain'))]
+    for i, (n, q) in enumerate(tests):
+        t0 = time.time(); b = c.gen.remote(q); open(f'{outdir}/cover_{n}.jpg', 'wb').write(b)
+        print('обложка %s: %.1f с (%s)' % (n, time.time() - t0, 'холодный' if i == 0 else 'тёплый'), flush=True)
+    t0 = time.time(); c.gen.remote(dict(seed=5, genre='phonk')); print('тёплый повтор: %.1f с' % (time.time() - t0))
