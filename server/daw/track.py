@@ -245,7 +245,7 @@ def make_track(pack_dir, genre, seed, work, sing, smp, drums='kit', target=-10.0
     vv = fader(W('bpre.wav'), W('vpre.wav')); tick('баланс')
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', W('vpre.wav'), '-b:a', '160k', W('vox_fx.mp3')], check=False)
     # 4) сведение и мастер
-    project(pack_dir, genre, seed, smp, W('mix.wav'), W('mix.lua'), drums, W('vox.wav'), vv, secgain=SG, xshift=XS, voxdrive=VS['drive'], lofi=VS.get('lofi', False)); reaper_render(W('mix.lua'), W('mix.wav'), W('mix.log'))
+    R = project(pack_dir, genre, seed, smp, W('mix.wav'), W('mix.lua'), drums, W('vox.wav'), vv, secgain=SG, xshift=XS, voxdrive=VS['drive'], lofi=VS.get('lofi', False)); reaper_render(W('mix.lua'), W('mix.wav'), W('mix.log'))
     g = target - lufs(W('mix.wav'))   # громкость; затухание — на всё аутро (3 такта + хвост), не только последние секунды
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', W('mix.wav'), '-af', 'aresample=176400,volume=%.2fdB,alimiter=limit=0.84:attack=1:release=80:level=disabled,aresample=44100,afade=t=in:d=0.08,afade=t=out:st=%.2f:d=%.2f' % (g, max(0, R['total'] - 2.5 - 3 * 240 / bpm), 3 * 240 / bpm + 2.5), '-b:a', '192k', W('mix.mp3')], check=True); tick('мастер')
     info = dict(R['info'], genre=R.get('genre', genre), sec_before=lv0, sec_gain=[round(g, 1) for g in SG], vox=vinfo, fader=round(vv, 1), loud=round(lufs(W('mix.mp3')), 1), t=T)
