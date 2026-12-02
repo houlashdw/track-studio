@@ -185,7 +185,13 @@ def sec_gain(wav, sections, bpm, sr=22050):
     return g, [round(l - ref, 1) for l in L]
 
 
-def make_track(pack_dir, genre, seed, work, sing, smp, drums='kit', target=-9.0, log=print, vstyle=None):
+def master_chain(W, R, bpm, target, tick):   # грязный мастер: сатурация/компрессия ДО замера громкости, потом громкость и потолок
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', W('mix.wav'), '-af', 'aresample=176400,acompressor=threshold=-20dB:ratio=3:attack=8:release=120:makeup=3,asoftclip=type=tanh:threshold=0.7,acrusher=bits=9:mix=0.18:mode=log:aa=1,equalizer=f=55:t=q:w=1:g=2.5,equalizer=f=9000:t=q:w=1:g=1.5,aresample=44100', '-c:a', 'pcm_s24le', W('dirty.wav')], check=True)   # грязь и плотность ДО замера громкости
+    g = target - lufs(W('dirty.wav'))
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', W('dirty.wav'), '-af', 'aresample=176400,volume=%.2fdB,alimiter=limit=0.84:attack=1:release=80:level=disabled,aresample=44100,alimiter=limit=0.89:attack=0.5:release=50:level=disabled,afade=t=in:d=0.08,afade=t=out:st=%.2f:d=%.2f' % (g, max(0, R['total'] - 2.5 - 3 * 240 / bpm), 3 * 240 / bpm + 2.5), '-b:a', '192k', W('mix.mp3')], check=True); tick('мастер')
+
+
+def make_track(pack_dir, genre, seed, work, sing, smp, drums='kit', target=-9.0, log=print, vstyle=None, instrumental=False):
     VS = dict(dict(tune=.85, drive=0.0), **(vstyle or {}))
     os.makedirs(work, exist_ok=True); W = lambda n: os.path.join(work, n); T = {}; t0 = time.time()
     tick = lambda k: (T.__setitem__(k, round(time.time() - t0, 1)), log('  ⏱ %s: %.0f с' % (k, time.time() - t0)))
@@ -195,6 +201,11 @@ def make_track(pack_dir, genre, seed, work, sing, smp, drums='kit', target=-9.0,
     SG, lv0 = sec_gain(W('beat.wav'), R['sections'], bpm); log('  секции до: %s → поправка %s' % (lv0, [round(g, 1) for g in SG]))
     R = project(pack_dir, genre, seed, smp, W('beat.wav'), W('beat.lua'), drums, secgain=SG, lofi=VS.get('lofi', False))
     reaper_render(W('beat.lua'), W('beat.wav'), W('beat.log')); subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', W('beat.wav'), '-b:a', '192k', W('beat.mp3')], check=True); tick('бит')
+    if instrumental:   # без голоса: бит (с поправкой секций) -> тот же мастер
+        R = project(pack_dir, genre, seed, smp, W('mix.wav'), W('mix.lua'), drums, None, 0.0, None, SG, 0, 0.0, lofi=VS.get('lofi', False)); reaper_render(W('mix.lua'), W('mix.wav'), W('mix.log'))
+        master_chain(W, R, bpm, target, tick)
+        info = dict(R['info'], genre=R.get('genre', genre), sec_before=lv0, sec_gain=[round(g, 1) for g in SG], instrumental=True, loud=round(lufs(W('mix.mp3')), 1), t=T)
+        return open(W('mix.mp3'), 'rb').read(), info
     # 2) голос
     chb = chroma(W('beat.wav')); k, md, ks = key_of(chb); key = '%s %s' % (NOTE[k], md); log('  тональность бита: %s (%.2f)' % (key, ks))
     try: raws = sing(open(W('beat.mp3'), 'rb').read(), bpm, key=key, sections=R.get('sections'), takes=2)
@@ -246,8 +257,6 @@ def make_track(pack_dir, genre, seed, work, sing, smp, drums='kit', target=-9.0,
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', W('vpre.wav'), '-b:a', '160k', W('vox_fx.mp3')], check=False)
     # 4) сведение и мастер
     R = project(pack_dir, genre, seed, smp, W('mix.wav'), W('mix.lua'), drums, W('vox.wav'), vv, secgain=SG, xshift=XS, voxdrive=VS['drive'], lofi=VS.get('lofi', False)); reaper_render(W('mix.lua'), W('mix.wav'), W('mix.log'))
-    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', W('mix.wav'), '-af', 'aresample=176400,acompressor=threshold=-20dB:ratio=3:attack=8:release=120:makeup=3,asoftclip=type=tanh:threshold=0.7,acrusher=bits=9:mix=0.18:mode=log:aa=1,equalizer=f=55:t=q:w=1:g=2.5,equalizer=f=9000:t=q:w=1:g=1.5,aresample=44100', '-c:a', 'pcm_s24le', W('dirty.wav')], check=True)   # грязь и плотность ДО замера громкости
-    g = target - lufs(W('dirty.wav'))
-    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', W('dirty.wav'), '-af', 'aresample=176400,volume=%.2fdB,alimiter=limit=0.84:attack=1:release=80:level=disabled,aresample=44100,alimiter=limit=0.89:attack=0.5:release=50:level=disabled,afade=t=in:d=0.08,afade=t=out:st=%.2f:d=%.2f' % (g, max(0, R['total'] - 2.5 - 3 * 240 / bpm), 3 * 240 / bpm + 2.5), '-b:a', '192k', W('mix.mp3')], check=True); tick('мастер')
+    master_chain(W, R, bpm, target, tick)
     info = dict(R['info'], genre=R.get('genre', genre), sec_before=lv0, sec_gain=[round(g, 1) for g in SG], vox=vinfo, fader=round(vv, 1), loud=round(lufs(W('mix.mp3')), 1), t=T)
     return open(W('mix.mp3'), 'rb').read(), info

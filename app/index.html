@@ -7,7 +7,7 @@ body.simple [data-tab="fx"], body.simple [data-tab="teach"], body.simple #lyrWra
 </style></head><body>
 <title>Трек Студия</title>
 <!-- TS-OTA -->
-<meta name="ts-version" content="1">
+<meta name="ts-version" content="2">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
@@ -192,6 +192,36 @@ details.inl{margin-top:10px}
 #toast.on{opacity:1;transform:translateX(-50%)}
 .wrap[data-mode=simple] .cu{display:none}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+/* ===== чистый интерфейс: оставлено только главное, остальное спрятано (код не удалён) ===== */
+body.clean{background-image:none;--acc:#c9f26b;--acc-ink:#12160a;--panel:#161618;--line:#2a2a2e}
+body.clean #createCard>*:not(h2):not(#prompt):not(#lyrWrap):not(#newOpts):not(#make):not(#result){display:none!important}
+body.clean #player,body.clean #mini,body.clean .tabs,body.clean #engPill,body.clean #installBtn,body.clean #simpleRow,body.clean .top .logo,body.clean .dock{display:none!important}
+body.clean{padding-bottom:calc(32px + env(safe-area-inset-bottom,0px))}
+body.clean h1{font:600 17px var(--f-body);letter-spacing:.02em}
+body.clean .card{background:var(--panel);border:1px solid var(--line);box-shadow:none;border-radius:16px;padding:18px}
+body.clean h2{font:500 13px var(--f-body);color:var(--mut);letter-spacing:.08em;text-transform:uppercase;margin:0 0 4px}
+body.clean #createCard{display:flex;flex-direction:column;gap:14px}
+body.clean #createCard textarea{margin:0;border-radius:12px}
+body.clean #lyrWrap{margin:0}
+body.clean #prompt,body.clean #lyrics{min-height:84px}
+body.clean.instr #lyrWrap,body.clean.instr #langRow{display:none!important}
+body.clean #make{margin:0;font:600 16px var(--f-body);border-radius:12px;min-height:52px}
+#newOpts{display:flex;flex-direction:column;gap:14px}
+.tgl{display:flex;align-items:center;gap:12px;cursor:pointer;font-size:15px}
+.tgl input{position:absolute;opacity:0;pointer-events:none}
+.tgl i{width:44px;height:26px;border-radius:13px;background:var(--panel2);border:1px solid var(--line);position:relative;flex:none;transition:background .15s}
+.tgl i::after{content:"";position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;background:var(--mut);transition:transform .15s,background .15s}
+.tgl input:checked+i{background:var(--acc);border-color:var(--acc)}
+.tgl input:checked+i::after{transform:translateX(18px);background:var(--acc-ink)}
+#langRow{display:flex;flex-direction:column;gap:8px}
+.nlab{font-size:13px;color:var(--mut)}
+.nseg{margin:0}
+#result{display:flex;flex-direction:column;gap:12px;margin-top:2px}
+#result .hint{margin:0;min-height:1em}
+#cloudAudio{width:100%}
+#coverBox{display:flex;flex-direction:column;gap:10px}
+#cover{width:100%;max-width:360px;aspect-ratio:1/1;border-radius:6px;align-self:center;background:#000}
+.nrow{display:flex;gap:8px;flex-wrap:wrap}.nrow button{flex:1}
 </style>
 
 <script>(function () { const T = (globalThis.__logTail = []), w = console.warn.bind(console), e = console.error.bind(console), L = console.log.bind(console), push = (k, a) => { try { T.push(k + ' ' + Array.from(a).map((x) => (x && x.message) || (typeof x === 'object' ? JSON.stringify(x) : String(x))).join(' ').slice(0, 300)); if (T.length > 120) T.shift(); } catch (er) { } };
@@ -527,9 +557,9 @@ const VOICE_PACK = { rows: 320, ids: ["af_heart", "jf_alpha", "af_sky", "af_jess
 
   <!-- ===== СОЗДАТЬ: всё в одной карточке ===== -->
   <section class="panel on" data-panel="create">
-    <div class="card" aria-labelledby="h-prompt">
-      <h2 id="h-prompt">Промпт <em>бит и характер голоса</em></h2>
-      <textarea id="prompt" data-testid="prompt-input" aria-label="Описание трека" placeholder="Например: аниме-опенинг, J-rock, энергично, 175 bpm"></textarea>
+    <div class="card" id="createCard" aria-labelledby="h-prompt">
+      <h2 id="h-prompt">Новый трек</h2>
+      <textarea id="prompt" data-testid="prompt-input" aria-label="Описание трека" placeholder="Описание или стиль: тёмный трэп, 140 bpm"></textarea>
       <div class="aixrow"><p id="understood" class="hint" data-testid="understood" aria-live="polite"></p><button type="button" id="aixBtn" class="ghost ex" data-testid="expand-btn">✨ Расширить</button></div>
       <div id="aixBox" class="aixbox" hidden data-testid="aix-box"></div>
       <div id="examples" class="scroller" data-testid="examples-row"></div>
@@ -543,11 +573,7 @@ const VOICE_PACK = { rows: 320, ids: ["af_heart", "jf_alpha", "af_sky", "af_jess
       <div id="dsRow" class="aixbox" hidden data-testid="ds-row"><span class="aixmsg" id="dsMsg"></span><button type="button" class="pri ex" id="dsBtn" data-testid="ds-install">Скачать</button><div class="bar aixbar" id="dsBar" hidden><div></div></div></div>
       <select id="voiceMode" hidden=""><option value="sing">Пение</option><option value="rap" selected="">Рэп</option><option value="off">Без голоса</option></select>
       <div id="lyrWrap" class="mt8">
-        <textarea id="lyrics" data-testid="lyrics-input" aria-label="Текст песни" placeholder="[Verse]
-short lines in English…
-
-[Chorus]
-…"></textarea>
+        <textarea id="lyrics" data-testid="lyrics-input" aria-label="Текст песни" placeholder="Свой текст (необязательно)"></textarea>
         <div class="vrow"><span id="voiceLine" class="vline" data-testid="voice-line" aria-live="polite"></span><button id="genHook" type="button" class="ghost xs" data-testid="gen-hook-btn">Хук из промпта</button><button id="genLyrics" class="gone" type="button" class="ghost xs" data-testid="gen-lyrics-btn">Написать текст (Claude)</button></div>
       </div>
       <div class="trow2 mt8 gone">
@@ -555,8 +581,23 @@ short lines in English…
         <label class="chk sm" for="bpmAuto"><input type="checkbox" id="bpmAuto" checked=""><span>авто</span></label>
         <label class="fld inl" for="look"><select id="look" aria-label="Звук"><option value="bright">Яркий</option><option value="retro">Ретро</option></select></label>
       </div>
-      <button id="make" type="button" class="pri big" data-testid="create-track-btn">Создать трек</button>
+      <div id="newOpts">
+        <label class="tgl" for="instrOn"><input type="checkbox" id="instrOn"><i></i><span>Только инструментал</span></label>
+        <div id="langRow"><span class="nlab">Язык голоса</span><div class="seg3 nseg" id="cloudLangSeg"><button type="button" data-v="auto" class="on">Авто</button><button type="button" data-v="ja">日本語</button><button type="button" data-v="en">English</button></div></div>
+      </div>
+      <button id="make" type="button" class="pri big" data-testid="create-track-btn">Создать</button>
       <div id="simpleRow"><button type="button" id="simpleBtn"></button></div>
+      <div id="result">
+        <p class="hint" id="cloudMsg" aria-live="polite"></p>
+        <audio id="cloudAudio" controls hidden></audio>
+        <div id="coverBox" hidden>
+          <canvas id="cover" width="1080" height="1080" aria-label="Обложка"></canvas>
+          <div class="nrow"><button type="button" class="ghost" id="coverNew">Другая обложка</button><button type="button" class="ghost" id="cloudSave">Сохранить mp3</button></div>
+          <button type="button" class="pri" id="shareBtn">Поделиться (mp3 и обложка)</button>
+        </div>
+        <div class="nrow"><button type="button" class="ghost" id="cloudKey">Ключ сервера</button><button type="button" class="ghost" id="cloudVref" hidden>Запомнить этот голос</button><button type="button" class="ghost" id="cloudVforget" hidden>Забыть голос</button><span id="cloudActs" hidden></span></div>
+      </div>
+
       <div class="aixbox" id="cloudBox" data-testid="cloud-box" style="margin-top:8px">
         <label class="chk sm" style="display:flex" id="cloudOnRow"><input type="checkbox" id="cloudOn" data-testid="cloud-on"><span>☁ Облако (ACE-Step + голос vc2) — трек целиком на сервере, нужен интернет</span></label>
         <div id="cloudOpts" hidden>
@@ -565,14 +606,9 @@ short lines in English…
           <div class="seg3 mt8" id="cloudBeatSeg"><button type="button" data-v="reaper" class="on">Reaper + вокалоид</button><button type="button" data-v="ours">Наш (из приложения)</button><button type="button" data-v="ace">ACE целиком</button><button type="button" data-v="aibeat">ИИ-бит (обученный)</button></div>
           <p class="hint" style="margin:10px 2px 0">Подача</p>
           <div class="seg3 mt8" id="cloudDelSeg"><button type="button" data-v="auto" class="on">Авто</button><button type="button" data-v="soft">Нежно</button><button type="button" data-v="power">Мощно</button><button type="button" data-v="rap">Рэп-флоу</button><button type="button" data-v="atl">Atlanta</button></div>
-          <p class="hint" style="margin:10px 2px 0">Язык и голос</p>
-          <div class="seg3 mt8" id="cloudLangSeg"><button type="button" data-v="auto" class="on">Авто</button><button type="button" data-v="ru">Русский</button><button type="button" data-v="ja">日本語</button><button type="button" data-v="en">English</button></div>
           <div class="seg3 mt8" id="cloudSexSeg"><button type="button" data-v="f" class="on">Женский (vc2)</button><button type="button" data-v="m">Мужской</button></div>
           <p class="hint" style="margin:10px 2px 0">Тембр</p>
           <div class="seg3 mt8" id="cloudTimSeg"><button type="button" data-v="anime" class="on">Аниме</button><button type="button" data-v="auto">Авто</button><button type="button" data-v="low">Ниже, с хрипотцой</button><button type="button" data-v="high">Выше, воздушно</button></div>
-          <p class="hint" id="cloudMsg" style="margin:8px 2px 0" aria-live="polite"></p>
-          <audio id="cloudAudio" controls hidden style="width:100%;margin-top:8px"></audio>
-          <div class="scroller acts2" id="cloudActs" hidden><button type="button" class="ghost" id="cloudSave">Сохранить mp3</button><button type="button" class="ghost" id="cloudKey">Ключ сервера</button><button type="button" class="ghost" id="cloudVref" hidden>Запомнить этот голос</button><button type="button" class="ghost" id="cloudVforget" hidden>Забыть голос</button></div>
         </div>
       </div>
       <label class="chk sm" style="margin:8px 2px 0;display:flex"><input type="checkbox" id="quick" checked data-testid="quick"><span>Быстрая проба — трек ~45 с (вдвое быстрее; сними для полной песни)</span></label>
@@ -3648,7 +3684,7 @@ async function cloudMake() {
   const prompt = $('#prompt').value.trim();
   if (!prompt) { $('#prompt').focus(); setStatus('Напиши, какой трек нужен.', 0, false); return; }
   let key = cloudGet('ts_ckey', ''); if (!key) key = cloudAskKey(); if (!key) { $('#cloudMsg').textContent = 'Нужен ключ сервера.'; return; }
-  if (cloudGet('ts_cbeat', 'ours') === 'reaper') return cloudReaper(key, prompt);
+  if (true) return cloudReaper(key, prompt);
   const bpmM = prompt.match(/(\d{2,3})\s*bpm/i), rap = $('#voiceMode').value === 'rap';
   /* подача/тембр/перегруз — словами в описании (замер на сервере: «low husky deep» заметно опускает высоту голоса, перегруз и чистота слышны в звуке) */
   const del = cloudGet('ts_cdel', 'auto'), tim = cloudGet('ts_ctim', 'anime'), dirt = dirtMode(), tags = [];
@@ -3701,7 +3737,7 @@ async function cloudReaper(key, prompt) {
   const tick = setInterval(() => { const s = Math.round((Date.now() - t0) / 1000); msg.textContent = 'Собираю трек в Reaper: бит → голос → сведение… ' + s + ' с' + (s > 150 ? ' (сервер просыпался — первый раз дольше)' : ''); }, 1000);
   try {
     for (let i = 0; ; i++) { try { const pr = await fetch(CLOUD_URL + '/ping'); if (pr.ok) break; } catch (e) { } if (i > 40) throw new Error('сервер не просыпается — проверь интернет или кредиты Modal'); await new Promise((ok) => setTimeout(ok, 5000)); }
-    const body = JSON.stringify({ genre, lang, seed: 1 + Math.floor(Math.random() * 90000), lyrics: own ? cloudLyrics() : undefined }); let r = null;
+    const instr = cloudGet('ts_instr', '0') === '1', seed = 1 + Math.floor(Math.random() * 90000), body = JSON.stringify({ genre, lang, seed, instrumental: instr, lyrics: own && !instr ? cloudLyrics() : undefined }); let r = null; CLOUD.seed = seed; CLOUD.genre = genre; CLOUD.prompt = prompt; CLOUD.own = instr ? '' : own;
     for (let i = 0; i < 3; i++) { try { r = await fetch(CLOUD_URL + '/track', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Key': key }, body }); if (r.status < 500) break; } catch (e) { if (i === 2) throw e; } await new Promise((ok) => setTimeout(ok, 3000)); }
     if (r.status === 401) { cloudSet('ts_ckey', ''); throw new Error('неверный ключ сервера — нажми «Создать» ещё раз и введи ключ'); }
     if (!r.ok) throw new Error('сервер: ' + r.status + ' ' + (await r.text()).slice(0, 200));
@@ -3710,7 +3746,7 @@ async function cloudReaper(key, prompt) {
     if (!ab) throw new Error('слишком долго — попробуй ещё раз');
     CLOUD.blob = new Blob([ab], { type: 'audio/mpeg' }); if (CLOUD.url) URL.revokeObjectURL(CLOUD.url); CLOUD.url = URL.createObjectURL(CLOUD.blob);
     const au = $('#cloudAudio'); au.src = CLOUD.url; au.hidden = false; $('#cloudActs').hidden = false; au.play().catch(() => { });
-    msg.textContent = 'Готово за ' + Math.round((Date.now() - t0) / 1000) + ' с (' + (genre === 'auto' ? 'случайный жанр' : genre) + ').'; setStatus('', 0, false);
+    msg.textContent = 'Готово за ' + Math.round((Date.now() - t0) / 1000) + ' с.'; setStatus('', 0, false); try { coverFresh(); } catch (e2) { console.error(e2); }
   } catch (e) { msg.textContent = 'Не вышло: ' + (e && e.message || e); setStatus('', 0, false); }
   finally { clearInterval(tick); setBusy(false); }
 }
@@ -9147,6 +9183,89 @@ function toast(msg) {
   };
   setTimeout(() => { if (!ev && b.hidden) { b.textContent = '📲'; b.title = 'Как установить'; b.hidden = false; } }, 6000);
 })();
+</script>
+<script>
+/* ===== чистый экран: инструментал, обложка, «Поделиться» ===== */
+(function () {
+  document.body.classList.add('clean');
+  const $ = (q) => document.querySelector(q);
+  function rng(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  const W1 = ['Ночь', 'Сигнал', 'Пепел', 'Неон', 'Эхо', 'Дым', 'Лёд', 'Штора', 'Провод', 'Туман', 'Асфальт', 'Статика', 'Пульс', 'Осколки', 'Вспышка', 'Бетон'];
+  const W2 = ['без адреса', 'в 4:00', 'на повторе', 'вхолостую', 'под водой', 'после дождя', 'на скорости', 'в тишине', 'вразнос', 'на выход'];
+  function titleFor(seed) {
+    const own = ((typeof CLOUD !== 'undefined' && CLOUD.own) || '').split('\n').map((x) => x.replace(/\[[^\]]*\]/g, '').trim()).filter(Boolean)[0];
+    if (own) return own.length > 34 ? own.slice(0, 34).replace(/\s+\S*$/, '') : own;
+    const r = rng(seed * 7 + 3); return W1[Math.floor(r() * W1.length)] + ' ' + W2[Math.floor(r() * W2.length)];
+  }
+  const hsl = (h, s, l) => 'hsl(' + ((h % 360 + 360) % 360).toFixed(0) + ',' + s + '%,' + l + '%)';
+  function drawCover(cv, seed, variant, title, genre) {
+    const c = cv.getContext('2d'), N = 1080, r = rng(seed * 131 + variant * 977 + 11), h = r() * 360, sp = 120 + r() * 120;
+    const bg = hsl(h, 28, 7), c1 = hsl(h + (r() < .5 ? 0 : 20), 78, 56), c2 = hsl(h + sp, 70, 62), c3 = hsl(h + 180 + r() * 40, 30, 90);
+    const kinds = genre === 'drill' ? ['bars', 'glitch'] : genre === 'phonk' ? ['glitch', 'shapes'] : genre === 'rage' ? ['shapes', 'glitch'] : ['bars', 'glitch', 'shapes'];
+    const kind = kinds[Math.floor(r() * kinds.length)];
+    c.globalCompositeOperation = 'source-over'; c.fillStyle = bg; c.fillRect(0, 0, N, N);
+    if (kind === 'bars') {
+      let x = 0; const cols = [c1, c2, c3, bg];
+      while (x < N) { const w = 14 + r() * 150, hh = 200 + r() * 700, y = r() < .5 ? 0 : N - hh; c.fillStyle = cols[Math.floor(r() * 3)]; c.globalAlpha = .55 + r() * .45; c.fillRect(x, y, w, hh); x += w + (r() < .4 ? 0 : 6 + r() * 30); }
+      c.globalAlpha = 1; c.fillStyle = c3; for (let i = 0; i < 5; i++) c.fillRect(0, r() * N, N, 2);
+    } else if (kind === 'shapes') {
+      c.globalCompositeOperation = 'screen';
+      for (let i = 0; i < 3; i++) { const R = 160 + r() * 340; c.fillStyle = [c1, c2, c3][i]; c.globalAlpha = .75; c.beginPath(); c.arc(150 + r() * 780, 150 + r() * 780, R, 0, 7); c.fill(); }
+      c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; c.strokeStyle = c3; c.lineWidth = 3;
+      const cx = 200 + r() * 680, cy = 200 + r() * 680; for (let i = 1; i <= 7; i++) { c.beginPath(); c.arc(cx, cy, i * 46, 0, 7); c.stroke(); }
+    } else {
+      c.fillStyle = c1; c.beginPath(); c.arc(300 + r() * 480, 300 + r() * 400, 230 + r() * 160, 0, 7); c.fill();
+      c.fillStyle = c2; c.fillRect(r() * 500, r() * 600, 200 + r() * 400, 120 + r() * 300);
+      for (let i = 0; i < 26; i++) { const y = r() * N, hh = 8 + r() * 70, dx = (r() - .5) * 220; c.drawImage(cv, 0, y, N, hh, dx, y, N, hh); }
+      c.fillStyle = c3; for (let i = 0; i < 8; i++) c.fillRect(r() * N, r() * N, 40 + r() * 260, 4);
+    }
+    c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
+    for (let i = 0; i < 22000; i++) { c.fillStyle = r() < .5 ? 'rgba(255,255,255,.07)' : 'rgba(0,0,0,.10)'; c.fillRect(r() * N, r() * N, 2, 2); }
+    const g = c.createLinearGradient(0, 560, 0, N); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.78)'); c.fillStyle = g; c.fillRect(0, 560, N, 520);
+    const F = 'Onest, system-ui, sans-serif'; c.fillStyle = '#f3f1ea'; c.textBaseline = 'alphabetic';
+    let fs = 118, lines; const words = String(title).toUpperCase().split(/\s+/);
+    for (; fs >= 56; fs -= 6) { c.font = '700 ' + fs + 'px ' + F; lines = []; let cur = ''; for (const w of words) { const t = cur ? cur + ' ' + w : w; if (c.measureText(t).width > 900 && cur) { lines.push(cur); cur = w; } else cur = t; } lines.push(cur); if (lines.length <= 3 && lines.every((l) => c.measureText(l).width <= 900)) break; }
+    let y = 1000 - (lines.length - 1) * fs * 1.04; for (const l of lines) { c.fillText(l, 60, y); y += fs * 1.04; }
+    c.font = '500 26px ' + F; c.fillStyle = 'rgba(243,241,234,.7)'; c.fillText('TRACK STUDIO', 60, 76); c.textAlign = 'right'; c.fillText('#' + String(seed).padStart(5, '0'), N - 60, 76); c.textAlign = 'left';
+  }
+  let cv = 0;
+  async function coverDraw() { if (typeof CLOUD === 'undefined' || !CLOUD.seed) return; try { await document.fonts.load('700 80px Onest'); } catch (e) { } drawCover($('#cover'), CLOUD.seed, cv, titleFor(CLOUD.seed), CLOUD.genre); }
+  window.coverFresh = function () { cv = 0; $('#coverBox').hidden = false; return coverDraw(); };
+  const blobOf = (canvas, type, q) => new Promise((ok) => canvas.toBlob(ok, type, q));
+  const slug = (t) => String(t).replace(/[^\p{L}\p{N}]+/gu, '_').replace(/^_|_$/g, '').slice(0, 40) || 'track';
+  async function stage(A, blob, name) {
+    const id = A.begin(name, blob.type || 'application/octet-stream'), CH = 393216;
+    for (let o = 0; o < blob.size; o += CH) { const b = new Uint8Array(await blob.slice(o, o + CH).arrayBuffer()); let t = ''; for (let i = 0; i < b.length; i += 32768) t += String.fromCharCode.apply(null, b.subarray(i, i + 32768)); if (!A.chunk(id, btoa(t))) throw new Error('не записалось'); }
+    return id;
+  }
+  async function share() {
+    if (!CLOUD.blob) return; const say = (m) => { $('#cloudMsg').textContent = m; };
+    const title = titleFor(CLOUD.seed), base = slug(title) + '_' + CLOUD.seed, img = await blobOf($('#cover'), 'image/jpeg', .93), mp3 = new Blob([CLOUD.blob], { type: 'audio/mpeg' });
+    try {
+      const A = window.TSAndroid;
+      if (A && A.finishKeep && A.shareKept) {
+        const a = A.finishKeep(await stage(A, mp3, base + '.mp3')), b = A.finishKeep(await stage(A, img, base + '.jpg'));
+        if (/^error/.test(a)) throw new Error(a); if (!A.shareKept('Поделиться треком')) throw new Error('нечего отправлять'); say('Файлы также сохранены в Загрузки/TrackStudio.');
+      } else if (A && window.__tsSend) { await window.__tsSend(mp3, base + '.mp3', true); say('Отправлен только mp3 (обложка — после обновления приложения).'); }
+      else {
+        const files = [new File([mp3], base + '.mp3', { type: 'audio/mpeg' }), new File([img], base + '.jpg', { type: 'image/jpeg' })];
+        if (navigator.canShare && navigator.canShare({ files })) await navigator.share({ files, title }); else { await saveBlob(base + '.mp3', mp3); await saveBlob(base + '.jpg', img); }
+      }
+    } catch (e) { if (!(e && e.name === 'AbortError')) say('Не вышло поделиться: ' + (e && e.message || e)); }
+  }
+  setTimeout(() => {
+    const ls = (k, d) => { try { return localStorage.getItem(k) || d; } catch (e) { return d; } }, ss = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { } };
+    ss('ts_cbeat', 'reaper'); ss('ts_cloud', '1'); ss('ts_simple', '1');
+    try { const on = $('#cloudOn'); if (on) { on.checked = true; on.onchange && on.onchange(); } } catch (e) { }
+    if (ls('ts_clang', 'auto') === 'ru') ss('ts_clang', 'auto');
+    $('#cloudLangSeg').querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.v === ls('ts_clang', 'auto')));
+    const ins = $('#instrOn'); ins.checked = ls('ts_instr', '0') === '1'; const sync = () => { ss('ts_instr', ins.checked ? '1' : '0'); document.body.classList.toggle('instr', ins.checked); }; ins.onchange = sync; sync();
+    $('#make').textContent = 'Создать'; $('#coverNew').onclick = () => { cv++; coverDraw(); };
+    $('#shareBtn').onclick = share;
+    try { $('#voiceMode').value = 'sing'; } catch (e) { }
+  }, 300);
+})();
+
 </script>
 <div id="tsVer" style="position:fixed;right:6px;bottom:2px;font:10px sans-serif;color:#888;opacity:.55;pointer-events:none;z-index:2"></div>
 <script>

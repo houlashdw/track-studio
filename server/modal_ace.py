@@ -527,7 +527,7 @@ def build_track(q, lego_many, pack_dir, smp, work, track, log=lambda m: print(m,
         out = lego_many([dict(qq, seed=V['vseed'] + 7919 * i, tries=1 if takes > 1 else 3) for i in range(max(1, takes))])   # с дублями — без пересъёмки каждого
         if not out: raise RuntimeError('все дубли голоса упали')
         return out if takes > 1 else out[0]
-    mp3, info = track.make_track(pack_dir, g, seed, work, sing, smp, q.get('drums', 'kit'), vstyle=dict(tune=V['tune'], drive=V['vdrive'], lofi=V.get('lofi', False)), log=log)
+    mp3, info = track.make_track(pack_dir, g, seed, work, sing, smp, q.get('drums', 'kit'), vstyle=dict(tune=V['tune'], drive=V['vdrive'], lofi=V.get('lofi', False)), log=log, instrumental=bool(q.get('instrumental')))
     log('трек: ' + json.dumps(info, ensure_ascii=False, default=float))
     return mp3, info, V, seed
 

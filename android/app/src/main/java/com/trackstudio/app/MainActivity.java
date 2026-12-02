@@ -365,6 +365,42 @@ public class MainActivity extends Activity {
             }
         }
 
+        /* несколько файлов в одно меню «Поделиться» (mp3 + обложка): finishKeep для каждого, затем shareKept */
+        final ArrayList<Uri> kept = new ArrayList<>();
+        final ArrayList<String> keptMime = new ArrayList<>();
+
+        @JavascriptInterface
+        public synchronized String finishKeep(String id) {
+            File f = parts.remove(id);
+            String[] m = meta.remove(id);
+            if (f == null || m == null) return "error: нет файла";
+            try {
+                Uri uri = saveToDownloads(f, m[0], m[1]);
+                if (uri != null) { kept.add(uri); keptMime.add(m[1]); }
+                return "ok";
+            } catch (Exception e) {
+                return "error: " + e.getMessage();
+            } finally {
+                f.delete();
+            }
+        }
+
+        @JavascriptInterface
+        public synchronized boolean shareKept(String title) {
+            if (kept.isEmpty()) return false;
+            final ArrayList<Uri> us = new ArrayList<>(kept);
+            kept.clear(); keptMime.clear();
+            Intent s = new Intent(Intent.ACTION_SEND_MULTIPLE);
+            s.setType("*/*");
+            s.putParcelableArrayListExtra(Intent.EXTRA_STREAM, us);
+            s.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            final Intent ch = Intent.createChooser(s, title == null ? "Поделиться" : title);
+            runOnUiThread(() -> {
+                try { startActivity(ch); } catch (Exception e) { }
+            });
+            return true;
+        }
+
         @JavascriptInterface
         public void keepAwake(final boolean on) {
             runOnUiThread(() -> {
