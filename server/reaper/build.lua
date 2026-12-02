@@ -121,7 +121,7 @@ for _, t in ipairs(P.tracks) do
   local nm = t.name
   if nm == 'kick' then eq(tr, {{0, 55, 2}, {0, 300, -3, 1.5}, {0, 3500, 2, 1}, {0, 10000, 0}}); comp(tr, -14, 3, 3, 60)
   elseif nm == 'snare' or nm == 'clap' then eq(tr, {{0, 150, -4}, {0, 900, -2, 1.5}, {0, 5000, 2, 1}, {0, 10000, 2}}); comp(tr, -16, 3, 5, 80)
-  elseif nm == 'hat' or nm == 'ohat' then eq(tr, {{0, 400, -12}, {0, 2000, 0}, {0, 8000, 1}, {0, 12000, 2}})
+  elseif nm == 'hat' or nm == 'ohat' or nm == 'perc' or nm == 'crash' then eq(tr, {{0, 400, -12}, {0, 2000, 0}, {0, 8000, 1}, {0, 12000, 2}})
   elseif nm == '808' then
     eq(tr, {{0, 35, 2}, {0, 250, -3, 1.5}, {0, 1200, 1, 1}, {0, 6000, -6}})
     local sat = addfx(tr, 'JS: Saturation'); if sat then setv(tr, sat, 'Amount', P.drive * 100) end

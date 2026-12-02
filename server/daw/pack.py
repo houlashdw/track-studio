@@ -9,7 +9,7 @@ import soundfile as sf
 sys.path.insert(0, os.path.dirname(__file__))
 from daw import to_lua
 
-LVL = {'drumloop': -14, 'kick': -13, 'snare': -17, 'hat': -25, 'ohat': -28, '808': -16, 'mel': -19, 'mel2': -24, 'bassloop': -17, 'fx': -22}   # дБ RMS там, где звучит
+LVL = {'drumloop': -14, 'kick': -13, 'snare': -17, 'hat': -25, 'ohat': -28, '808': -16, 'mel': -19, 'mel2': -24, 'bassloop': -17, 'fx': -22, 'clap': -18, 'perc': -24, 'crash': -27}   # дБ RMS там, где звучит
 NEAR = {'atlanta': 'trap', 'detroit': 'trap', 'pluggnb': 'plugg', 'jerk': 'plugg'}
 KITS = {'rage': ['tsairage', 'hard', 'supreme'], 'phonk': ['tsaiphonk', 'hard', 'tsk'], 'plugg': ['tsaiplugg', 'aplus', 'supreme'],
         'drill': ['hard', 'tsk', 'trap'], 'trap': ['hard', 'supreme', 'aplus', 'trap'], 'lofi': ['aplus', 'trippy', 'trap']}
@@ -27,7 +27,7 @@ def arms(f, win=.35):
 
 def pick_kit(smp, genre, R):
     idx = json.load(open(os.path.join(smp, 'index.json'))); out = {}
-    for c in ['kick', 'snare', 'hat', 'ohat', '808']:
+    for c in ['kick', 'snare', 'hat', 'ohat', '808', 'clap', 'perc', 'crash']:
         pool = []
         for s in KITS.get(genre, KITS['trap']) + ['tsai', 'trap']:
             pool = [e for e in idx.get(c, []) if e.get('src') == s]
@@ -196,8 +196,12 @@ def build(pack_dir, genre, seed, smp, out_wav, drums='kit', vox=None, voxvol=0.0
         hk_ix = [i for i, x in enumerate(FM) if x['name'] == 'hook']; vs_ix = [i for i, x in enumerate(FM) if x['name'] == 'verse' and i + 1 < len(FM)]
         if 'tape' in fxtypes and vs_ix: fxp['tape'] = RF.choice(vs_ix)
         if 'glitch' in fxtypes and hk_ix: fxp['glitch'] = RF.choice(hk_ix)
+    nv_seen = 0; n_hooks = sum(1 for x in FM if x['name'] == 'hook')   # развитие бита: перкуссия с второго куплета и на хуках, удвоение на последнем хуке
     for si, sec in enumerate(FM):
         t0 = bar0 * BAR; nb = sec['bars']; nxt = FM[si + 1]['name'] if si + 1 < len(FM) else None
+        if sec['name'] == 'verse': nv_seen += 1
+        perc_pat = sorted(R.sample(range(16), R.choice([2, 3, 4])))
+        perc_on = (sec['name'] == 'hook') or (sec['name'] == 'verse' and nv_seen >= 2)
         if sec['name'] == 'hook': hooks.append((t0, nb * BAR))
         if sec['vox']: vitems.append((t0, nb * BAR, sec['name']))
         # мелодия: петля нужной секции (loop → индекс в MEL, если петель меньше — берём A); ключ и темп подгоняем
@@ -237,6 +241,7 @@ def build(pack_dir, genre, seed, smp, out_wav, drums='kit', vox=None, voxvol=0.0
         if sec['name'] == 'hook':
             nh += 1
             if 'ohat' in kit: hit('ohat', t0, .9)
+        if sec['name'] in ('hook', 'verse') and 'crash' in kit: hit('crash', t0, .8)
         if sec['drums'] in ('full', 'light', 'kick', 'hats') and drums == 'kit':
             for b in range(nb):
                 lb = b % 8; tb = t0 + b * BAR; last = b == nb - 1; pre = nxt == 'hook' and b >= nb - 2
@@ -265,6 +270,10 @@ def build(pack_dir, genre, seed, smp, out_wav, drums='kit', vox=None, voxvol=0.0
                 for i, v in kicks:
                     hit('kick', tb + i * S16 + (sw if i % 2 and i not in (0, 4, 8, 12) else 0), v * R.uniform(.92, 1.05))
                 for i, v in sns: hit('snare', tb + i * S16 + R.uniform(-.002, .004), v * R.uniform(.9, 1.0))
+                if sec['name'] == 'hook' and 'clap' in kit: [hit('clap', tb + i * S16 + .004, v * .8) for i, v in sns]
+                if perc_on and 'perc' in kit and not drop: [hit('perc', tb + i * S16, R.uniform(.55, .85)) for i in perc_pat if all(i != x[0] for x in sns)]
+                if perc_on and 'perc' in kit and not drop and sec['name'] == 'hook' and nh == n_hooks:   # последний хук: перкуссия удваивается на +8 шестнадцатых
+                    [hit('perc', tb + ((i + 8) % 16) * S16, R.uniform(.5, .8)) for i in perc_pat if all(((i + 8) % 16) != x[0] for x in sns)]
                 for j, v, hr in hh:
                     tt = tb + (j / 2) * S16 + (sw if (j // 2) % 2 and j % 2 == 0 else 0) + R.uniform(-.004, .004)
                     hit('hat', tt, (.55 + .45 * v) * R.uniform(.82, 1.0) * (.85 if sec['drums'] == 'light' else 1), None, hr)
@@ -282,15 +291,15 @@ def build(pack_dir, genre, seed, smp, out_wav, drums='kit', vox=None, voxvol=0.0
         bar0 += nb
     if tape_win:
         ws, we = tape_win
-        for nm_ in [n for n in ('kick', 'snare', 'hat', 'ohat', '808') if n in tr]: tr[nm_] = [x for x in tr[nm_] if not (ws - 1e-4 <= x['t'] < we)]
+        for nm_ in [n for n in ('kick', 'snare', 'hat', 'ohat', '808', 'clap', 'perc', 'crash') if n in tr]: tr[nm_] = [x for x in tr[nm_] if not (ws - 1e-4 <= x['t'] < we)]
         for L_ in (dl, bl):
             for x in L_:
                 if x['t'] < ws < x['t'] + x['d']: x['d'] = ws - x['t']
     total = bar0 * BAR + 2.5
     tracks = []
-    for name in ['kick', 'snare', 'hat', 'ohat', '808']:
+    for name in ['kick', 'snare', 'hat', 'ohat', '808', 'clap', 'perc', 'crash']:
         if name in tr and name in kit:
-            tracks.append(dict(name=name, kind='audio', file=f(name), items=tr[name], lvl=LVL[name] + R.uniform(-1.2, 1.2), pan={'hat': R.choice([.08, .15, -.1]), 'ohat': R.choice([-.15, .2])}.get(name, 0)))
+            tracks.append(dict(name=name, kind='audio', file=f(name), items=tr[name], lvl=LVL[name] + R.uniform(-1.2, 1.2), pan={'hat': R.choice([.08, .15, -.1]), 'ohat': R.choice([-.15, .2]), 'perc': R.choice([-.45, .45]), 'crash': R.choice([-.2, .2])}.get(name, 0)))
     byfile = mels
     for fn, items in byfile.items():   # каждая петля — своя дорожка (разные файлы), обработка одна ('mel')
         tracks.append(dict(name='mel', kind='audio', file=fn, items=items, lvl=LVL['mel'] + R.uniform(-1.5, 1.0), pan=0))
