@@ -303,6 +303,9 @@ LYR_BANK = {
     'ja': [('夜の街に光が揺れる|君の声が胸に響く|眠れない空を見上げて|星のかけらを数えてる', '走り出せ 夢のその先へ|輝く空を二人で越えて|離さないで この手を|未来まで届け'),
            ('窓の向こうに雨が降る|君の名前を呼んでみる|消えないままの思い出が|小さな胸を揺らしてる', 'ありがとう さよならじゃない|また会える日まで歌うよ|心の奥で光る|あの日の約束'),
            ('画面の中の世界で|私は今日も目を覚ます|ノイズの海に溺れても|君の声だけ聞こえてる', '電脳の空を駆け抜けて|光の糸をたぐり寄せる|繋がって 響いて 溶けてく|永遠のメロディ')],
+    'en': [('My brain is a microwave oven singing|b-b-baby the moon has hiccups again|I traded my shadow for a glitter spoon|(skrrt) the goldfish run the government', 'Pop pop pop go the lemon planets|b-b-bubblegum heart in a blender (ayy)|Pop pop pop go the lemon planets|I am a ghost with a Wi-Fi sunburn'),
+           ('Tin-foil angels in my cereal bowl|my left sock is a rocket now (woo)|the elevator tastes like purple static|d-d-dial tone kisses on the ceiling', 'Ding ding ding I am a toaster saint|c-c-crash the clouds with a rubber duck (ha)|Ding ding ding I am a toaster saint|melt me down to a neon wink'),
+           ('Rain falls up in my pixel dream|the cat on the moon has my phone number|bzzt bzzt the bees invented bass|I wear the thunder like a paper crown', 'Boom-boom-boom in my jellyfish car|s-s-sugar lightning in my veins (yeah)|Boom-boom-boom in my jellyfish car|hold my hand, I am made of glitch')],
     'ru': [('Ночной город тихо дышит|Свет мерцает на стекле|Я иду по мокрым улицам|Где-то рядом ты во мне', 'Лети, не оглядывайся|Мы сильнее темноты|Эта ночь только для нас|До рассвета будем мы'),
            ('За окном шумит дождь|Я шепчу твоё имя|Память греет как огонь|Но не скажет мне прощай', 'Не отпускай, держи мой голос|Мы вернёмся в тот июль|Светит звёздная дорога|Я с тобой, а ты со мной'),
            ('Цифровой рассвет в экране|Я проснулась в шуме волн|Все слова теряют вес|Но я слышу только тебя', 'Свети, мой далёкий сигнал|Мы навсегда на одной волне|Пой со мной, пока горит свет|Мелодия не умрёт')]}
@@ -352,11 +355,16 @@ def lyrics_for(sections, V, seed, dense=False, own=False):
 LYR_THEMES = ['ночь и неон (night, neon lights)', 'город, который не спит', 'кибер-мир, экраны, цифровой дождь', 'любовь как игра', 'сила, я не остановлюсь', 'сладкое, но опасное', 'скорость, ночная трасса', 'одиночество в толпе, но я сияю']
 
 
+EN_STYLE = ('СТИЛЬ (английский): экспериментальный hyperpop/rage — сюрреализм, неожиданные образы, игра слов, звукоподражания (pop, bzzt, ding), '
+            'нарезанные и повторённые слоги, glitch-слова вроде "b-b-baby", внезапные смены настроения между строками, эдлибы в круглых скобках; '
+            'хук — короткая безумно-цепляющая фраза. Без пошлости, без самоповреждений и насилия над людьми. ')
+
+
 def write_lyrics(genre, bpm, sections, lang, seed, log=print):
     """текст под бит нейросетью (Gemini). Возвращает текст с тегами по секциям или None (тогда — банк)."""
     import random, re, time
     key = os.environ.get('GEMINI_API_KEY')
-    if not key or lang not in ('ja', 'ru'): return None
+    if not key or lang not in ('ja', 'ru', 'en'): return None
     try: from google import genai
     except Exception: return None
     R = random.Random(seed * 31 + 5); theme = R.choice(LYR_THEMES); half = genre in ('plugg', 'phonk')
@@ -373,8 +381,8 @@ def write_lyrics(genre, bpm, sections, lang, seed, log=print):
          'Структура СТРОГО по секциям бита, в этом порядке, каждая секция начинается с тега в отдельной строке:\n%s\n'
          'Правила: короткие ритмичные строки (%s на строку), внутренние рифмы, повторы и call-and-response; '
          'хук — одна цепляющая фраза, повторяемая; эдлибы в круглых скобках (yeah), (uh) и т.п. не чаще 1 на 2 строки. '
-         'Одна строка — одна строка текста, без нумерации и пояснений. Ответ — ТОЛЬКО текст с тегами.') % (
-        genre, bpm, theme, 'японский' if lang == 'ja' else 'русский', '\n'.join(plan), spl)
+         '%sОдна строка — одна строка текста, без нумерации и пояснений. Ответ — ТОЛЬКО текст с тегами.') % (
+        genre, bpm, theme, {'ja': 'японский', 'ru': 'русский', 'en': 'английский'}[lang], '\n'.join(plan), spl, EN_STYLE if lang == 'en' else '')
     cl = genai.Client(api_key=key, http_options={'timeout': 25000})
     names = ['gemini-4-hydrogen']
     try:
@@ -423,7 +431,7 @@ def pick_vocal(seed, lang, genre='auto'):
     """тембр, язык, текст, сила голоса и сид вокала — детерминированно из сида трека (каждый новый сид — новое сочетание)"""
     import random
     R = random.Random(seed * 7919 + 13)
-    if lang not in ('ja', 'ru'): R.random(); lang = 'ja'   # авто — только японский: русский ИИ поёт плохо (просьба пользователя)
+    if lang not in ('ja', 'ru', 'en'): R.random(); lang = 'en'   # авто — английский (просьба пользователя); явный ja/ru/en из приложения не трогаем
     tim, f0max, tune, vdrive = R.choice(GENRE_VOX[genre]) if genre in GENRE_VOX else R.choice(TIMBRES) + (.85, 0)
     tim += ', slight anime vocaloid tint'; v, c = R.choice(LYR_BANK[lang]); V = v.split('|'); C = c.split('|'); R.shuffle(V) if R.random() < .35 else None
     lyr = '[Verse]\n' + '\n'.join(V) + '\n\n[Chorus]\n' + '\n'.join(C) + '\n\n[Verse]\n' + '\n'.join(R.sample(V, len(V))) + '\n\n[Chorus]\n' + '\n'.join(C)
@@ -502,7 +510,7 @@ def build_track(q, lego_many, pack_dir, smp, work, track, log=lambda m: print(m,
         log('текст: ' + V['lyr_src'])
         log('текст: %s | тональность: %s' % (lyr.replace('\n', ' / ')[:300], key))
         qq = dict(beat_b64=base64.b64encode(beat_mp3).decode(), bpm=bpm, key=key or '', lang=V['lang'], lyrics=lyr,
-                  caption='%s song, female vocal in %s, %s' % (g, {'ja': 'Japanese', 'ru': 'Russian', 'en': 'English'}.get(V['lang'], 'mixed languages'), V['timbre']) + (', ' + st if st else '') + (', fast rhythmic flow, short staccato phrases, on-beat' if g in ('rage', 'drill', 'trap') else '') + (', J-pop' if g == 'plugg' else '') + ', close-mic dry upfront lead vocal, full-bodied, clear diction',
+                  caption='%s song, female vocal in %s, %s' % (g, {'ja': 'Japanese', 'ru': 'Russian', 'en': 'English'}.get(V['lang'], 'mixed languages'), V['timbre']) + (', ' + st if st else '') + (', fast rhythmic flow, short staccato phrases, on-beat' if g in ('rage', 'drill', 'trap') else '') + (', J-pop' if g == 'plugg' else '') + ', close-mic dry upfront lead vocal, full-bodied, clear diction, experimental hyperpop energy, unpredictable playful delivery, vocal chops, glitchy',
                   seed=V['vseed'], voice=float(q.get('voice', V['voice'])), sex='f', steps=int(q.get('steps', 30)), f0max=float(V['f0max']), tries=3)
         out = lego_many([dict(qq, seed=V['vseed'] + 7919 * i, tries=1 if takes > 1 else 3) for i in range(max(1, takes))])   # с дублями — без пересъёмки каждого
         if not out: raise RuntimeError('все дубли голоса упали')

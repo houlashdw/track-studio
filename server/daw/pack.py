@@ -189,6 +189,13 @@ def build(pack_dir, genre, seed, smp, out_wav, drums='kit', vox=None, voxvol=0.0
     mels = {}; mels_lp = {}; nvc = 0; lay = []; dl = []; fxi = []; bl = []; vitems = []; hooks = []; dbl = []
     drumloop = os.path.abspath(os.path.join(pack_dir, B['files']['drums'])); rateB = bpm / B['bpm']
     bar0 = 0; nh = 0
+    # ---- FX-события (экспериментальность): 3–5 штук на трек, детерминированно по сиду, только когда есть голос. Основной голос не транспонируем ----
+    RF = random.Random(seed * 977 + 11); fxp = {}; fxev = []; gcuts = []; tape_win = None
+    if vox:
+        fxtypes = RF.sample(['stutter', 'reverse', 'tape', 'glitch', 'adlib'], RF.randint(3, 5))
+        hk_ix = [i for i, x in enumerate(FM) if x['name'] == 'hook']; vs_ix = [i for i, x in enumerate(FM) if x['name'] == 'verse' and i + 1 < len(FM)]
+        if 'tape' in fxtypes and vs_ix: fxp['tape'] = RF.choice(vs_ix)
+        if 'glitch' in fxtypes and hk_ix: fxp['glitch'] = RF.choice(hk_ix)
     for si, sec in enumerate(FM):
         t0 = bar0 * BAR; nb = sec['bars']; nxt = FM[si + 1]['name'] if si + 1 < len(FM) else None
         if sec['name'] == 'hook': hooks.append((t0, nb * BAR))
@@ -197,7 +204,9 @@ def build(pack_dir, genre, seed, smp, out_wav, drums='kit', vox=None, voxvol=0.0
         md = mels_lp if (FX_VERSE2_LP and sec['name'] == 'verse' and nvc == 1) else mels   # второй куплет: мелодия без верха (отдельная дорожка с фильтром)
         if sec['name'] == 'verse': nvc += 1
         M = MEL[0]   # одна петля мелодии на весь трек — иначе на стыке секций звучит как другой трек
-        trn = R.choice(['fill', 'fill', 'drop808', 'drop808', 'stop', 'stutter']) if nxt == 'hook' else 'none'; stop = trn == 'stop'   # чаще филл и короткий провал кика/808
+        trn = R.choice(['fill', 'fill', 'drop808', 'drop808', 'stop', 'stutter']) if nxt == 'hook' else 'none'; stop = trn == 'stop'
+        if si == fxp.get('tape') and trn in ('stop', 'stutter'): trn = 'fill'; stop = False   # тейп-стоп занимает последнюю долю куплета сам
+        # чаще филл и короткий провал кика/808
         PT = PATS[secpat[si]]
         pitch = shift + (semis(A['key'], M['key']) if M is not A else 0)
         mf = os.path.abspath(os.path.join(pack_dir, M['files']['mel']))
@@ -208,6 +217,14 @@ def build(pack_dir, genre, seed, smp, out_wav, drums='kit', vox=None, voxvol=0.0
             for q in range(4):
                 md.setdefault(mf, []).append(dict(t=t0 + nb * BAR - T + q * S16, d=S16 * .92, v=sec['mel'] * (.6 + .15 * q), rate=it['rate'], pp=True, pitch=pitch, fi=.002, fo=.012, loop=False, off=it.get('off', 0)))
         md.setdefault(mf, []).append(it)
+        if si == fxp.get('tape'):   # tape stop: последняя доля куплета — мелодия 4 короткими кусками с убывающей скоростью, барабаны на этой доле выкинуты
+            te = t0 + nb * BAR; ds_m = sf.info(mf).duration; it['d'] -= T; o = (it.get('off', 0) + (te - T - t0) * it['rate']) % ds_m
+            for q, fr in enumerate((.8, .6, .45, .3)):
+                rt = it['rate'] * fr; md.setdefault(mf, []).append(dict(t=te - T + q * T / 4, d=T / 4, v=sec['mel'] * (.95 - .12 * q), rate=rt, pp=False, pitch=pitch, fi=.002, fo=.015, loop=False, off=o % ds_m)); o += rt * T / 4
+            tape_win = (te - T, te); fxev.append('tape_stop@%.1fs' % (te - T))
+        if si == fxp.get('glitch') and nb >= 4:   # glitch gate: один такт хука режется на 1/32, каждый 2-й/3-й кусок выброшен
+            gb = RF.randint(1, nb - 2); m_ = RF.choice([2, 3]); g0 = t0 + gb * BAR; w_ = BAR / 32
+            gcuts += [(g0 + j * w_, g0 + (j + 1) * w_) for j in range(32) if j % m_ == m_ - 1]; fxev.append('glitch_gate@%.1fs/%d' % (g0, m_))
         if genre in ('rage', 'phonk') and sec['name'] == 'hook' and not (sec['layer'] and len(MEL) > 1):   # рейдж/фонк: мелодия на хуке ярче — та же петля октавой выше поверх
             lay.append((mf, dict(t=t0, d=it['d'], v=.42, rate=it['rate'], pp=True, pitch=pitch + 12, fi=.05, fo=.05, loop=True, off=it.get('off', 0))))
         if sec['layer'] and len(MEL) > 1:   # слой: вторая петля тихо поверх на большом хуке
@@ -263,6 +280,12 @@ def build(pack_dir, genre, seed, smp, out_wav, drums='kit', vox=None, voxvol=0.0
                         r8 = 440 * 2 ** ((m - 69) / 12) / hz8; d = min(d8 / r8, ln * S16 + .04)
                         hit('808', tb + (i % 16) * S16, 1.0, d, r8)
         bar0 += nb
+    if tape_win:
+        ws, we = tape_win
+        for nm_ in [n for n in ('kick', 'snare', 'hat', 'ohat', '808') if n in tr]: tr[nm_] = [x for x in tr[nm_] if not (ws - 1e-4 <= x['t'] < we)]
+        for L_ in (dl, bl):
+            for x in L_:
+                if x['t'] < ws < x['t'] + x['d']: x['d'] = ws - x['t']
     total = bar0 * BAR + 2.5
     tracks = []
     for name in ['kick', 'snare', 'hat', 'ohat', '808']:
@@ -307,7 +330,46 @@ def build(pack_dir, genre, seed, smp, out_wav, drums='kit', vox=None, voxvol=0.0
                 if p1 > music_end + .25: continue   # фраза уходит за конец музыки — её бы обрезало на полуслове; лучше без неё
                 t2 = max(0, p0 - .06); e2 = min(p1 + .35, dur)
                 vl.append((dict(t=t2, d=e2 - t2, v=1.0 if nm == 'hook' else .85, rate=1.0, off=t2, fi=.08 if p0 > t_ + .3 else .14, fo=.45 if e2 < dur - .05 else min(2.0, (e2 - t2) * .5)), nm))   # куплет на ~1.5 дБ тише хука
-        tracks.append(dict(name='vox', kind='audio', file=os.path.abspath(vox), items=[x for x, _ in vl], lvl=0, vol=voxvol, pan=0))
+        vfx = []   # доп. айтемы голоса (статтер)
+        def free(a, b, skip=None): return not any(x['t'] < b and x['t'] + x['d'] - .3 > a for x, _ in vl if x is not skip)
+        if 'stutter' in fxtypes and vl:   # stutter: последнее слово фразы — 4–8 повторов 1/16, потом фраза идёт дальше
+            lastp = []
+            for t_, d_, nm in vitems:
+                inn = [x for x, _ in vl if t_ - BAR * .5 <= x['t'] < t_ + d_]
+                if inn: lastp.append(max(inn, key=lambda z: z['t']))
+            RF.shuffle(lastp)
+            for x in lastp:
+                p1 = x['t'] + x['d'] - .35; ok = False
+                if x['d'] < .8 or p1 > music_end - 1: continue
+                nxs = [y['t'] for y, _ in vl if y['t'] > x['t'] + 1e-6]; nx = min(nxs) if nxs else 1e9; n_ = RF.randint(4, 8)
+                while n_ >= 4 and p1 - S16 + n_ * S16 + .35 > nx - .03: n_ -= 1
+                if n_ < 4: continue
+                tail = dict(x, t=p1 - S16 + n_ * S16, d=.35, off=p1, fi=.004); x['d'] = p1 - S16 - x['t']; x['fo'] = .004
+                for k in range(n_): vfx.append(dict(t=p1 - S16 + k * S16, d=S16 * .96, v=x['v'] * (.85 + .15 * k / n_), rate=1.0, off=p1 - S16, fi=.002, fo=.008))
+                vfx.append(tail); fxev.append('stutter@%.1fs x%d' % (p1, n_)); break
+        tracks.append(dict(name='vox', kind='audio', file=os.path.abspath(vox), items=[x for x, _ in vl] + vfx, lvl=0, vol=voxvol, pan=0))
+        if 'reverse' in fxtypes:   # reverse swell: доля голоса задом наперёд (numpy-файл), нарастает и упирается в первую фразу хука
+            for t_, d_ in RF.sample(hooks, len(hooks)):
+                h1 = [x for x, nm in vl if nm == 'hook' and t_ - BAR * .5 <= x['t'] < t_ + d_]
+                if not h1: continue
+                x = min(h1, key=lambda z: z['t']); a = x['t'] - T
+                if a < 0 or not free(a, x['t'] - .02): continue
+                o0 = int((x['t'] + .06) * _sr); seg = xv[o0:o0 + int(T * _sr)][::-1]
+                if len(seg) < int(T * _sr * .8): continue
+                rp = os.path.join(os.path.dirname(os.path.abspath(out_wav)) or '.', 'fx_rev_%d.wav' % seed); sf.write(rp, np.ascontiguousarray(seg), _sr)
+                tracks.append(dict(name='voxstk', kind='audio', file=rp, lvl=0, vol=voxvol - 4, pan=0, items=[dict(t=a, d=len(seg) / _sr, v=1.0, rate=1.0, off=0, fi=len(seg) / _sr * .95, fo=.004)]))
+                fxev.append('reverse_swell@%.1fs' % a); break
+        if 'adlib' in fxtypes:   # vocal chop adlib: кусочек голоса +7/+12, −10 дБ, панорама ±0.7, 2–4 раза на хуках после фраз
+            hp = [x for x, nm in vl if nm == 'hook']; RF.shuffle(hp); ad = {-.7: [], .7: []}; na = RF.randint(2, 4); cnt = 0
+            for x in hp:
+                if cnt >= na: break
+                p1 = x['t'] + x['d'] - .35; dd = RF.uniform(T / 8, T / 4); a = p1 + .1
+                if p1 - x['t'] < .6 or not free(a - .02, a + dd + .1, x): continue
+                if any(y['t'] > x['t'] + 1e-6 and y['t'] < a + dd + .1 for y, _ in vl): continue
+                sd = RF.choice([-.7, .7]); ad[sd].append(dict(t=a, d=dd, v=1.0, rate=1.0, off=x['t'] + RF.uniform(.15, max(.2, p1 - x['t'] - dd - .05)), pitch=RF.choice([7, 12]), pp=False, fi=.003, fo=.03)); cnt += 1
+            for sd, its in ad.items():
+                if its: tracks.append(dict(name='voxstk', kind='audio', file=os.path.abspath(vox), lvl=0, vol=voxvol - 10, pan=sd, items=its))
+            if cnt: fxev.append('adlib_chops x%d' % cnt)
         # «выброс» в эхо: хвост последнего слова каждой вокальной секции уходит в дилей и плейт и звенит через переход (обрыв голоса ACE не слышен как срез)
         thr_ = []
         for t_, d_, nm in vitems:
@@ -345,7 +407,7 @@ def build(pack_dir, genre, seed, smp, out_wav, drums='kit', vox=None, voxvol=0.0
     for t in tracks:   # мелодия: проседание под голосом и чопы на хуках
         if t['name'] not in ('mel', 'mel2'): continue
         ds_ = sf.info(t['file']).duration; new = []
-        for it in t['items']: new += mel_split(it, ds_, chops if t['name'] == 'mel' else [], duck, T, chops if t['name'] == 'mel2' else [])
+        for it in t['items']: new += mel_split(it, ds_, chops if t['name'] == 'mel' else [], duck, T, (chops if t['name'] == 'mel2' else []) + gcuts)
         t['items'] = new
     for t in tracks:   # фейдер: RMS звучащей части → целевая громкость
         if t['name'] in ('vox', 'voxhook', 'voxdbl', 'voxstk', 'voxthrow'): continue
@@ -358,7 +420,7 @@ def build(pack_dir, genre, seed, smp, out_wav, drums='kit', vox=None, voxvol=0.0
             for it in t['items']:
                 i = int(np.clip(np.searchsorted(ed, it['t'] + 1e-3, 'right') - 1, 0, len(FM) - 1)); it['v'] = it.get('v', 1.0) * 10 ** (secgain[i] / 20)
     struct = ' '.join('%s%d%s' % (x['name'][0] + ('H' if x['name'] == 'hook' else ''), x['bars'], '+' if x['layer'] else '') for x in FM)
-    info = dict(drums=drums, genre=genre, A=A['id'], B=B['id'], mels=[m_['id'] for m_ in MEL], bpm=bpm, key=A['key'] + ' ' + A['mode'], shift=shift, swing=round(sw / S16, 2), form=struct, kit={c: kit[c]['f'] for c in kit}, bassloop=use_bassloop)
+    info = dict(drums=drums, genre=genre, A=A['id'], B=B['id'], mels=[m_['id'] for m_ in MEL], bpm=bpm, key=A['key'] + ' ' + A['mode'], shift=shift, swing=round(sw / S16, 2), form=struct, kit={c: kit[c]['f'] for c in kit}, bassloop=use_bassloop, fx_events=fxev)
     return dict(genre=genre, bpm=bpm, total=total, out=out_wav, tracks=tracks, info=info,
                 drive=R.choice([.2, .3, .45, .6]) if genre not in ('rage', 'phonk') else R.choice([.6, .7, .85]), loud={'rage': -7, 'phonk': -7, 'drill': -8}.get(genre, -9), vox=bool(vox), q=round(60 / bpm, 5),
                 sections=[(x['name'], x['bars']) for x in FM])
