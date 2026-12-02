@@ -1,0 +1,96 @@
+name: gemini
+# Gemini CLI правит код по ТЗ, затем (опц.) деплой + tracktest через modal.yml
+on:
+  workflow_dispatch:
+    inputs:
+      task: { description: 'ТЗ для Gemini', required: true }
+      seeds: { description: 'сиды теста', default: '901 902' }
+      test: { description: '1 = деплой и tracktest, 0 = только правки', default: '1' }
+permissions:
+  contents: write
+  actions: write
+jobs:
+  code:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    outputs:
+      changed: ${{ steps.commit.outputs.changed }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0, persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: '20' }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.11' }
+      - run: npm i -g @google/gemini-cli && pip install -q lupa && gemini --version
+      - name: Подготовка промпта
+        env: { TASK: '${{ inputs.task }}' }
+        run: |
+          { cat CLAUDE.md
+            printf '\n\n=====\nТЗ: %s\n\nПРАВИЛА:\n' "$TASK"
+            cat <<'R'
+          - Менять только server/, app/index.html (тогда поднять <meta name="ts-version"> на +1), tools/listen_track.py.
+          - НЕ трогать .github/, tools/enc_out.sh, server/out_pub.pem, ключи и секреты. Не печатать ключи.
+          - Правки минимальные и аккуратные, без лишнего рефакторинга.
+          - Проверить: python -m py_compile для изменённых .py; Lua проверять через lupa (load()).
+          - В конце записать краткий отчёт (5-10 строк, что сделал) в /tmp/gemini_report.md.
+          R
+          } > /tmp/prompt.md; wc -c /tmp/prompt.md
+      - name: Gemini работает
+        timeout-minutes: 35
+        env: { GEMINI_API_KEY: '${{ secrets.GEMINI_API_KEY }}' }
+        run: |
+          set +e
+          M=gemini-4-hydrogen
+          timeout 33m gemini -y --skip-trust -m "$M" -p "Выполни задание из stdin." < /tmp/prompt.md > /tmp/gemini.log 2>&1; rc=$?
+          if [ $rc -ne 0 ] && [ -z "$(git status --short)" ]; then
+            echo "модель $M не сработала (rc=$rc): $(tail -c 300 /tmp/gemini.log | tr '\n' ' ')"; M=default
+            timeout 30m gemini -y --skip-trust -p "Выполни задание из stdin." < /tmp/prompt.md > /tmp/gemini.log 2>&1; rc=$?
+          fi
+          echo "$M" > /tmp/gemini_model; echo "rc=$rc модель=$M"; tail -c 1500 /tmp/gemini.log | sed -E 's/AIza[0-9A-Za-z_-]{20,}/***/g'
+          exit 0
+      - name: Защита и коммит
+        id: commit
+        env: { TASK: '${{ inputs.task }}' }
+        run: |
+          { echo "## Gemini (модель: $(cat /tmp/gemini_model))"; cat /tmp/gemini_report.md 2>/dev/null || echo "(отчёта нет)"; } >> "$GITHUB_STEP_SUMMARY"
+          git checkout -- .github tools/enc_out.sh server/out_pub.pem 2>/dev/null; git clean -fdq .github 2>/dev/null || true
+          git status --short
+          echo "changed=0" >> "$GITHUB_OUTPUT"
+          [ -n "$(git status --short)" ] || { echo "изменений нет"; exit 0; }
+          python - <<'PY'
+          import glob, py_compile, sys
+          from lupa import LuaRuntime
+          bad = 0
+          for f in glob.glob('server/**/*.py', recursive=True) + glob.glob('tools/*.py'):
+              try: py_compile.compile(f, doraise=True)
+              except Exception as e: print('PY FAIL', f, e); bad = 1
+          lua = LuaRuntime()
+          for f in glob.glob('server/**/*.lua', recursive=True):
+              try:
+                  r = lua.eval('function(s) local f,e=load(s); return e end')(open(f, encoding='utf-8').read())
+                  if r: print('LUA FAIL', f, r); bad = 1
+              except Exception as e: print('LUA FAIL', f, e); bad = 1
+          sys.exit(bad)
+          PY
+          git add -A
+          if git diff --cached | grep -E '^\+' | grep -qE 'AIza[0-9A-Za-z_-]{20,}|ak-[A-Za-z0-9]{10,}|as-[A-Za-z0-9]{10,}|KGAT'; then echo "::error::в диффе найден секрет, не коммичу"; exit 1; fi
+          git config user.name gha; git config user.email gha@users.noreply.github.com
+          T=$(printf %s "$TASK" | head -1 | cut -c1-60)
+          git commit -q -m "Gemini: $T"
+          git pull -q --rebase "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" main
+          git push -q "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" HEAD:main
+          echo "changed=1" >> "$GITHUB_OUTPUT"
+  deploy:
+    if: ${{ inputs.test == '1' }}
+    needs: code
+    permissions: { contents: write, actions: write }
+    uses: ./.github/workflows/modal.yml
+    with: { cmd: deploy }
+    secrets: inherit
+  tracktest:
+    needs: deploy
+    permissions: { contents: write, actions: write }
+    uses: ./.github/workflows/modal.yml
+    with: { cmd: tracktest, ksrc: '${{ inputs.seeds }}' }
+    secrets: inherit

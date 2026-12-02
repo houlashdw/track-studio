@@ -1,6 +1,15 @@
 name: modal
 # Modal: проверка токена / деплой сервера ACE (секреты MODAL_TOKEN_ID / MODAL_TOKEN_SECRET)
 on:
+  workflow_call:
+    inputs:
+      cmd: { type: string, default: 'check' }
+      file: { type: string, default: 'server/modal_ace.py' }
+      adapter: { type: string, default: '' }
+      adname: { type: string, default: 'turbo/e100' }
+      ksrc: { type: string, default: 'emethscacute/ts-beatprep2' }
+      tenv: { type: string, default: '' }
+      cold2: { type: string, default: '0' }
   workflow_dispatch:
     inputs:
       cold2: { description: 'legotest: второй прогон после сна', default: '0' }
@@ -18,7 +27,7 @@ jobs:
     env: { MODAL_TOKEN_ID: '${{ secrets.MODAL_TOKEN_ID }}', MODAL_TOKEN_SECRET: '${{ secrets.MODAL_TOKEN_SECRET }}' }
     steps:
       - uses: actions/checkout@v4
-        with: { fetch-depth: 0 }
+        with: { fetch-depth: 0, ref: '${{ github.ref }}' }
       - uses: actions/setup-python@v5
         with: { python-version: '3.11' }
       - run: pip install -q -U modal fastapi
