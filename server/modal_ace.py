@@ -315,7 +315,7 @@ def parse_own(text):
     """свой текст пользователя → (язык, строки куплета, строки хука). Теги [Verse]/[Chorus] уважаем; без тегов хук — повторяющиеся строки"""
     import re
     kana = bool(re.search(r'[\u3040-\u30ff\u4e00-\u9fff]', text)); other = bool(re.search(r'[А-Яа-яЁёA-Za-z]{3}', text))
-    lang = ('unknown' if other else 'ja') if kana else 'ru' if re.search(r'[А-Яа-яЁё]', text) else 'en'   # смесь кана + кириллица/латиница: ACE vocal_language='unknown' (автоопределение)
+    lang = ('en' if other else 'ja') if kana else 'ru' if re.search(r'[А-Яа-яЁё]', text) else 'en'   # смесь кана + кириллица/латиница: ACE vocal_language='unknown' (автоопределение)
     if re.search(r'\[(chorus|hook|припев)', text, re.I):
         v, c, cur = [], [], None
         for ln in text.splitlines():
@@ -428,8 +428,8 @@ def write_lyrics(genre, bpm, sections, lang, seed, log=print):
 GENRE_VOX = {
     'rage': [('energetic aggressive rage vocal, hyper, punchy, intense, bright, heavy auto-tune, confident, shouty melodic flow', 400, 1.0, .28),
              ('hyperpop rage female vocal, loud, glitchy, bright, hard auto-tune, energetic, defiant', 400, 1.0, .25)],
-    'phonk': [('dark gritty aggressive vocal, low register, hazy, menacing, confident, rhythmic', 330, .8, .25),
-              ('cold detached dark vocal, low and dry, hypnotic, rhythmic chant', 330, .8, .2)],
+    'phonk': [('dark gritty aggressive vocal, low register, menacing, confident, rhythmic', 330, .8, .25),
+              ('confident dark vocal, low and dry, rhythmic chant', 330, .8, .2)],
     'drill': [('dark cold confident melodic drill vocal, sharp, rhythmic, mid-low register, sliding notes', 350, .85, .2),
               ('moody menacing melodic vocal, tight rhythm, confident, auto-tuned, dark', 350, .9, .25)],
     'trap': [('melodic auto-tuned trap vocal, emotional, smooth, confident, catchy', 370, .95, .15),
