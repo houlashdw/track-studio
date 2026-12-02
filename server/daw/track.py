@@ -185,7 +185,7 @@ def sec_gain(wav, sections, bpm, sr=22050):
     return g, [round(l - ref, 1) for l in L]
 
 
-def make_track(pack_dir, genre, seed, work, sing, smp, drums='kit', target=-10.0, log=print, vstyle=None):
+def make_track(pack_dir, genre, seed, work, sing, smp, drums='kit', target=-9.0, log=print, vstyle=None):
     VS = dict(dict(tune=.85, drive=0.0), **(vstyle or {}))
     os.makedirs(work, exist_ok=True); W = lambda n: os.path.join(work, n); T = {}; t0 = time.time()
     tick = lambda k: (T.__setitem__(k, round(time.time() - t0, 1)), log('  ⏱ %s: %.0f с' % (k, time.time() - t0)))
@@ -247,6 +247,6 @@ def make_track(pack_dir, genre, seed, work, sing, smp, drums='kit', target=-10.0
     # 4) сведение и мастер
     R = project(pack_dir, genre, seed, smp, W('mix.wav'), W('mix.lua'), drums, W('vox.wav'), vv, secgain=SG, xshift=XS, voxdrive=VS['drive'], lofi=VS.get('lofi', False)); reaper_render(W('mix.lua'), W('mix.wav'), W('mix.log'))
     g = target - lufs(W('mix.wav'))   # громкость; затухание — на всё аутро (3 такта + хвост), не только последние секунды
-    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', W('mix.wav'), '-af', 'aresample=176400,volume=%.2fdB,alimiter=limit=0.84:attack=1:release=80:level=disabled,aresample=44100,afade=t=in:d=0.08,afade=t=out:st=%.2f:d=%.2f' % (g, max(0, R['total'] - 2.5 - 3 * 240 / bpm), 3 * 240 / bpm + 2.5), '-b:a', '192k', W('mix.mp3')], check=True); tick('мастер')
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', W('mix.wav'), '-af', 'aresample=176400,acompressor=threshold=-20dB:ratio=3:attack=8:release=120:makeup=3,asoftclip=type=tanh:threshold=0.7,acrusher=bits=9:mix=0.18:mode=log:aa=1,equalizer=f=55:t=q:w=1:g=2.5,equalizer=f=9000:t=q:w=1:g=1.5,volume=%.2fdB,alimiter=limit=0.84:attack=1:release=80:level=disabled,aresample=44100,afade=t=in:d=0.08,afade=t=out:st=%.2f:d=%.2f' % (g, max(0, R['total'] - 2.5 - 3 * 240 / bpm), 3 * 240 / bpm + 2.5), '-b:a', '192k', W('mix.mp3')], check=True); tick('мастер')
     info = dict(R['info'], genre=R.get('genre', genre), sec_before=lv0, sec_gain=[round(g, 1) for g in SG], vox=vinfo, fader=round(vv, 1), loud=round(lufs(W('mix.mp3')), 1), t=T)
     return open(W('mix.mp3'), 'rb').read(), info
