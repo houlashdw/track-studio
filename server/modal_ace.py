@@ -537,34 +537,79 @@ cover_image = (
     .pip_install('torch==2.5.1', 'diffusers==0.31.0', 'transformers==4.46.3', 'accelerate==1.1.1', 'safetensors', 'pillow', 'numpy<2', 'fastapi[standard]')
 )
 COVER_MODEL = 'stabilityai/sdxl-turbo'   # открытая (без логина HF), 1-4 шага
-COVER_STYLE = ('anime illustration, hand-drawn, album cover art, expressive linework, painterly, dark moody palette, '
-               'no text, no letters, no watermark')
-COVER_NEG = 'text, letters, logo, watermark, signature, caption, photo, photorealistic, 3d render, blurry, lowres, deformed'
-COVER_GENRE = {
-    'trap': 'night city rooftop, neon haze, lone hooded figure', 'drill': 'cold foggy street at night, streetlights, silhouette in a hood',
-    'plugg': 'dreamy floating bubbles and soft pastel clouds, sleepy character', 'rage': 'burning red sky, chaotic energy, wild spiky hair, lightning',
-    'phonk': 'drifting car on wet night road, smoke, retro neon, skull motif', 'pop': 'bright dreamy girl in a glowing city, confetti of light',
-    'house': 'club lights, silhouettes dancing, laser beams', 'rock': 'stormy stage, guitar, sparks', 'lofi': 'cozy rainy window, tiny room, warm lamp',
-    'rnb': 'velvet night, moonlit balcony, soft smoke', 'detroit': 'abandoned factory skyline, cold blue light',
-}
-COVER_SCENE = ['lone character looking at a huge moon', 'character walking through glowing rain', 'portrait with surreal floating shapes',
-               'character on a rooftop above a sea of lights', 'masked figure in a field of glowing flowers', 'two silhouettes under a broken sky',
-               'character surrounded by drifting paper lanterns', 'character reaching toward a giant glitching sun']
-COVER_PAL = ['deep indigo and magenta', 'black and crimson', 'teal and violet', 'midnight blue and amber', 'dark green and pink', 'charcoal and electric blue']
+COVER_STYLE = ('glitchcore webcore anime illustration, emo anime girl, huge empty dark eyes, messy disheveled hair, black and white manga ink sketch, '
+               'rough scratchy linework, photocopy xerox, collage, datamosh, digital noise, scanlines, CRT artifacts, pixel blocks, '
+               'dark grimy early 2000s internet aesthetic, album cover art, no text')
+COVER_NEG = 'photo, realistic, 3d, text, letters, watermark, logo, colorful cartoon, chibi cute pastel, signature, caption, blurry, lowres'
+COVER_COMP = [
+    'extreme close-up portrait of a face, big hollow black eyes staring at viewer, tangled hair',
+    'lonely girl sitting small in a vast empty void, wide shot, dark empty space, halo above head',
+    'face torn apart by glitch, shifted slices, duplicated eyes, broken data, fragmented portrait, angel wings',
+]
+COVER_ACC = ['acid cyan accents', 'electric blue accents', 'red accents', 'cyan and red accents']
+COVER_MOOD = {'trap': 'cold night mood', 'drill': 'cold foggy menacing mood', 'plugg': 'sleepy dreamy mood', 'rage': 'chaotic violent mood',
+              'phonk': 'smoky drift skull mood', 'pop': 'lonely glowing mood', 'house': 'strobe club mood', 'rock': 'noisy raw mood',
+              'lofi': 'rainy lonely mood', 'rnb': 'smoky velvet mood', 'detroit': 'cold industrial mood'}
 
 
 def cover_prompt(q):
     import random, re
     r = random.Random(int(q.get('seed', 1)) * 31 + int(q.get('variant', 0)) * 7919)
     g = str(q.get('genre', '') or '').lower()
-    scene = COVER_GENRE.get(g) or r.choice(COVER_SCENE)
-    if g in COVER_GENRE and r.random() < .6: scene += ', ' + r.choice(COVER_SCENE)
-    extra = []
-    for k in ('style', 'lyrics'):   # CLIP понимает только английский: берём ASCII-текст
+    comp = COVER_COMP[(int(q.get('seed', 1)) + int(q.get('variant', 0))) % 3]
+    parts = [COVER_STYLE, comp, r.choice(COVER_ACC)]
+    if g in COVER_MOOD: parts.append(COVER_MOOD[g])
+    for k in ('style', 'lyrics'):   # CLIP понимает только английский: берём ASCII-текст как настроение
         t = re.sub(r'\[[^\]]*\]', ' ', str(q.get(k) or '')); t = [x.strip() for x in t.split('\n') if x.strip()]
         t = t[0][:90] if t else ''
-        if t and re.fullmatch(r"[A-Za-z0-9 ,.'\-!?]+", t): extra.append(t)
-    return '%s, %s, %s palette, %s' % (COVER_STYLE, scene, r.choice(COVER_PAL), ', '.join(extra)) if extra else '%s, %s, %s palette' % (COVER_STYLE, scene, r.choice(COVER_PAL))
+        if t and re.fullmatch(r"[A-Za-z0-9 ,.'\-!?]+", t): parts.append(t + ' mood')
+    return ', '.join(parts)
+
+
+def cover_post(im, seed, variant=0):
+    """глитч-постобработка (PIL/numpy), детерминированно по сиду; умеренно, чтобы картинка читалась"""
+    import numpy as np
+    from PIL import Image, ImageFilter
+    rng = np.random.RandomState((int(seed) * 7 + int(variant) * 13 + 5) % (2 ** 31))
+    rec = (int(seed) + int(variant)) % 3
+    im = im.convert('RGB'); W, H = im.size
+    g = np.asarray(im.convert('L'), dtype=np.float32) / 255.
+    # ксерокс: контраст + порог/постеризация
+    k = (6, 9, 4)[rec]; g = np.clip((g - .5) * (1.5, 1.9, 1.4)[rec] + .5 + rng.uniform(-.05, .05), 0, 1)
+    lv = np.floor(g * k) / (k - 1) if rec != 1 else (g > rng.uniform(.42, .55)).astype(np.float32)
+    lv = np.clip(lv, 0, 1)
+    pal = [  # (тени, света) / акцент: тритон через среднюю точку
+        ((8, 8, 12), (236, 236, 232), (0, 235, 255)),
+        ((10, 6, 8), (232, 228, 224), (235, 20, 40)),
+        ((6, 8, 20), (225, 235, 255), (30, 70, 255)),
+    ][rec]
+    dk, lt, ac = [np.array(c, np.float32) for c in pal]
+    base = dk[None, None] * (1 - lv[..., None]) + lt[None, None] * lv[..., None]
+    # акцент на средних тонах и в паре случайных вертикальных зон
+    mid = ((g > .3) & (g < .55)).astype(np.float32)[..., None]
+    ys, xs = np.mgrid[0:H, 0:W]
+    zone = np.zeros((H, W, 1), np.float32); x0 = rng.randint(0, W // 2); zone[:, x0:x0 + rng.randint(W // 10, W // 4)] = 1
+    am = np.clip(mid * .85 + zone * .35 * (g[..., None] > .5), 0, 1) if rec != 2 else np.clip(mid, 0, 1)
+    out = base * (1 - am) + (ac * (.55 + .45 * g[..., None])) * am
+    # сдвиг RGB-каналов
+    sh = int(rng.randint(4, 13)); ang = rng.choice([-1, 1])
+    out[..., 0] = np.roll(out[..., 0], sh * ang, 1); out[..., 2] = np.roll(out[..., 2], -sh * ang, 1)
+    if rng.rand() < .5: out[..., 1] = np.roll(out[..., 1], sh // 2, 0)
+    # глитч-полосы
+    for _ in range(int(rng.randint(3, 9))):
+        y = rng.randint(0, H - 8); h = rng.randint(max(4, H // 60), H // 14); d = rng.randint(-W // 8, W // 8)
+        out[y:y + h] = np.roll(out[y:y + h], d, 1)
+    # мозаика-блоки
+    for _ in range(int(rng.randint(2, 4))):
+        bw = rng.randint(W // 10, W // 4); bh = rng.randint(H // 14, H // 6); x = rng.randint(0, W - bw); y = rng.randint(0, H - bh); p = int(rng.choice([8, 12, 16]))
+        blk = out[y:y + bh, x:x + bw]; sm = blk[::p, ::p]
+        out[y:y + bh, x:x + bw] = np.repeat(np.repeat(sm, p, 0), p, 1)[:bh, :bw]
+    # скан-линии, зерно, ксерокс-шум
+    out *= np.where(ys % 4 < 2, 1.0, .82)[..., None]
+    out += rng.normal(0, 14 + 6 * (rec == 1), (H, W, 1)) + rng.normal(0, 5, (H, W, 3))
+    sp = rng.rand(H, W) < .004; out[sp] = 255; out[rng.rand(H, W) < .004] = 0
+    img = Image.fromarray(np.clip(out, 0, 255).astype(np.uint8))
+    return img.filter(ImageFilter.GaussianBlur(.5)) if rec == 0 else img
 
 
 @app.cls(image=cover_image, gpu=os.environ.get('TS_GPU_COVER', 'L4'), volumes={VOL: vol}, timeout=300, scaledown_window=60)
@@ -588,6 +633,7 @@ class Cover:
         t0 = time.time(); p = cover_prompt(q); N = int(q.get('size', 768))
         g = torch.Generator('cuda').manual_seed(int(q.get('seed', 1)) * 1000 + int(q.get('variant', 0)))
         im = self.pipe(prompt=p, negative_prompt=COVER_NEG, width=N, height=N, num_inference_steps=int(q.get('steps', 4)), guidance_scale=float(q.get('cfg', 1.3)), generator=g).images[0]
+        im = cover_post(im, q.get('seed', 1), q.get('variant', 0))
         b = io.BytesIO(); im.save(b, 'JPEG', quality=92); print('cover %.1f с: %s' % (time.time() - t0, p[:160]))
         return b.getvalue()
 
@@ -779,10 +825,9 @@ def track_test(outdir: str = 'trk', genre: str = 'plugg', seed: int = 1, lang: s
 
 @app.local_entrypoint()
 def covers(outdir: str = 'cov'):
-    """две тестовые обложки (разные жанры/стили) + замер времени: холодный и тёплый"""
+    """4 тестовые обложки (разные сиды/жанры)"""
     os.makedirs(outdir, exist_ok=True); c = Cover()
-    tests = [('drill', dict(seed=802, genre='drill', style='dark aggressive uk drill')), ('lofi', dict(seed=7, genre='lofi', style='sad rainy night, soft', lyrics='[Verse]\nCity lights are fading in the rain'))]
-    for i, (n, q) in enumerate(tests):
-        t0 = time.time(); b = c.gen.remote(q); open(f'{outdir}/cover_{n}.jpg', 'wb').write(b)
-        print('обложка %s: %.1f с (%s)' % (n, time.time() - t0, 'холодный' if i == 0 else 'тёплый'), flush=True)
-    t0 = time.time(); c.gen.remote(dict(seed=5, genre='phonk')); print('тёплый повтор: %.1f с' % (time.time() - t0))
+    tests = [('drill', dict(seed=802, genre='drill', style='dark aggressive uk drill')), ('lofi', dict(seed=7, genre='lofi', style='sad rainy night, soft', lyrics='[Verse]\nCity lights are fading in the rain')),
+             ('phonk', dict(seed=5, genre='phonk')), ('rage', dict(seed=104, genre='rage', style='chaotic distorted'))]
+    for n, q in tests:
+        t0 = time.time(); b = c.gen.remote(q); open(f'{outdir}/cover_{n}.jpg', 'wb').write(b); print('обложка %s: %.1f с' % (n, time.time() - t0), flush=True)
