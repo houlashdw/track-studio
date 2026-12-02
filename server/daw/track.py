@@ -10,8 +10,17 @@ import pack as packmod, voxprep
 REAPER = os.environ.get('TS_REAPER', '/opt/REAPER/reaper'); BUILD = os.environ.get('TS_BUILD_LUA', os.path.join(HERE, '..', 'reaper', 'build.lua'))
 
 
-def reaper_render(lua, wav, log, mg=0.0, nomaster=False, timeout=200, _try=0):
-    """headless-рендер проекта build.lua: ждём строку «РЕНДЕР ГОТОВ» в логе, потом глушим Reaper"""
+def wav_dur(path):
+    """длина файла в секундах (ffprobe, запасной путь — soundfile); 0 — не прочитать"""
+    try: return float(subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', path], capture_output=True, text=True, timeout=30).stdout.strip())
+    except Exception: pass
+    try: return float(sf.info(path).duration)
+    except Exception: return 0.0
+
+
+def reaper_render(lua, wav, log, mg=0.0, nomaster=False, timeout=200, _try=0, expect=None):
+    """headless-рендер проекта build.lua: ждём строку «РЕНДЕР ГОТОВ» в логе, потом глушим Reaper.
+    expect — плановая длина (с): недорендеренный/короткий файл (таймаут под нагрузкой, обрыв) не принимаем — один повтор с большим таймаутом, затем ошибка"""
     for f in (wav, log):
         if os.path.exists(f): os.remove(f)
     os.makedirs(os.path.expanduser('~/.config/REAPER'), exist_ok=True)
@@ -21,9 +30,9 @@ def reaper_render(lua, wav, log, mg=0.0, nomaster=False, timeout=200, _try=0):
     env.pop('TS_NOMASTER', None)
     if nomaster: env['TS_NOMASTER'] = '1'
     p = subprocess.Popen(['xvfb-run', '-a', REAPER, '-nosplash', '-newinst', BUILD], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
-    t0 = time.time()
+    t0 = time.time(); done = False
     while time.time() - t0 < timeout:
-        if os.path.exists(log) and 'РЕНДЕР ГОТОВ' in open(log, errors='replace').read(): break
+        if os.path.exists(log) and 'РЕНДЕР ГОТОВ' in open(log, errors='replace').read(): done = True; break
         time.sleep(.5)
     time.sleep(1)
     import signal
@@ -33,9 +42,12 @@ def reaper_render(lua, wav, log, mg=0.0, nomaster=False, timeout=200, _try=0):
     except Exception:
         try: os.killpg(p.pid, signal.SIGKILL)
         except Exception: pass
-    if not os.path.exists(wav) and _try < 1: time.sleep(2); return reaper_render(lua, wav, log, mg, nomaster, timeout, _try + 1)
-    if not os.path.exists(wav):
-        raise RuntimeError('Reaper не отрендерил %s: %s' % (os.path.basename(wav), open(log, errors='replace').read()[-600:] if os.path.exists(log) else 'нет лога'))
+    bad = None; d = wav_dur(wav) if os.path.exists(wav) else 0.0
+    if not os.path.exists(wav): bad = 'нет файла'
+    elif not done: bad = 'рендер не закончился за %d с (файл %.1f с)' % (timeout, d)
+    elif expect and d < expect * .98: bad = 'файл короче плана: %.1f из %.1f с' % (d, expect)
+    if bad and _try < 1: time.sleep(2); return reaper_render(lua, wav, log, mg, nomaster, int(timeout * 1.5), _try + 1, expect)
+    if bad: raise RuntimeError('Reaper не отрендерил %s: %s; %s' % (os.path.basename(wav), bad, open(log, errors='replace').read()[-600:] if os.path.exists(log) else 'нет лога'))
     return time.time() - t0
 
 
@@ -55,6 +67,16 @@ def fader(bpre, vpre, want=-1.5):   # пользователь: голос то�
     def wr(x): k = len(x) // H; return np.sqrt((x[:k * H].reshape(k, H) ** 2).mean(1) + 1e-12)
     rb, rv = wr(ld(bpre)), wr(ld(vpre))
     return float((20 * np.log10(rb[rb > rb.max() * .05].mean()) + want) - 20 * np.log10(rv[rv > rv.max() * .15].mean()))
+
+
+def vox_cover(path, sections, bpm, sr=22050):
+    """доля «поющих» кадров по вокальным секциям (куплет/хук/брейк) и средняя доля в интро/аутро (утечка): голос должен петь в своих секциях и молчать в остальных"""
+    x, _ = librosa.load(path, sr=sr, mono=True); r = librosa.feature.rms(y=x, frame_length=1024, hop_length=512)[0]; t = np.arange(len(r)) * 512 / sr
+    act = r > .12 * np.percentile(r, 95); bar = 240 / bpm; t0 = 0; cov, leak = [], []
+    for nm, n in sections:
+        m = (t >= t0 * bar) & (t < (t0 + n) * bar); f = float(act[m].mean()) if m.any() else 0.0
+        (cov if nm in ('verse', 'hook', 'break') else leak).append(f); t0 += n
+    return [round(c, 2) for c in cov], round(float(np.mean(leak)) if leak else 0.0, 2)
 
 
 NOTE = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B']
@@ -191,38 +213,64 @@ def master_chain(W, R, bpm, target, tick):   # грязный мастер: са
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', W('dirty.wav'), '-af', 'aresample=176400,volume=%.2fdB,alimiter=limit=0.84:attack=1:release=80:level=disabled,aresample=44100,alimiter=limit=0.89:attack=0.5:release=50:level=disabled,afade=t=in:d=0.08,afade=t=out:st=%.2f:d=%.2f' % (g, max(0, R['total'] - 2.5 - 3 * 240 / bpm), 3 * 240 / bpm + 2.5), '-b:a', '192k', W('mix.mp3')], check=True); tick('мастер')
 
 
+def check_final(W, R, bpm, target, tick, log, rerender):
+    """итоговый mp3 не короче плана (R['total'] с): если короче 92% — пересобираем сведение и мастер один раз, потом отказ (лучше ошибка, чем обрезанный трек). Результат — в info.dur_check"""
+    plan = float(R['total']); d = wav_dur(W('mix.mp3')) or 0.0; res = dict(plan=round(plan, 1), final=round(d, 1), retry=False)
+    if d < plan * .92:
+        log('  итог короче плана: %.1f из %.1f с — пересборка сведения и мастера' % (d, plan)); res['retry'] = True; res['reason'] = 'mp3 %.1f с < 92%% плана %.1f с' % (d, plan)
+        rerender(); master_chain(W, R, bpm, target, tick); d = wav_dur(W('mix.mp3')) or 0.0; res['final'] = round(d, 1)
+        if d < plan * .92: raise RuntimeError('итоговый трек короче плана после пересборки: %.1f из %.1f с' % (d, plan))
+    return res
+
+
 def make_track(pack_dir, genre, seed, work, sing, smp, drums='kit', target=-9.0, log=print, vstyle=None, instrumental=False):
     VS = dict(dict(tune=.85, drive=0.0), **(vstyle or {}))
     os.makedirs(work, exist_ok=True); W = lambda n: os.path.join(work, n); T = {}; t0 = time.time()
     tick = lambda k: (T.__setitem__(k, round(time.time() - t0, 1)), log('  ⏱ %s: %.0f с' % (k, time.time() - t0)))
     # 1) бит
     R = project(pack_dir, genre, seed, smp, W('beat.wav'), W('beat.lua'), drums, lofi=VS.get('lofi', False)); bpm = R['bpm']
-    reaper_render(W('beat.lua'), W('beat.wav'), W('beat.log'), nomaster=True)
+    reaper_render(W('beat.lua'), W('beat.wav'), W('beat.log'), nomaster=True, expect=R['total'])
     SG, lv0 = sec_gain(W('beat.wav'), R['sections'], bpm); log('  секции до: %s → поправка %s' % (lv0, [round(g, 1) for g in SG]))
     R = project(pack_dir, genre, seed, smp, W('beat.wav'), W('beat.lua'), drums, secgain=SG, lofi=VS.get('lofi', False))
-    reaper_render(W('beat.lua'), W('beat.wav'), W('beat.log')); subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', W('beat.wav'), '-b:a', '192k', W('beat.mp3')], check=True); tick('бит')
+    reaper_render(W('beat.lua'), W('beat.wav'), W('beat.log'), expect=R['total']); subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', W('beat.wav'), '-b:a', '192k', W('beat.mp3')], check=True); tick('бит')
     if instrumental:   # без голоса: бит (с поправкой секций) -> тот же мастер
-        R = project(pack_dir, genre, seed, smp, W('mix.wav'), W('mix.lua'), drums, None, 0.0, None, SG, 0, 0.0, lofi=VS.get('lofi', False)); reaper_render(W('mix.lua'), W('mix.wav'), W('mix.log'))
-        master_chain(W, R, bpm, target, tick)
-        info = dict(R['info'], genre=R.get('genre', genre), sec_before=lv0, sec_gain=[round(g, 1) for g in SG], instrumental=True, loud=round(lufs(W('mix.mp3')), 1), t=T)
+        R = project(pack_dir, genre, seed, smp, W('mix.wav'), W('mix.lua'), drums, None, 0.0, None, SG, 0, 0.0, lofi=VS.get('lofi', False)); reaper_render(W('mix.lua'), W('mix.wav'), W('mix.log'), expect=R['total'])
+        master_chain(W, R, bpm, target, tick); dchk = check_final(W, R, bpm, target, tick, log, lambda: reaper_render(W('mix.lua'), W('mix.wav'), W('mix.log'), expect=R['total']))
+        info = dict(R['info'], genre=R.get('genre', genre), sec_before=lv0, sec_gain=[round(g, 1) for g in SG], instrumental=True, loud=round(lufs(W('mix.mp3')), 1), dur_check=dchk, t=T)
         return open(W('mix.mp3'), 'rb').read(), info
     # 2) голос
     chb = chroma(W('beat.wav')); k, md, ks = key_of(chb); key = '%s %s' % (NOTE[k], md); log('  тональность бита: %s (%.2f)' % (key, ks))
-    try: raws = sing(open(W('beat.mp3'), 'rb').read(), bpm, key=key, sections=R.get('sections'), takes=2)
-    except TypeError: raws = sing(open(W('beat.mp3'), 'rb').read(), bpm)
-    if isinstance(raws, (bytes, bytearray)): raws = [raws]
-    tick('голос'); takes = []
+    beat_bytes = open(W('beat.mp3'), 'rb').read(); secs = R.get('sections') or []; bdur = wav_dur(W('beat.wav'))
+
+    def get_raws(attempt=0):
+        try: r = sing(beat_bytes, bpm, key=key, sections=R.get('sections'), takes=2, **({'attempt': attempt} if attempt else {}))
+        except TypeError: r = sing(beat_bytes, bpm)
+        return [r] if isinstance(r, (bytes, bytearray)) else list(r)
     bp0, bR0 = grid_phase(W('beat.wav'), bpm, delta=.2); gt0 = bp0 / 1000 if bR0 > .4 else 0.0   # фаза сетки бита → t0 квантизации
-    for i, raw in enumerate(raws):   # каждый дубль: квантизация к сетке бита (без дезноиза) + созвучие с аккордами — счёт = созвучие + .5·доля слогов на сетке
-        open(W('vox_raw%d.mp3' % i), 'wb').write(raw); x, _ = librosa.load(W('vox_raw%d.mp3' % i), sr=voxprep.SR, mono=True)
-        f0, m0 = voxprep.grid_fit(x, bpm, gt0)
-        try: y = voxprep.hpf(voxprep.quantize(x, bpm, gt0, strength=.7, maxshift=.05))
-        except Exception as e: log('  квантизация не вышла: %s' % e); y = voxprep.hpf(x)
-        pk_ = np.abs(y).max(); y = y * (.9 / pk_) if pk_ > .9 else y; y = y.astype(np.float32)
-        f1, m1 = voxprep.grid_fit(y, bpm, gt0); sf.write(W('vox%d.wav' % i), y, voxprep.SR, subtype='PCM_24')
-        vi_ = dict(grid_before=round(f0, 2), ms_before=round(m0, 1), grid_after=round(f1, 2), ms_after=round(m1, 1), grid_t0_ms=round(gt0 * 1000))
-        sh_, a_, b_ = chord_fix(W('beat.wav'), W('vox%d.wav' % i)); takes.append((b_ - .006 * abs(sh_) + .5 * f1, i, vi_, round(b_, 3)))
-    _, bi, vinfo, _ = max(takes, key=lambda t: t[0]); vinfo['takes'] = [t[3] for t in takes]; vinfo['take'] = bi
+    takes = []
+
+    def add_takes(raws, base):   # каждый дубль: квантизация к сетке бита (без дезноиза) + созвучие с аккордами + попадание в секции (поёт там, где должна, молчит в интро/аутро)
+        for j, raw in enumerate(raws):
+            i = base + j; open(W('vox_raw%d.mp3' % i), 'wb').write(raw); x, _ = librosa.load(W('vox_raw%d.mp3' % i), sr=voxprep.SR, mono=True)
+            f0, m0 = voxprep.grid_fit(x, bpm, gt0)
+            try: y = voxprep.hpf(voxprep.quantize(x, bpm, gt0, strength=.7, maxshift=.05))
+            except Exception as e: log('  квантизация не вышла: %s' % e); y = voxprep.hpf(x)
+            pk_ = np.abs(y).max(); y = y * (.9 / pk_) if pk_ > .9 else y; y = y.astype(np.float32)
+            f1, m1 = voxprep.grid_fit(y, bpm, gt0); sf.write(W('vox%d.wav' % i), y, voxprep.SR, subtype='PCM_24')
+            vi_ = dict(grid_before=round(f0, 2), ms_before=round(m0, 1), grid_after=round(f1, 2), ms_after=round(m1, 1), grid_t0_ms=round(gt0 * 1000))
+            sh_, a_, b_ = chord_fix(W('beat.wav'), W('vox%d.wav' % i))
+            cov, leak = vox_cover(W('vox_raw%d.mp3' % i), secs, bpm) if secs else ([], 0.0); cm = float(np.mean(cov)) if cov else 1.0
+            short = len(x) / voxprep.SR < .9 * bdur   # ACE отдал голос короче бита — трек был бы обрезан
+            vi_.update(cov=cov, leak=leak, dur=round(len(x) / voxprep.SR, 1), short=bool(short))
+            takes.append((b_ - .006 * abs(sh_) + .5 * f1 + .6 * cm - .6 * leak - (9 if short else 0), i, vi_, round(b_, 3), cm, min(cov) if cov else 1.0, short))
+    add_takes(get_raws(0), 0); tick('голос'); att = 1
+    best = max(takes, key=lambda t: t[0])
+    if best[6] or best[4] < .4 or best[5] < .12:   # голос не в секциях (почти не поёт) или обрезан: одна пересъёмка с другими сидами, берём лучший из всех дублей
+        log('  голос не лёг в секции (покрытие %.2f, мин %.2f, короткий=%s) — пересъёмка' % (best[4], best[5], best[6]))
+        try: add_takes(get_raws(1), len(takes)); att = 2; tick('голос-2')
+        except Exception as e: log('  пересъёмка не вышла: %s' % str(e)[:150])
+    if max(takes, key=lambda t: t[0])[6]: raise RuntimeError('голос ACE короче бита во всех дублях: трек был бы обрезан — отказ')
+    _, bi, vinfo, _, _, _, _ = max(takes, key=lambda t: t[0]); vinfo['takes'] = [t[3] for t in takes]; vinfo['take'] = bi; vinfo['attempts'] = att
     shutil.copy(W('vox_raw%d.mp3' % bi), W('vox_raw.mp3')); shutil.copy(W('vox%d.wav' % bi), W('vox.wav')); log('  дубли голоса (созвучие): %s → беру %d' % (vinfo['takes'], bi))
     sh0, c0, c1, pk = key_fix(W('vox.wav'), chb, k, md, ks)   # старая оценка по гамме — только в журнал
     sh, h0, h1 = chord_fix(W('beat.wav'), W('vox.wav')); vinfo.update(key=key, key_conf=round(ks, 2), scale_shift=sh0, shift=sh, chord_fit=h0, chord_fit_after=h1, vox_peak=pk)
@@ -252,11 +300,11 @@ def make_track(pack_dir, genre, seed, work, sing, smp, drums='kit', target=-9.0,
     tick('подгонка')
     # 3) баланс до мастера
     for nm, solo in (('bpre', 'beat'), ('vpre', 'vox')):
-        project(pack_dir, genre, seed, smp, W(nm + '.wav'), W(nm + '.lua'), drums, W('vox.wav'), 0.0, solo, SG, XS, VS['drive'], lofi=VS.get('lofi', False)); reaper_render(W(nm + '.lua'), W(nm + '.wav'), W(nm + '.log'), nomaster=True)
+        Rb = project(pack_dir, genre, seed, smp, W(nm + '.wav'), W(nm + '.lua'), drums, W('vox.wav'), 0.0, solo, SG, XS, VS['drive'], lofi=VS.get('lofi', False)); reaper_render(W(nm + '.lua'), W(nm + '.wav'), W(nm + '.log'), nomaster=True, expect=Rb['total'])
     vv = fader(W('bpre.wav'), W('vpre.wav')); tick('баланс')
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', W('vpre.wav'), '-b:a', '160k', W('vox_fx.mp3')], check=False)
     # 4) сведение и мастер
-    R = project(pack_dir, genre, seed, smp, W('mix.wav'), W('mix.lua'), drums, W('vox.wav'), vv, secgain=SG, xshift=XS, voxdrive=VS['drive'], lofi=VS.get('lofi', False)); reaper_render(W('mix.lua'), W('mix.wav'), W('mix.log'))
-    master_chain(W, R, bpm, target, tick)
-    info = dict(R['info'], genre=R.get('genre', genre), sec_before=lv0, sec_gain=[round(g, 1) for g in SG], vox=vinfo, fader=round(vv, 1), loud=round(lufs(W('mix.mp3')), 1), t=T)
+    R = project(pack_dir, genre, seed, smp, W('mix.wav'), W('mix.lua'), drums, W('vox.wav'), vv, secgain=SG, xshift=XS, voxdrive=VS['drive'], lofi=VS.get('lofi', False)); reaper_render(W('mix.lua'), W('mix.wav'), W('mix.log'), expect=R['total'])
+    master_chain(W, R, bpm, target, tick); dchk = check_final(W, R, bpm, target, tick, log, lambda: reaper_render(W('mix.lua'), W('mix.wav'), W('mix.log'), expect=R['total']))
+    info = dict(R['info'], genre=R.get('genre', genre), sec_before=lv0, sec_gain=[round(g, 1) for g in SG], vox=vinfo, fader=round(vv, 1), loud=round(lufs(W('mix.mp3')), 1), dur_check=dchk, t=T)
     return open(W('mix.mp3'), 'rb').read(), info

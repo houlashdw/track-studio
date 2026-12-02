@@ -213,7 +213,7 @@ class AceLego:
             seed = seed0 if att == 0 else (abs(seed0) + 7919 * att if seed0 >= 0 else -1)
             p = GenerationParams(task_type='lego', src_audio='/tmp/beat.mp3', instruction='Generate the vocals track based on the audio context:',
                                  caption=('vc2, ' if voice > 0 else '') + q.get('caption', 'female vocal in Russian'), lyrics=q.get('lyrics', ''), bpm=q.get('bpm') or None,
-                                 vocal_language=q.get('lang', 'ru'), keyscale=q.get('key') or '', repainting_start=0.0, repainting_end=-1, inference_steps=int(q.get('steps', 30)), seed=seed, reference_audio=ref)
+                                 vocal_language=q.get('lang', 'ru'), keyscale=q.get('key') or '', repainting_start=float(q.get('rep_start', 0.0)), repainting_end=float(q.get('rep_end', -1)), inference_steps=int(q.get('steps', 30)), seed=seed, reference_audio=ref)
             r = generate_music(self.dit, self.lm, p, GenerationConfig(batch_size=1, audio_format='wav', use_random_seed=seed < 0), save_dir='/tmp/lg')
             if not (r.success and r.audios): raise RuntimeError(str(getattr(r, 'error', r)))
             print('lego: генерация %.0f с (шагов %s)' % (time.time() - T0, q.get('steps', 30)), flush=True)
@@ -510,7 +510,7 @@ def build_track(q, lego_many, pack_dir, smp, work, track, log=lambda m: print(m,
     V['lofi'] = False and bool(re.search(r'bitcrush|bit crush|lo-?fi|cheap mic|distort', st, re.I))
     log('голос: ' + json.dumps({k: V[k] for k in ('lang', 'timbre', 'f0max', 'tune', 'vdrive', 'vseed', 'voice')}, ensure_ascii=False))
 
-    def sing(beat_mp3, bpm, key=None, sections=None, takes=1):
+    def sing(beat_mp3, bpm, key=None, sections=None, takes=1, window=True, attempt=0):
         lyr = None
         if sections and not own:
             if 'gem' not in V:
@@ -520,14 +520,27 @@ def build_track(q, lego_many, pack_dir, smp, work, track, log=lambda m: print(m,
         if lyr is None:
             lyr = V['lyrics'] if not sections else lyrics_for(sections, V, seed, g in ('rage', 'drill', 'trap') and not own, own); V['lyr_src'] = 'свой' if own else 'банк'
         log('текст: ' + V['lyr_src'])
+        # окно пения: от затакта первой вокальной секции до конца последнего хука. ACE не слушает теги [Intro]/[Outro] и поёт по всей длине сплошняком,
+        # из-за чего слова размазаны мимо секций бита; с окном (repaint в lego) вне его остаётся голый бит, а строки текста раскладываются только по вокальным секциям
+        win = None
+        if sections and window:
+            BARs = 240 / bpm; t = 0; vs = []
+            for nm_, n_ in sections:
+                if nm_ in ('verse', 'hook', 'break'): vs.append((t * BARs, (t + n_) * BARs))
+                t += n_
+            if vs: win = (round(max(0.0, vs[0][0] - .25 * BARs), 2), round(min(vs[-1][1] + .5 * BARs, t * BARs), 2))
+        if win: lyr = re.sub(r'\[(?:Intro|Outro)[^\]]*\]\s*', '', lyr).strip(); V['win'] = win
+        else: V['win'] = None
         log('текст: %s | тональность: %s' % (lyr.replace('\n', ' / ')[:300], key))
         qq = dict(beat_b64=base64.b64encode(beat_mp3).decode(), bpm=bpm, key=key or '', lang=V['lang'], lyrics=lyr,
                   caption='%s song, female vocal in %s, %s' % (g, {'ja': 'Japanese', 'ru': 'Russian', 'en': 'English'}.get(V['lang'], 'mixed languages'), V['timbre']) + (', ' + st if st else '') + (', fast rhythmic flow, short staccato phrases, on-beat' if g in ('rage', 'drill', 'trap') else '') + (', J-pop' if g == 'plugg' else '') + ', close-mic dry upfront lead vocal, full-bodied, clear diction, experimental hyperpop energy, unpredictable playful delivery, vocal chops, glitchy',
                   seed=V['vseed'], voice=float(q.get('voice', V['voice'])), sex='f', steps=int(q.get('steps', 30)), f0max=float(V['f0max']), tries=3)
-        out = lego_many([dict(qq, seed=V['vseed'] + 7919 * i, tries=1 if takes > 1 else 3) for i in range(max(1, takes))])   # с дублями — без пересъёмки каждого
+        if win: qq.update(rep_start=win[0], rep_end=win[1])
+        out = lego_many([dict(qq, seed=V['vseed'] + 7919 * i + 104729 * attempt, tries=1 if takes > 1 else 3) for i in range(max(1, takes))])   # с дублями — без пересъёмки каждого
         if not out: raise RuntimeError('все дубли голоса упали')
         return out if takes > 1 else out[0]
     mp3, info = track.make_track(pack_dir, g, seed, work, sing, smp, q.get('drums', 'kit'), vstyle=dict(tune=V['tune'], drive=V['vdrive'], lofi=V.get('lofi', False)), log=log, instrumental=bool(q.get('instrumental')))
+    if isinstance(info.get('vox'), dict): info['vox']['win'] = V.get('win')
     log('трек: ' + json.dumps(info, ensure_ascii=False, default=float))
     return mp3, info, V, seed
 

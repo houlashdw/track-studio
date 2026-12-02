@@ -114,6 +114,7 @@ def make_form(R, genre):
 FX_CHOPS = False      # чопы мелодии на хуках (v3), по умолчанию выкл
 FX_VERSE2_LP = False  # отдельная глухая дорожка мелодии во 2-м куплете (v3)
 FX_OCT_DOWN = False   # слой голоса октавой ниже на хуках (v4)
+FX_VOX_STUTTER = False  # повтор последнего слова фразы 4–8 раз на главном голосе: пользователь слышит как «заикание» — выкл
 FX_VERSE_TAIL = False # дубли хвостов фраз в куплетах (v4)
 
 
@@ -329,19 +330,36 @@ def build(pack_dir, genre, seed, smp, out_wav, drums='kit', vox=None, voxvol=0.0
                 while j < n_ and gap < 13: gap = 0 if on_[j] else gap + 1; j += 1
                 ph.append((i * .02, (j - gap) * .02)); i = j
             else: i += 1
+        # ACE поёт почти без пауз ≥ .26 с → одна «фраза» тянется через несколько секций и попадает лишь в первую. Режем такие фразы на границах вокальных секций
+        # в самом тихом месте рядом с границей; кусок звука на стыке общий (перекрытие 2×.04 с с зеркальными фейдами — сумма = исходный сигнал, провала нет)
+        evs = np.convolve(ev, np.ones(5) / 5, 'same'); phf = []; bnds = sorted(set([t_ for t_, d_, nm in vitems] + [t_ + d_ for t_, d_, nm in vitems]))
+        for p0, p1 in ph:
+            pcs = []; a0 = p0
+            for b_ in bnds:
+                if not (p0 + 1.0 < b_ < p1 - 1.0): continue
+                lo, hi = max(a0 + .6, b_ - .4 * BAR), min(p1 - .6, b_ + .2 * BAR)
+                if hi <= lo: continue
+                i0, i1 = int(lo / .02), int(hi / .02) + 1
+                if i1 > len(evs) or i1 <= i0: continue
+                c_ = (i0 + int(np.argmin(evs[i0:i1]))) * .02; pcs.append(c_); a0 = c_
+            ed = [p0] + pcs + [p1]
+            for k_ in range(len(ed) - 1): phf.append((ed[k_], ed[k_ + 1], k_ > 0, k_ < len(ed) - 2))
+        if len(phf) > len(ph): fxev.append('phrase_split x%d' % (len(phf) - len(ph)))
+        ph = [(a, b) for a, b, _, _ in phf]
         for p0, p1 in ph:   # окна пения: мелодия там проседает; паузы голоса ≥ доли — полный уровень
             if duck and p0 - .05 - duck[-1][1] < T: duck[-1][1] = p1 + .1
             else: duck.append([max(0, p0 - .05), p1 + .1])
         RV = random.Random(seed * 31 + 5); vl = []; music_end = total - 2.5 - 1.5 * BAR   # до последних полутора тактов аутро (там идёт затухание)
-        for t_, d_, nm in vitems:
-            for k, (p0, p1) in enumerate(ph):
-                if not (t_ - BAR * .5 <= p0 < t_ + d_ - .3) or p1 - p0 < .25: continue
-                if p1 > music_end + .25: continue   # фраза уходит за конец музыки — её бы обрезало на полуслове; лучше без неё
-                t2 = max(0, p0 - .06); e2 = min(p1 + .35, dur)
-                vl.append((dict(t=t2, d=e2 - t2, v=1.0 if nm == 'hook' else .85, rate=1.0, off=t2, fi=.08 if p0 > t_ + .3 else .14, fo=.45 if e2 < dur - .05 else min(2.0, (e2 - t2) * .5)), nm))   # куплет на ~1.5 дБ тише хука
+        for k, (p0, p1, cl_, cr_) in enumerate(phf):   # каждая фраза — в ОДНУ секцию (позднюю из подходящих: заход до такта назад — это затакт следующей секции); раньше фраза у границы попадала в обе и играла дважды
+            cand = [(t_, d_, nm) for t_, d_, nm in vitems if t_ - BAR * .5 <= p0 < t_ + d_ - .3]
+            if not cand or p1 - p0 < .25: continue
+            t_, d_, nm = cand[-1]
+            if p1 > music_end + .25: continue   # фраза уходит за конец музыки — её бы обрезало на полуслове; лучше без неё
+            t2 = max(0, p0 - (.04 if cl_ else .06)); e2 = min(p1 + (.04 if cr_ else .35), dur)
+            vl.append((dict(t=t2, d=e2 - t2, v=1.0 if nm == 'hook' else .85, rate=1.0, off=t2, fi=.08 if (cl_ or p0 > t_ + .3) else .14, fo=.08 if cr_ else (.45 if e2 < dur - .05 else min(2.0, (e2 - t2) * .5))), nm))   # куплет на ~1.5 дБ тише хука
         vfx = []   # доп. айтемы голоса (статтер)
         def free(a, b, skip=None): return not any(x['t'] < b and x['t'] + x['d'] - .3 > a for x, _ in vl if x is not skip)
-        if 'stutter' in fxtypes and vl:   # stutter: последнее слово фразы — 4–8 повторов 1/16, потом фраза идёт дальше
+        if FX_VOX_STUTTER and 'stutter' in fxtypes and vl:   # stutter: последнее слово фразы — 4–8 повторов 1/16, потом фраза идёт дальше
             lastp = []
             for t_, d_, nm in vitems:
                 inn = [x for x, _ in vl if t_ - BAR * .5 <= x['t'] < t_ + d_]

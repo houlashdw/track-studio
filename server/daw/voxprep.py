@@ -23,10 +23,13 @@ def grid_fit(x, bpm, t0=0.0, sr=SR):
     return float((np.abs(dv) < 15).mean()), float(np.abs(dv).mean())
 
 
-def quantize(x, bpm, t0=0.0, strength=.6, maxshift=.04, sr=SR):
+def quantize(x, bpm, t0=0.0, strength=.6, maxshift=.04, sr=SR, step=.018):
     on, w = onsets(x, sr)
     if len(on) < 4: return x
     st = 15 / bpm; tgt = np.round((on - t0) / st) * st + t0; d = np.clip((tgt - on) * strength, -maxshift, maxshift)
+    # соседние куски не должны разъезжаться больше чем на step: иначе на стыке кусок звука повторяется (перекрытие) или выпадает (дыра) — это и есть «заикание» на тянущихся гласных
+    d = d.copy()
+    for i in range(1, len(d)): d[i] = np.clip(d[i], d[i - 1] - step, d[i - 1] + step)
     cuts = list(on) + [len(x) / sr]; X = int(.008 * sr); out = np.zeros(len(x) + int(sr), np.float32)
     # кусок i: [on_i, on_{i+1}) едет на d_i; концы чуть растягиваем реальным продолжением источника, чтобы не было дыр
     first = int(max(0, on[0] - .005) * sr); out[:first] += x[:first]
