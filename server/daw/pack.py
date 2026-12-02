@@ -189,10 +189,10 @@ def build(pack_dir, genre, seed, smp, out_wav, drums='kit', vox=None, voxvol=0.0
     mels = {}; mels_lp = {}; nvc = 0; lay = []; dl = []; fxi = []; bl = []; vitems = []; hooks = []; dbl = []
     drumloop = os.path.abspath(os.path.join(pack_dir, B['files']['drums'])); rateB = bpm / B['bpm']
     bar0 = 0; nh = 0
-    # ---- FX-события (экспериментальность): 3–5 штук на трек, детерминированно по сиду, только когда есть голос. Основной голос не транспонируем ----
+    # ---- FX-события (экспериментальность): 6–9 выбранных событий на трек, типов FX всего 5, детерминированно по сиду, только когда есть голос. Основной голос не транспонируем ----
     RF = random.Random(seed * 977 + 11); fxp = {}; fxev = []; gcuts = []; tape_win = None
     if vox:
-        fxtypes = RF.sample(['stutter', 'reverse', 'tape', 'glitch', 'adlib'], RF.randint(3, 5))
+        fxtypes = RF.sample(['stutter', 'reverse', 'tape', 'glitch', 'adlib'], min(RF.randint(6, 9), 5))   # типов всего 5: больше 5 random.sample не даст
         hk_ix = [i for i, x in enumerate(FM) if x['name'] == 'hook']; vs_ix = [i for i, x in enumerate(FM) if x['name'] == 'verse' and i + 1 < len(FM)]
         if 'tape' in fxtypes and vs_ix: fxp['tape'] = RF.choice(vs_ix)
         if 'glitch' in fxtypes and hk_ix: fxp['glitch'] = RF.choice(hk_ix)

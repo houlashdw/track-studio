@@ -364,9 +364,11 @@ def write_lyrics(genre, bpm, sections, lang, seed, log=print):
     """текст под бит нейросетью (Gemini). Возвращает текст с тегами по секциям или None (тогда — банк)."""
     import random, re, time
     key = os.environ.get('GEMINI_API_KEY')
-    if not key or lang not in ('ja', 'ru', 'en'): return None
+    if not key or lang not in ('ja', 'ru', 'en'):
+        print('текст: откат на банк —', 'нет GEMINI_API_KEY' if not key else 'язык не ja/ru/en', flush=True); return None
     try: from google import genai
-    except Exception: return None
+    except Exception as e:
+        print('текст: откат на банк —', 'нет google-genai: ' + str(e)[:120], flush=True); return None
     R = random.Random(seed * 31 + 5); theme = R.choice(LYR_THEMES); half = genre in ('plugg', 'phonk')
     plan, need = [], []
     for nm, bars in sections:
@@ -383,33 +385,42 @@ def write_lyrics(genre, bpm, sections, lang, seed, log=print):
          'хук — одна цепляющая фраза, повторяемая; эдлибы в круглых скобках (yeah), (uh) и т.п. не чаще 1 на 2 строки. '
          '%sОдна строка — одна строка текста, без нумерации и пояснений. Ответ — ТОЛЬКО текст с тегами.') % (
         genre, bpm, theme, {'ja': 'японский', 'ru': 'русский', 'en': 'английский'}[lang], '\n'.join(plan), spl, EN_STYLE if lang == 'en' else '')
-    cl = genai.Client(api_key=key, http_options={'timeout': 25000})
-    names = ['gemini-4-hydrogen']
-    try:
-        fl = [m.name.split('/')[-1] for m in cl.models.list() if 'flash' in m.name and 'gemini' in m.name and not any(x in m.name for x in ('tts', 'image', 'embed', 'live', 'audio', 'lite'))]
-        names += sorted(fl, reverse=True)[:2]
-    except Exception: names += ['gemini-2.5-flash']
+    cl = genai.Client(api_key=key, http_options={'timeout': 60000})   # таймаут в миллисекундах: 60 секунд
+    names = ['gemini-3.8-flash-lite', 'gemini-3.7-flash-lite', 'gemini-3.8-flash', 'gemini-4-hydrogen']
+    why = 'нет ответа'
     for m in names:
         try:
             t = (cl.models.generate_content(model=m, contents=P).text or '').strip()
         except Exception as e:
+            why = '%s: %s' % (m, str(e).replace(key, '*')[:120])
             log('Gemini %s: %s' % (m, str(e)[:60].replace(key, '*'))); continue
-        t = re.sub(r'^```\w*\n?|```$', '', t.strip()).strip(); out, cur, cnt = [], None, {}
+        t = re.sub(r'^```\w*\n?|```$', '', t.strip()).strip()
+        if not re.search(r'\[(Intro|Verse|Chorus|Bridge|Outro)', t, re.I):
+            # нет тегов: первая половина строк — куплет, вторая — хук; теги собираем сами
+            L = [x.strip() for x in t.splitlines() if x.strip()]
+            if len(L) < 4: why = '%s: мало строк (%d)' % (m, len(L)); log('Gemini %s: мало строк' % m); continue
+            h = len(L) // 2; pools = {'Verse': L[:h], 'Bridge': L[:h], 'Chorus': L[h:]}; syn = []
+            for tg, n in need:
+                syn.append('[%s]' % tg)
+                if n: syn += [pools[tg][k % len(pools[tg])] for k in range(n)]
+            t = '\n'.join(syn); log('Gemini %s: нет тегов, собрал по половинам' % m)
+        out, cur, cnt = [], None, {}
         for ln in t.splitlines():
             ln = ln.strip()
             if not ln: continue
             mt = re.fullmatch(r'\[(Intro|Verse|Chorus|Bridge|Outro)[^\]]*\]', ln, re.I)
             if mt: cur = mt.group(1).capitalize(); out.append((cur, [])); continue
             if cur and out: out[-1][1].append(ln)
-        if len(out) != len(need) or any(a[0] != b[0] for a, b in zip(out, need)): log('Gemini %s: структура не та' % m); continue
+        if len(out) != len(need) or any(a[0] != b[0] for a, b in zip(out, need)): why = '%s: структура не та' % m; log('Gemini %s: структура не та' % m); continue
         ok = all(abs(len(l) - n) <= max(1, n // 4) for (_, l), (_, n) in zip(out, need))
-        if not ok: log('Gemini %s: число строк не то' % m); continue
+        if not ok: why = '%s: число строк не то' % m; log('Gemini %s: число строк не то' % m); continue
         res = []
         for (tg, l), (_, n) in zip(out, need):
             l = l[:n] if n else []
             while len(l) < n: l.append(l[-1] if l else '')
             res.append('[%s]' % tg + ('\n' + '\n'.join(l) if l else ''))
         return '\n\n'.join(res), m
+    print('текст: откат на банк —', why, flush=True)
     return None
 
 
