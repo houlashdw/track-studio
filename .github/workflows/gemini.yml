@@ -41,13 +41,14 @@ jobs:
         env: { GEMINI_API_KEY: '${{ secrets.GEMINI_API_KEY }}' }
         run: |
           set +e
-          M=gemini-4-hydrogen
-          timeout 33m gemini -y --skip-trust -m "$M" -p "Выполни задание из stdin." < /tmp/prompt.md > /tmp/gemini.log 2>&1; rc=$?
-          if [ $rc -ne 0 ] && [ -z "$(git status --short)" ]; then
-            echo "модель $M не сработала (rc=$rc): $(tail -c 300 /tmp/gemini.log | tr '\n' ' ')"; M=default
-            timeout 30m gemini -y --skip-trust -p "Выполни задание из stdin." < /tmp/prompt.md > /tmp/gemini.log 2>&1; rc=$?
-          fi
-          echo "$M" > /tmp/gemini_model; echo "rc=$rc модель=$M"; tail -c 1500 /tmp/gemini.log | sed -E 's/AIza[0-9A-Za-z_-]{20,}/***/g'
+          for M in gemini-4-hydrogen gemini-4-neon default gemini-3.8-flash-lite; do
+            A=(-m "$M"); [ "$M" = default ] && A=()
+            timeout 33m gemini -y --skip-trust "${A[@]}" -p "Выполни задание из stdin." < /tmp/prompt.md > /tmp/gemini.log 2>&1; rc=$?
+            [ $rc -eq 0 ] && break
+            echo "модель $M: rc=$rc: $(grep -aoE 'Quota exceeded[^,]*|exhausted your daily quota|[Mm]odel .{0,40}not found|status: [0-9]+' /tmp/gemini.log | head -2 | tr '\n' ' ')"
+            [ -n "$(git status --short)" ] && break
+          done
+          echo "$M" > /tmp/gemini_model; echo "$rc" > /tmp/gemini_rc; echo "rc=$rc модель=$M"; tail -c 800 /tmp/gemini.log | sed -E 's/AIza[0-9A-Za-z_-]{20,}/***/g'
           exit 0
       - name: Защита и коммит
         id: commit
@@ -57,7 +58,7 @@ jobs:
           git checkout -- .github tools/enc_out.sh server/out_pub.pem 2>/dev/null; git clean -fdq .github 2>/dev/null || true
           git status --short
           echo "changed=0" >> "$GITHUB_OUTPUT"
-          [ -n "$(git status --short)" ] || { echo "изменений нет"; exit 0; }
+          [ -n "$(git status --short)" ] || { echo "изменений нет"; [ "$(cat /tmp/gemini_rc)" = 0 ] || { echo "::error::Gemini не отработал (квота/ошибка), тест пропущен"; exit 1; }; exit 0; }
           python - <<'PY'
           import glob, py_compile, sys
           from lupa import LuaRuntime
