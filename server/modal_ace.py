@@ -360,7 +360,7 @@ EN_STYLE = ('СТИЛЬ (английский): экспериментальны
             'хук — короткая безумно-цепляющая фраза. Без пошлости, без самоповреждений и насилия над людьми. ')
 
 
-def write_lyrics(genre, bpm, sections, lang, seed, log=print):
+def write_lyrics(genre, bpm, sections, lang, seed, log=print, hint=''):
     """текст под бит нейросетью (Gemini). Возвращает текст с тегами по секциям или None (тогда — банк)."""
     import random, re, time
     key = os.environ.get('GEMINI_API_KEY')
@@ -369,7 +369,7 @@ def write_lyrics(genre, bpm, sections, lang, seed, log=print):
     try: from google import genai
     except Exception as e:
         print('текст: откат на банк —', 'нет google-genai: ' + str(e)[:120], flush=True); return None
-    R = random.Random(seed * 31 + 5); theme = R.choice(LYR_THEMES); half = genre in ('plugg', 'phonk')
+    R = random.Random(seed * 31 + 5); theme = R.choice(LYR_THEMES); theme = (hint + '; ' + theme) if hint else theme; half = genre in ('plugg', 'phonk')
     plan, need = [], []
     for nm, bars in sections:
         tag = {'intro': 'Intro', 'verse': 'Verse', 'hook': 'Chorus', 'break': 'Bridge', 'outro': 'Outro'}.get(nm)
@@ -438,13 +438,13 @@ GENRE_VOX = {
               ('full chest melodic vocal, sweet, dry, laid-back, light auto-tune, warm', 360, .9, 0)]}
 
 
-def pick_vocal(seed, lang, genre='auto'):
+def pick_vocal(seed, lang, genre='auto', hint=''):
     """тембр, язык, текст, сила голоса и сид вокала — детерминированно из сида трека (каждый новый сид — новое сочетание)"""
     import random
     R = random.Random(seed * 7919 + 13)
     if lang not in ('ja', 'ru', 'en'): R.random(); lang = 'en'   # авто — английский (просьба пользователя); явный ja/ru/en из приложения не трогаем
     tim, f0max, tune, vdrive = R.choice(GENRE_VOX[genre]) if genre in GENRE_VOX else R.choice(TIMBRES) + (.85, 0)
-    tim += ', slight anime vocaloid tint'; v, c = R.choice(LYR_BANK[lang]); V = v.split('|'); C = c.split('|'); R.shuffle(V) if R.random() < .35 else None
+    tim += (', ' + hint if hint else '') + ', slight anime vocaloid tint'; v, c = R.choice(LYR_BANK[lang]); V = v.split('|'); C = c.split('|'); R.shuffle(V) if R.random() < .35 else None
     lyr = '[Verse]\n' + '\n'.join(V) + '\n\n[Chorus]\n' + '\n'.join(C) + '\n\n[Verse]\n' + '\n'.join(R.sample(V, len(V))) + '\n\n[Chorus]\n' + '\n'.join(C)
     return dict(lang=lang, timbre=tim, f0max=f0max, tune=tune, vdrive=vdrive, lyrics=lyr, vlines=V, clines=C, vseed=R.randrange(1, 99999), voice=round(R.uniform(.9, 1.0), 2))
 
@@ -485,23 +485,47 @@ class Mixer:
                 except Exception as e: print('дубль голоса упал:', str(e)[:200], flush=True)
             return out
         work = tempfile.mkdtemp(prefix='trk')
+        try: vol.reload()
+        except Exception: pass
         mp3, info, V, seed = build_track(q, lego_many, f'{VOL}/pack/{PACK}', '/app/smp', work, track)
         if q.get('debug'):   # для проверки: стемы и замеры в том /dbg/s<seed>
             import shutil
             dd = f'{VOL}/dbg/s{seed}'; shutil.rmtree(dd, ignore_errors=True); os.makedirs(dd)
             for n in ('beat.mp3', 'vox_raw.mp3', 'vox_fx.mp3', 'mix.log'):
                 if os.path.exists(os.path.join(work, n)): shutil.copy(os.path.join(work, n), dd)
-            json.dump(dict(info, voice=V['timbre'], lang=V['lang'], lyr_src=V.get('lyr_src')), open(dd + '/info.json', 'w'), ensure_ascii=False, indent=1); vol.commit()
+            json.dump(dict(info, voice=V['timbre'], lang=V['lang'], lyr_src=V.get('lyr_src')), open(dd + '/info.json', 'w'), ensure_ascii=False, indent=1)
+        try: vol.commit()
+        except Exception: pass
         return mp3
+
+
+def load_recent(pack_dir):
+    """последние выбранные петли (общие для всех запросов, лежат в томе рядом с паком) — чтобы соседние треки не повторяли мелодию"""
+    try: return json.load(open(os.path.join(os.path.dirname(os.path.dirname(pack_dir)), 'state', 'recent.json')))
+    except Exception: return {}
+
+
+def save_recent(pack_dir, info):
+    d = os.path.join(os.path.dirname(os.path.dirname(pack_dir)), 'state'); os.makedirs(d, exist_ok=True); p = os.path.join(d, 'recent.json')
+    try: r = json.load(open(p))
+    except Exception: r = {}
+    bs = lambda i: i.rsplit('_L', 1)[0]
+    r['A'] = (r.get('A', []) + [bs(info['A'])])[-6:]; r['mels'] = (r.get('mels', []) + [bs(m) for m in info.get('mels', [])[1:]])[-8:]
+    json.dump(r, open(p, 'w'))
 
 
 def build_track(q, lego_many, pack_dir, smp, work, track, log=lambda m: print(m, flush=True)):
     """общая сборка трека: жанр → голос под жанр → бит (Reaper) → дубли голоса через lego_many(список заданий) → сведение.
     lego_many(qs) → список mp3 голоса (по одному на задание). Работает и в Modal, и на раннере GitHub с голосом на Kaggle."""
     import random as _r, re
-    seed = int(q.get('seed', 1)); g = q.get('genre', 'auto')
-    if g not in track.packmod.GENRES: g = _r.Random(seed).choice(track.packmod.GENRES)   # жанр решаем ДО голоса, чтобы голос был под бит
-    V = pick_vocal(seed, q.get('lang', 'auto'), g)
+    import secrets
+    try: seed = int(q.get('seed', 0))
+    except Exception: seed = 0
+    if seed <= 0: seed = secrets.randbelow(900000) + 1   # без сида — всегда свежий случайный (раньше был фиксированный 1: каждый трек одинаковый)
+    PM = track.packmod.parse_prompt(q.get('prompt') or q.get('style') or ''); g = q.get('genre', 'auto')
+    track.packmod.CTX['pm'] = PM; track.packmod.CTX['recent'] = load_recent(pack_dir)
+    if g not in track.packmod.GENRES: g = PM['genre'] if PM['genre'] in track.packmod.GENRES else _r.Random(seed).choice(track.packmod.GENRES)   # жанр решаем ДО голоса, чтобы голос был под бит; слово жанра в подсказке — приоритет
+    V = pick_vocal(seed, q.get('lang', 'auto'), g, PM['vox'])
     own = bool((q.get('lyrics') or '').strip()) and q['lyrics'].strip() != '[Instrumental]'
     if own: V['lang'], V['vlines'], V['clines'] = parse_own(q['lyrics']); V['lyrics'] = q['lyrics']   # свой текст: язык по письму, куплет/хук разложены по секциям бита
     st = (q.get('style') or '').strip()
@@ -514,7 +538,7 @@ def build_track(q, lego_many, pack_dir, smp, work, track, log=lambda m: print(m,
         lyr = None
         if sections and not own:
             if 'gem' not in V:
-                try: V['gem'] = write_lyrics(g, bpm, sections, V['lang'], seed, log)
+                try: V['gem'] = write_lyrics(g, bpm, sections, V['lang'], seed, log, PM['theme'])
                 except Exception as e: log('Gemini: сбой %s' % type(e).__name__); V['gem'] = None
             if V['gem']: lyr = V['gem'][0]; V['lyr_src'] = 'Gemini ' + V['gem'][1]
         if lyr is None:
@@ -541,6 +565,9 @@ def build_track(q, lego_many, pack_dir, smp, work, track, log=lambda m: print(m,
         return out if takes > 1 else out[0]
     mp3, info = track.make_track(pack_dir, g, seed, work, sing, smp, q.get('drums', 'kit'), vstyle=dict(tune=V['tune'], drive=V['vdrive'], lofi=V.get('lofi', False)), log=log, instrumental=bool(q.get('instrumental')))
     if isinstance(info.get('vox'), dict): info['vox']['win'] = V.get('win')
+    info['seed'] = seed; info.get('prompt_match', {}).update(vocal=V['timbre'], lyr_theme=PM['theme'] or None, lyr_src=V.get('lyr_src'), genre_pick=g)
+    try: save_recent(pack_dir, info)
+    except Exception as e: log('recent: не записался %s' % str(e)[:80])
     log('трек: ' + json.dumps(info, ensure_ascii=False, default=float))
     return mp3, info, V, seed
 

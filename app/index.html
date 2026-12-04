@@ -7,7 +7,7 @@ body.simple [data-tab="fx"], body.simple [data-tab="teach"], body.simple #lyrWra
 </style></head><body>
 <title>Трек Студия</title>
 <!-- TS-OTA -->
-<meta name="ts-version" content="3">
+<meta name="ts-version" content="4">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
@@ -3737,7 +3737,7 @@ async function cloudReaper(key, prompt) {
   const tick = setInterval(() => { const s = Math.round((Date.now() - t0) / 1000); msg.textContent = 'Собираю трек в Reaper: бит → голос → сведение… ' + s + ' с' + (s > 150 ? ' (сервер просыпался — первый раз дольше)' : ''); }, 1000);
   try {
     for (let i = 0; ; i++) { try { const pr = await fetch(CLOUD_URL + '/ping'); if (pr.ok) break; } catch (e) { } if (i > 40) throw new Error('сервер не просыпается — проверь интернет или кредиты Modal'); await new Promise((ok) => setTimeout(ok, 5000)); }
-    try { fetch(CLOUD_URL + '/ping?warm=cover').catch(() => { }); } catch (e) { } const instr = cloudGet('ts_instr', '0') === '1', seed = 1 + Math.floor(Math.random() * 90000), body = JSON.stringify({ genre, lang, seed, instrumental: instr, lyrics: own && !instr ? cloudLyrics() : undefined }); let r = null; CLOUD.seed = seed; CLOUD.genre = genre; CLOUD.prompt = prompt; CLOUD.own = instr ? '' : own;
+    try { fetch(CLOUD_URL + '/ping?warm=cover').catch(() => { }); } catch (e) { } const instr = cloudGet('ts_instr', '0') === '1', seed = 1 + Math.floor(Math.random() * 90000), body = JSON.stringify({ genre, lang, seed, prompt: String(prompt || '').slice(0, 200), instrumental: instr, lyrics: own && !instr ? cloudLyrics() : undefined }); let r = null; CLOUD.seed = seed; CLOUD.genre = genre; CLOUD.prompt = prompt; CLOUD.own = instr ? '' : own;
     for (let i = 0; i < 3; i++) { try { r = await fetch(CLOUD_URL + '/track', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Key': key }, body }); if (r.status < 500) break; } catch (e) { if (i === 2) throw e; } await new Promise((ok) => setTimeout(ok, 3000)); }
     if (r.status === 401) { cloudSet('ts_ckey', ''); throw new Error('неверный ключ сервера — нажми «Создать» ещё раз и введи ключ'); }
     if (!r.ok) throw new Error('сервер: ' + r.status + ' ' + (await r.text()).slice(0, 200));
