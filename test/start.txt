@@ -1,0 +1,7 @@
+Starting: Intent { cmp=com.trackstudio.app/.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.trackstudio.app/.MainActivity
+TotalTime: 1425
+WaitTime: 1445
+Complete
