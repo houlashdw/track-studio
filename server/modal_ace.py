@@ -303,9 +303,9 @@ LYR_BANK = {
     'ja': [('夜の街に光が揺れる|君の声が胸に響く|眠れない空を見上げて|星のかけらを数えてる', '走り出せ 夢のその先へ|輝く空を二人で越えて|離さないで この手を|未来まで届け'),
            ('窓の向こうに雨が降る|君の名前を呼んでみる|消えないままの思い出が|小さな胸を揺らしてる', 'ありがとう さよならじゃない|また会える日まで歌うよ|心の奥で光る|あの日の約束'),
            ('画面の中の世界で|私は今日も目を覚ます|ノイズの海に溺れても|君の声だけ聞こえてる', '電脳の空を駆け抜けて|光の糸をたぐり寄せる|繋がって 響いて 溶けてく|永遠のメロディ')],
-    'en': [('My brain is a microwave oven singing|b-b-baby the moon has hiccups again|I traded my shadow for a glitter spoon|(skrrt) the goldfish run the government', 'Pop pop pop go the lemon planets|b-b-bubblegum heart in a blender (ayy)|Pop pop pop go the lemon planets|I am a ghost with a Wi-Fi sunburn'),
-           ('Tin-foil angels in my cereal bowl|my left sock is a rocket now (woo)|the elevator tastes like purple static|d-d-dial tone kisses on the ceiling', 'Ding ding ding I am a toaster saint|c-c-crash the clouds with a rubber duck (ha)|Ding ding ding I am a toaster saint|melt me down to a neon wink'),
-           ('Rain falls up in my pixel dream|the cat on the moon has my phone number|bzzt bzzt the bees invented bass|I wear the thunder like a paper crown', 'Boom-boom-boom in my jellyfish car|s-s-sugar lightning in my veins (yeah)|Boom-boom-boom in my jellyfish car|hold my hand, I am made of glitch')],
+    'en': [('Midnight rain on my window|I keep your light in my mind|Walking slow through the city|Nobody sees me cry', 'Stay with me tonight|Hold me till the morning light|Stay with me tonight|Say it will be alright'),
+           ('Cold street under the moon|I carry the weight alone|Every night I feel the same|Waiting for you to come home', 'Take me away from here|Far from the dark and the fear|Take me away from here|Just say that you are near'),
+           ('Heavy heart in the dark|Silent bells in my head|I remember how you smiled|Now the room is empty and cold', 'Never let me go|Let the night take me slow|Never let me go|Say that you will know')],
     'ru': [('Ночной город тихо дышит|Свет мерцает на стекле|Я иду по мокрым улицам|Где-то рядом ты во мне', 'Лети, не оглядывайся|Мы сильнее темноты|Эта ночь только для нас|До рассвета будем мы'),
            ('За окном шумит дождь|Я шепчу твоё имя|Память греет как огонь|Но не скажет мне прощай', 'Не отпускай, держи мой голос|Мы вернёмся в тот июль|Светит звёздная дорога|Я с тобой, а ты со мной'),
            ('Цифровой рассвет в экране|Я проснулась в шуме волн|Все слова теряют вес|Но я слышу только тебя', 'Свети, мой далёкий сигнал|Мы навсегда на одной волне|Пой со мной, пока горит свет|Мелодия не умрёт')]}
@@ -334,13 +334,21 @@ def parse_own(text):
     k = max(2, len(S) * 2 // 3); return lang, S[:k], S[k:] or S[-2:]
 
 
-def lyrics_for(sections, V, seed, dense=False, own=False):
+def clean_line(ln, maxw=6):
+    """английская строка для ACE: только простые слова, без скобок/заиканий/символов, не длиннее maxw слов (иначе ACE мямлит и звучит как чужой язык)"""
+    import re
+    ln = re.sub(r'\([^)]*\)', ' ', ln); ln = re.sub(r'\b(\w)(?:-\1)+-?(?=\w)', '', ln)   # эдлибы и b-b-baby
+    ln = re.sub(r"[^A-Za-z' ,.!?-]", ' ', ln.replace('-', ' ')); w = ln.split()
+    return ' '.join(w[:maxw]).strip(' ,.!?')
+
+
+def lyrics_for(sections, V, seed, dense=False, own=False, bpm=120):
     """текст под форму бита: интро/аутро без слов, куплет — строки куплета (строка на 2 такта), хук — припев, брейк — 2 строки припева тихо.
     Так ACE поёт там же, где бит развивается, а не сплошняком поверх всего."""
     import random
     R = random.Random(seed * 17 + 3); v = V['vlines'][:]; c = V['clines']; out = []; vi = 0
     for nm, bars in sections:
-        n = len(V['vlines']) if own else max(2, bars if dense else bars // 2)   # rage/drill/trap — строка на такт (быстрый флоу); свой текст — куплет целиком
+        n = len(V['vlines']) if own else max(2, bars if (dense and bpm >= 110) else bars // 2 if bpm >= 90 else max(2, bars // 3))   # rage/drill/trap — строка на такт (быстрый флоу); свой текст — куплет целиком
         if nm == 'intro': out.append('[Intro]')
         elif nm == 'outro': out.append('[Outro]')
         elif nm == 'verse':
@@ -355,9 +363,8 @@ def lyrics_for(sections, V, seed, dense=False, own=False):
 LYR_THEMES = ['ночь и неон (night, neon lights)', 'город, который не спит', 'кибер-мир, экраны, цифровой дождь', 'любовь как игра', 'сила, я не остановлюсь', 'сладкое, но опасное', 'скорость, ночная трасса', 'одиночество в толпе, но я сияю']
 
 
-EN_STYLE = ('СТИЛЬ (английский): экспериментальный hyperpop/rage — сюрреализм, неожиданные образы, игра слов, звукоподражания (pop, bzzt, ding), '
-            'нарезанные и повторённые слоги, glitch-слова вроде "b-b-baby", внезапные смены настроения между строками, эдлибы в круглых скобках; '
-            'хук — короткая безумно-цепляющая фраза. Без пошлости, без самоповреждений и насилия над людьми. ')
+EN_STYLE = ('СТИЛЬ (английский): простые общие слова обычного английского (night, light, heart, stay, cold, home), одна мысль, образно но понятно. '
+            'ЗАПРЕЩЕНО: выдуманные слова, звукоподражания, заикания вроде "b-b-baby", скобки и эдлибы, имена, не-английские слова, цифры, знаки кроме запятой. Строка — не больше 6 слов. ')
 
 
 def write_lyrics(genre, bpm, sections, lang, seed, log=print, hint=''):
@@ -369,7 +376,7 @@ def write_lyrics(genre, bpm, sections, lang, seed, log=print, hint=''):
     try: from google import genai
     except Exception as e:
         print('текст: откат на банк —', 'нет google-genai: ' + str(e)[:120], flush=True); return None
-    R = random.Random(seed * 31 + 5); theme = R.choice(LYR_THEMES); theme = (hint + '; ' + theme) if hint else theme; half = genre in ('plugg', 'phonk')
+    R = random.Random(seed * 31 + 5); theme = R.choice(LYR_THEMES); theme = (hint + '; ' + theme) if hint else theme; half = genre in ('plugg', 'phonk') or bpm < 110
     plan, need = [], []
     for nm, bars in sections:
         tag = {'intro': 'Intro', 'verse': 'Verse', 'hook': 'Chorus', 'break': 'Bridge', 'outro': 'Outro'}.get(nm)
@@ -377,12 +384,12 @@ def write_lyrics(genre, bpm, sections, lang, seed, log=print, hint=''):
         n = 0 if nm in ('intro', 'outro') else max(2, bars // 2 if half else bars)
         if nm == 'break': n = 2
         plan.append('[%s] — %s' % (tag, ('без строк' if not n else 'ровно %d строк' % n))); need.append((tag, n))
-    spl = 'около 5-7 слогов' if bpm >= 135 or genre in ('rage', 'drill') else 'около 6-9 слогов'
+    spl = 'не больше 6 слогов' if bpm >= 135 or genre in ('rage', 'drill') else 'не больше 8 слогов (оставляй паузы)'
     P = ('Ты автор текстов хип-хопа, рейджа и трэпа с подачей аниме-вокалоида. Жанр: %s, темп %d bpm. Тема: %s.\n'
-         'Язык: %s (можно вставлять короткие английские слова и эдлибы).\n'
+         'Язык: %s (только этот язык, без вставок других).\n'
          'Структура СТРОГО по секциям бита, в этом порядке, каждая секция начинается с тега в отдельной строке:\n%s\n'
          'Правила: короткие ритмичные строки (%s на строку), внутренние рифмы, повторы и call-and-response; '
-         'хук — одна цепляющая фраза, повторяемая; эдлибы в круглых скобках (yeah), (uh) и т.п. не чаще 1 на 2 строки. '
+         'хук — одна цепляющая фраза, повторяемая; без эдлибов и скобок. '
          '%sОдна строка — одна строка текста, без нумерации и пояснений. Ответ — ТОЛЬКО текст с тегами.') % (
         genre, bpm, theme, {'ja': 'японский', 'ru': 'русский', 'en': 'английский'}[lang], '\n'.join(plan), spl, EN_STYLE if lang == 'en' else '')
     cl = genai.Client(api_key=key, http_options={'timeout': 60000})   # таймаут в миллисекундах: 60 секунд
@@ -418,6 +425,7 @@ def write_lyrics(genre, bpm, sections, lang, seed, log=print, hint=''):
         for (tg, l), (_, n) in zip(out, need):
             l = l[:n] if n else []
             while len(l) < n: l.append(l[-1] if l else '')
+            if lang == 'en': l = [clean_line(x) or 'stay with me' for x in l]
             res.append('[%s]' % tg + ('\n' + '\n'.join(l) if l else ''))
         return '\n\n'.join(res), m
     print('текст: откат на банк —', why, flush=True)
@@ -426,16 +434,16 @@ def write_lyrics(genre, bpm, sections, lang, seed, log=print, hint=''):
 
 # голос под жанр: тембр (+ верх f0), сила автотюна, перегруз голоса. Бит агрессивный — и голос должен быть таким же, иначе «бит один, голос другой»
 GENRE_VOX = {
-    'rage': [('energetic aggressive rage vocal, hyper, punchy, intense, bright, heavy auto-tune, confident, shouty melodic flow', 400, 1.0, .28),
-             ('hyperpop rage female vocal, loud, glitchy, bright, hard auto-tune, energetic, defiant', 400, 1.0, .25)],
-    'phonk': [('dark gritty aggressive vocal, low register, menacing, confident, rhythmic', 330, .8, .25),
-              ('confident dark vocal, low and dry, rhythmic chant', 330, .8, .2)],
-    'drill': [('dark cold confident melodic drill vocal, sharp, rhythmic, mid-low register, sliding notes', 350, .85, .2),
-              ('moody menacing melodic vocal, tight rhythm, confident, auto-tuned, dark', 350, .9, .25)],
-    'trap': [('melodic auto-tuned trap vocal, emotional, smooth, confident, catchy', 370, .95, .15),
-             ('confident vibrant melodic trap vocal, clear, full-bodied, auto-tune, energetic', 370, .95, .15)],
-    'plugg': [('sweet melodic plugg vocal, clear, upfront, playful, light auto-tune, bouncy', 380, .9, 0),
-              ('full chest melodic vocal, sweet, dry, laid-back, light auto-tune, warm', 360, .9, 0)]}
+    'rage': [('clear female English vocal, close dry mic, melodic rap-sing, bright, confident', 400, 1.0, .1),
+             ('clear female English vocal, close dry mic, punchy melodic rap-sing, energetic', 400, 1.0, .1)],
+    'phonk': [('clear female English vocal, close dry mic, melodic rap-sing, calm, confident', 330, .8, .08),
+              ('clear female English vocal, close dry mic, low and smooth, rhythmic', 330, .8, .08)],
+    'drill': [('clear female English vocal, close dry mic, melodic rap-sing, cool, confident', 350, .85, .08),
+              ('clear female English vocal, close dry mic, tight rhythm, melodic rap-sing', 350, .9, .1)],
+    'trap': [('clear female English vocal, close dry mic, melodic rap-sing, emotional, smooth', 370, .95, .08),
+             ('clear female English vocal, close dry mic, melodic rap-sing, warm, full-bodied', 370, .95, .08)],
+    'plugg': [('clear female English vocal, close dry mic, sweet melodic rap-sing, light', 380, .9, 0),
+              ('clear female English vocal, close dry mic, warm laid-back melodic singing', 360, .9, 0)]}
 
 
 def pick_vocal(seed, lang, genre='auto', hint=''):
@@ -444,9 +452,9 @@ def pick_vocal(seed, lang, genre='auto', hint=''):
     R = random.Random(seed * 7919 + 13)
     if lang not in ('ja', 'ru', 'en'): R.random(); lang = 'en'   # авто — английский (просьба пользователя); явный ja/ru/en из приложения не трогаем
     tim, f0max, tune, vdrive = R.choice(GENRE_VOX[genre]) if genre in GENRE_VOX else R.choice(TIMBRES) + (.85, 0)
-    tim += (', ' + hint if hint else '') + ', slight anime vocaloid tint'; v, c = R.choice(LYR_BANK[lang]); V = v.split('|'); C = c.split('|'); R.shuffle(V) if R.random() < .35 else None
+    tim += (', ' + hint if hint else ''); v, c = R.choice(LYR_BANK[lang]); V = v.split('|'); C = c.split('|'); R.shuffle(V) if R.random() < .35 else None
     lyr = '[Verse]\n' + '\n'.join(V) + '\n\n[Chorus]\n' + '\n'.join(C) + '\n\n[Verse]\n' + '\n'.join(R.sample(V, len(V))) + '\n\n[Chorus]\n' + '\n'.join(C)
-    return dict(lang=lang, timbre=tim, f0max=f0max, tune=tune, vdrive=vdrive, lyrics=lyr, vlines=V, clines=C, vseed=R.randrange(1, 99999), voice=round(R.uniform(.9, 1.0), 2))
+    return dict(lang=lang, timbre=tim, f0max=f0max, tune=tune, vdrive=vdrive, lyrics=lyr, vlines=V, clines=C, vseed=R.randrange(1, 99999), voice=round(R.uniform(.75, .9), 2))
 
 
 # ---- Трек целиком: бит из пака в Reaper → ACE-вокал → сведение и мастер (CPU-контейнер с Reaper) ----
@@ -529,8 +537,8 @@ def build_track(q, lego_many, pack_dir, smp, work, track, log=lambda m: print(m,
     own = bool((q.get('lyrics') or '').strip()) and q['lyrics'].strip() != '[Instrumental]'
     if own: V['lang'], V['vlines'], V['clines'] = parse_own(q['lyrics']); V['lyrics'] = q['lyrics']   # свой текст: язык по письму, куплет/хук разложены по секциям бита
     st = (q.get('style') or '').strip()
-    if st and re.search(r'distort|bitcrush|noisy|cheap mic', st, re.I): V['vdrive'] = max(float(V['vdrive']), 0.45)
-    V['vdrive'] = max(float(V['vdrive']), 0.35)
+    if st and re.search(r'distort|bitcrush|noisy|cheap mic', st, re.I): V['vdrive'] = max(float(V['vdrive']), 0.2)
+    V['vdrive'] = min(max(float(V['vdrive']), 0.1), 0.2)
     V['lofi'] = False and bool(re.search(r'bitcrush|bit crush|lo-?fi|cheap mic|distort', st, re.I))
     log('голос: ' + json.dumps({k: V[k] for k in ('lang', 'timbre', 'f0max', 'tune', 'vdrive', 'vseed', 'voice')}, ensure_ascii=False))
 
@@ -542,7 +550,7 @@ def build_track(q, lego_many, pack_dir, smp, work, track, log=lambda m: print(m,
                 except Exception as e: log('Gemini: сбой %s' % type(e).__name__); V['gem'] = None
             if V['gem']: lyr = V['gem'][0]; V['lyr_src'] = 'Gemini ' + V['gem'][1]
         if lyr is None:
-            lyr = V['lyrics'] if not sections else lyrics_for(sections, V, seed, g in ('rage', 'drill', 'trap') and not own, own); V['lyr_src'] = 'свой' if own else 'банк'
+            lyr = V['lyrics'] if not sections else lyrics_for(sections, V, seed, g in ('rage', 'drill', 'trap') and not own, own, bpm); V['lyr_src'] = 'свой' if own else 'банк'
         log('текст: ' + V['lyr_src'])
         # окно пения: от затакта первой вокальной секции до конца последнего хука. ACE не слушает теги [Intro]/[Outro] и поёт по всей длине сплошняком,
         # из-за чего слова размазаны мимо секций бита; с окном (repaint в lego) вне его остаётся голый бит, а строки текста раскладываются только по вокальным секциям
@@ -557,7 +565,7 @@ def build_track(q, lego_many, pack_dir, smp, work, track, log=lambda m: print(m,
         else: V['win'] = None
         log('текст: %s | тональность: %s' % (lyr.replace('\n', ' / ')[:300], key))
         qq = dict(beat_b64=base64.b64encode(beat_mp3).decode(), bpm=bpm, key=key or '', lang=V['lang'], lyrics=lyr,
-                  caption='%s song, female vocal in %s, %s' % (g, {'ja': 'Japanese', 'ru': 'Russian', 'en': 'English'}.get(V['lang'], 'mixed languages'), V['timbre']) + (', ' + st if st else '') + (', fast rhythmic flow, short staccato phrases, on-beat' if g in ('rage', 'drill', 'trap') else '') + (', J-pop' if g == 'plugg' else '') + ', close-mic dry upfront lead vocal, full-bodied, clear diction, experimental hyperpop energy, unpredictable playful delivery, vocal chops, glitchy',
+                  caption='%s, %s' % ({'ja': 'clear female Japanese vocal', 'ru': 'clear female Russian vocal', 'en': 'clear female English vocal'}.get(V['lang'], 'clear female vocal'), V['timbre'].replace('clear female English vocal, ', '')) + ', close dry mic, melodic rap-sing, clear diction, slow phrasing with pauses' if V['lang'] == 'en' else 'clear female vocal, close dry mic, clear diction',
                   seed=V['vseed'], voice=float(q.get('voice', V['voice'])), sex='f', steps=int(q.get('steps', 30)), f0max=float(V['f0max']), tries=3)
         if win: qq.update(rep_start=win[0], rep_end=win[1])
         out = lego_many([dict(qq, seed=V['vseed'] + 7919 * i + 104729 * attempt, tries=1 if takes > 1 else 3) for i in range(max(1, takes))])   # с дублями — без пересъёмки каждого

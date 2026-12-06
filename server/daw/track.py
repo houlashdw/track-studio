@@ -173,7 +173,7 @@ def autotune(inp, out, k, md, strength=.85):
     fac = sr / 22050; rows = []; dev0 = []; dev1 = []; D = rb_offset()
     for sg in segs:
         md_ = float(np.median(m[sg])); t = grid[np.argmin(np.abs(grid - md_))]; d = t - md_
-        c = d * strength if abs(d) > .12 else 0.0; dev0.append(abs(d)); dev1.append(abs(d - c))
+        c = float(np.clip(d * strength, -.6, .6)) if abs(d) > .12 else 0.0; dev0.append(abs(d)); dev1.append(abs(d - c))
         rows.append((int(sg[0] * H * fac) + D, c)); rows.append((int((sg[-1] + 1) * H * fac) + D, 0.0))
     mp = out + '.map'; last = -1
     with open(mp, 'w') as fh:
@@ -208,7 +208,7 @@ def sec_gain(wav, sections, bpm, sr=22050):
 
 
 def master_chain(W, R, bpm, target, tick):   # грязный мастер: сатурация/компрессия ДО замера громкости, потом громкость и потолок
-    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', W('mix.wav'), '-af', 'aresample=176400,acompressor=threshold=-20dB:ratio=3:attack=8:release=120:makeup=3,asoftclip=type=tanh:threshold=0.7,acrusher=bits=9:mix=0.18:mode=log:aa=1,equalizer=f=55:t=q:w=1:g=2.5,equalizer=f=9000:t=q:w=1:g=1.5,aresample=44100', '-c:a', 'pcm_s24le', W('dirty.wav')], check=True)   # грязь и плотность ДО замера громкости
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', W('mix.wav'), '-af', 'aresample=176400,acompressor=threshold=-20dB:ratio=3:attack=8:release=120:makeup=3,asoftclip=type=tanh:threshold=0.8,acrusher=bits=10:mix=0.06:mode=log:aa=1,equalizer=f=55:t=q:w=1:g=2.5,equalizer=f=9000:t=q:w=1:g=1.5,aresample=44100', '-c:a', 'pcm_s24le', W('dirty.wav')], check=True)   # грязь и плотность ДО замера громкости
     g = target - lufs(W('dirty.wav'))
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', W('dirty.wav'), '-af', 'aresample=176400,volume=%.2fdB,alimiter=limit=0.84:attack=1:release=80:level=disabled,aresample=44100,alimiter=limit=0.89:attack=0.5:release=50:level=disabled,afade=t=in:d=0.08,afade=t=out:st=%.2f:d=%.2f' % (g, max(0, R['total'] - 2.5 - 3 * 240 / bpm), 3 * 240 / bpm + 2.5), '-b:a', '192k', W('mix.mp3')], check=True); tick('мастер')
 
@@ -253,7 +253,7 @@ def make_track(pack_dir, genre, seed, work, sing, smp, drums='kit', target=-9.0,
         for j, raw in enumerate(raws):
             i = base + j; open(W('vox_raw%d.mp3' % i), 'wb').write(raw); x, _ = librosa.load(W('vox_raw%d.mp3' % i), sr=voxprep.SR, mono=True)
             f0, m0 = voxprep.grid_fit(x, bpm, gt0)
-            try: y = voxprep.hpf(voxprep.quantize(x, bpm, gt0, strength=.7, maxshift=.05))
+            try: y = voxprep.hpf(voxprep.quantize(x, bpm, gt0, strength=.5, maxshift=.03))
             except Exception as e: log('  квантизация не вышла: %s' % e); y = voxprep.hpf(x)
             pk_ = np.abs(y).max(); y = y * (.9 / pk_) if pk_ > .9 else y; y = y.astype(np.float32)
             f1, m1 = voxprep.grid_fit(y, bpm, gt0); sf.write(W('vox%d.wav' % i), y, voxprep.SR, subtype='PCM_24')
@@ -286,7 +286,7 @@ def make_track(pack_dir, genre, seed, work, sing, smp, drums='kit', target=-9.0,
         cand = sorted(((float(np.corrcoef(chb, np.roll(prof, k2))[0, 1]), k2, m2) for k2 in range(12) for prof, m2 in ((KMAJ, 'major'), (KMIN, 'minor'))), reverse=True)[:3]
         _, ka, ma = max(cand, key=lambda c: c[0] + .5 * float(np.corrcoef(cv, np.roll(KMAJ if c[2] == 'major' else KMIN, c[1]))[0, 1]))
     at = []
-    for _ in range(2):   # два прохода мягкого автотюна к гамме бита
+    for _ in range(1):   # один проход мягкого автотюна (два — артефакты rubberband) к гамме бита
         r = autotune(W('vox.wav'), W('vox_t.wav'), ka, ma, VS['tune'])
         if not r: break
         os.replace(W('vox_t.wav'), W('vox.wav')); at.append(r)

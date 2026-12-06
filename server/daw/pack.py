@@ -420,9 +420,11 @@ def build(pack_dir, genre, seed, smp, out_wav, drums='kit', vox=None, voxvol=0.0
                     hit('kick', tb + i * S16 + (sw if i % 2 and i not in (0, 4, 8, 12) else 0), v * R.uniform(.92, 1.05))
                 for i, v in sns: hit('snare', tb + i * S16 + R.uniform(-.002, .004), v * R.uniform(.9, 1.0))
                 if (sec['name'] == 'hook' or (sec['name'] == 'verse' and nv_seen >= 2)) and 'clap' in kit: [hit('clap', tb + i * S16 + .004, v * (.8 if sec['name'] == 'hook' else .5)) for i, v in sns]
-                if perc_on and 'perc' in kit and not drop: [hit('perc', tb + i * S16, R.uniform(.55, .85)) for i in perc_pat if all(i != x[0] for x in sns)]
+                pp_ = perc_pat if b % 2 == 0 else [(i + 3) % 16 for i in perc_pat]   # нечётные такты: рисунок перкуссии сдвинут — меньше «копипасты»
+                if perc_on and 'perc' in kit and not drop: [hit('perc', tb + i * S16, R.uniform(.55, .85)) for i in pp_ if all(i != x[0] for x in sns)]
                 if perc_on and 'perc' in kit and not drop and sec['name'] == 'hook' and nh == n_hooks:   # последний хук: перкуссия удваивается на +8 шестнадцатых
                     [hit('perc', tb + ((i + 8) % 16) * S16, R.uniform(.5, .8)) for i in perc_pat if all(((i + 8) % 16) != x[0] for x in sns)]
+                if b % 4 == 3 and not fill and not drop and sec['name'] in ('verse', 'break'): hh = [x for x in hh if x[0] < 22 or x[0] % 4 == 0]   # раз в 4 такта хэты «дышат»: последняя доля реже
                 for j, v, hr in hh:
                     tt = tb + (j / 2) * S16 + (sw if (j // 2) % 2 and j % 2 == 0 else 0) + R.uniform(-.004, .004)
                     hit('hat', tt, (.55 + .45 * v) * R.uniform(.82, 1.0) * (.85 if sec['drums'] == 'light' else 1), None, hr)
