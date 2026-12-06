@@ -95,7 +95,7 @@ def analyze(s, sd, OUT, nloops=2):
         for nm, x in (('mel', mel), ('bass', ba), ('drums', dr)):
             f = f'{OUT}/{lid}_{nm}.ogg'; seg2 = x[int(a * SR):int(b * SR)]
             sf.write(f, seg2 if nm == 'mel' else seg2.mean(1, keepdims=True), SR, format='OGG', subtype='VORBIS'); fs[nm] = os.path.basename(f)
-        out.append(dict(id=lid, genre=g, bpm=round(bpm, 3), fit=round(fit, 3), key=NOTES[kk[1]], mode=kk[2], score=round(float(sc), 4), files=fs, steps=st, b808=notes,
+        out.append(dict(id=lid, genre=g, bpm=round(bpm, 3), fit=round(fit, 3), key=NOTES[kk[1]], mode=kk[2], score=round(float(sc), 4), files=fs, src=s.get('src'), author=s.get('author'), license_txt=s.get('license_txt'), free_license=bool(s.get('free_license')), steps=st, b808=notes,
                         rms=dict(mel=mrms(a, b, ym), bass=mrms(a, b, yb), drums=mrms(a, b, yd))))
     return out
 
@@ -104,7 +104,10 @@ def analyze(s, sd, OUT, nloops=2):
 def proc(src: str, out: str, items: list):
     D = f'{VOL}/data/{src}'; OUT = f'{VOL}/pack/{out}'; os.makedirs(OUT, exist_ok=True); os.makedirs('/tmp/c', exist_ok=True)
     fl = []
-    for s in items:   # 100 с из середины: петли там, а demucs в 2 раза быстрее
+    try: mt = {m['file']: m for m in json.load(open(f'{D}/meta.json')).values()}   # происхождение битов (tools/yt/grab.py); у старых данных файла нет → источник неизвестен
+    except Exception: mt = {}
+    for s in items:
+        m_ = mt.get(s['filename']) or {}; s.update(src=m_.get('src'), author=m_.get('author') or m_.get('channel'), license_txt=m_.get('license_txt'), free_license=bool(m_.get('free_license')))   # 100 с из середины: петли там, а demucs в 2 раза быстрее
         c = f"/tmp/c/{s['filename'].replace('.mp3', '.wav')}"
         subprocess.run(['ffmpeg', '-v', 'error', '-y', '-ss', '12', '-t', '100', '-i', f"{D}/{s['filename']}", '-ar', '44100', c]); fl.append(c)
     subprocess.run([sys.executable, '-m', 'demucs', '-n', 'htdemucs', '-d', 'cuda', '-o', '/tmp/sep'] + fl, check=False)

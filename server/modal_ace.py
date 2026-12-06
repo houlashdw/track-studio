@@ -531,7 +531,7 @@ def build_track(q, lego_many, pack_dir, smp, work, track, log=lambda m: print(m,
     except Exception: seed = 0
     if seed <= 0: seed = secrets.randbelow(900000) + 1   # без сида — всегда свежий случайный (раньше был фиксированный 1: каждый трек одинаковый)
     PM = track.packmod.parse_prompt(q.get('prompt') or q.get('style') or ''); g = q.get('genre', 'auto')
-    track.packmod.CTX['pm'] = PM; track.packmod.CTX['recent'] = load_recent(pack_dir)
+    track.packmod.CTX['pm'] = PM; track.packmod.CTX['publish_safe'] = bool(q.get('publish_safe', False)); track.packmod.CTX['recent'] = load_recent(pack_dir)
     if g not in track.packmod.GENRES: g = PM['genre'] if PM['genre'] in track.packmod.GENRES else _r.Random(seed).choice(track.packmod.GENRES)   # жанр решаем ДО голоса, чтобы голос был под бит; слово жанра в подсказке — приоритет
     V = pick_vocal(seed, q.get('lang', 'auto'), g, PM['vox'])
     own = bool((q.get('lyrics') or '').strip()) and q['lyrics'].strip() != '[Instrumental]'

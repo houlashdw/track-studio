@@ -10,6 +10,14 @@ Q = {'trap': 'free for profit dark trap beat', 'drill': 'free for profit drill t
 QX = {'rage': ['free opium type beat', 'free ken carson type beat', 'free destroy lonely type beat', 'free playboi carti rage type beat'],
       'phonk': ['free drift phonk beat', 'free memphis phonk type beat', 'free brazilian phonk beat', 'free phonk type beat 2025'],
       'plugg': ['free plugg beat', 'free summrs type beat', 'free autumn plugg type beat', 'free pluggnb type beat']}
+FREE_RE = re.compile(r'free\s*for\s*non[\s-]*profit|non[\s-]*profit\s*use|creative\s*commons|\bcc0\b|\bcc[\s-]by\b|royalty[\s-]*free\s*(?:for|to)\s*(?:use|anyone)', re.I)
+def info(vid):   # описание/автор ролика: источник и условия лицензии (для pack → поля src/author/license_txt/free_license)
+    r = subprocess.run(['yt-dlp', '--skip-download', '--no-warnings', '-J', f'https://www.youtube.com/watch?v={vid}'], capture_output=True, text=True)
+    try: j = json.loads(r.stdout)
+    except Exception: j = {}
+    d = (j.get('description') or '').strip()
+    return dict(src=j.get('webpage_url') or f'https://www.youtube.com/watch?v={vid}', author=j.get('channel') or j.get('uploader'), license_txt=d[:600],
+                free_license=bool(FREE_RE.search(d + ' ' + (j.get('license') or ''))), has_tag=None)   # has_tag: неизвестно (нужна ручная проверка тега продюсера)
 meta = json.load(open(OUT + '/meta.json')) if os.path.exists(OUT + '/meta.json') else {}
 for g in GEN:
     ents = []
@@ -25,7 +33,7 @@ for g in GEN:
         dst = f'{OUT}/{g}_{vid}.mp3'
         r2 = subprocess.run(['yt-dlp', '-q', '--no-warnings', '-f', 'bestaudio', '-x', '--audio-format', 'mp3', '--audio-quality', '192K', '-o', f'{OUT}/{g}_{vid}.%(ext)s', f'https://www.youtube.com/watch?v={vid}'], capture_output=True, text=True)
         if r2.returncode or not os.path.exists(dst): print('⚠', vid, r2.stderr[-300:], flush=True); continue
-        meta[vid] = {'genre': g, 'title': t, 'channel': e.get('channel') or e.get('uploader'), 'dur': d, 'file': os.path.basename(dst)}; got += 1
+        meta[vid] = {'genre': g, 'title': t, 'channel': e.get('channel') or e.get('uploader'), 'dur': d, 'file': os.path.basename(dst), **info(vid)}; got += 1
         print('✅', g, t[:70], flush=True)
     json.dump(meta, open(OUT + '/meta.json', 'w'), ensure_ascii=False, indent=1)
 print('всего', len(meta))

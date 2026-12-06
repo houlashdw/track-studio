@@ -17,7 +17,7 @@ SWING = {'trap': [0, 0, .05, .09], 'plugg': [0, .05, .09, .12], 'rage': [0, 0, 0
 NOTES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B']
 GENRES = ['plugg', 'rage', 'phonk', 'trap', 'drill']
 
-CTX = dict(pm=None, recent={})   # контекст запроса: разбор подсказки пользователя и последние выбранные петли (ставит modal_ace до сборки)
+CTX = dict(pm=None, recent={}, publish_safe=False)   # контекст запроса: разбор подсказки пользователя и последние выбранные петли (ставит modal_ace до сборки)
 # слова подсказки (RU+EN) → теги. Теги реально влияют на выбор петли (по звуковым признакам), темп, плотность барабанов, тембр голоса и тему текста
 KW = [(r'dark|тёмн|темн|мрач|зл[оа]|evil|menac|sinister|ноч|night|тень|shadow|horror|хоррор', 'dark'),
       (r'soft|мягк|нежн|calm|спокой|chill|чилл|dream|мечт|lo-?fi|лоу-?фай|gentle|sleep|тих|quiet|ambient|эмбиент|relax', 'soft'),
@@ -222,6 +222,28 @@ def mel_split(it, ds, chops, duck, T, cuts2=(), xf=.03, dg=.71):
     return out
 
 
+def synth_mel(path, bpm, key, seed):
+    """Своя мелодия (publish_safe): 8 тактов, минор, прогрессия i-VI-III-VII (или i-iv-VI-V), арпеджио 1/16 + мягкий пэд. Пишет стерео wav."""
+    R = random.Random(seed); SRt = 44100; beat = 60 / bpm; n = int(32 * beat * SRt); out = np.zeros(n, dtype=np.float32)
+    root = 45 + NOTES.index(key) % 12 if NOTES.index(key) < 7 else 33 + NOTES.index(key)   # около A2..G3
+    prog = R.choice([[0, 8, 3, 10], [0, 5, 8, 7], [0, 10, 8, 7], [0, 3, 8, 10]])
+    pats = [[0, 1, 2, 1, 0, 1, 2, 3], [2, 1, 0, 1, 2, 3, 2, 1], [0, 2, 1, 2, 0, 2, 3, 2]]; pat = R.choice(pats); oct_ = R.choice([12, 24])
+    def tone(f, d, amp, pl=True):
+        m = int(d * SRt); t = np.arange(m) / SRt; w = np.sin(2 * np.pi * f * t) + .5 * np.sin(4 * np.pi * f * t) * np.exp(-t * 6) + .25 * np.sign(np.sin(2 * np.pi * f * 1.003 * t)) * np.exp(-t * 9)
+        e = np.exp(-t * (7 if pl else 1.2)) * np.minimum(1, t * 400) * (np.minimum(1, (d - t) * 60) if not pl else 1); return (amp * w * e).astype(np.float32)
+    def add(t0, x): m_ = min(len(x), n - t0); out[t0:t0 + m_] += x[:m_] if m_ > 0 else 0
+    hz = lambda m: 440 * 2 ** ((m - 69) / 12)
+    for bar in range(8):
+        r = root + prog[(bar // 2) % 4]; ch = [r, r + (3 if prog[(bar // 2) % 4] in (0, 5) else 4), r + 7, r + 12]
+        for q in range(16):
+            t0 = int((bar * 4 + q / 4) * beat * SRt); add(t0, tone(hz(ch[pat[q % 8] % 4] + oct_), .5 * beat, .22))
+            if q % 8 == 0: add(t0, tone(hz(ch[1] + 12), 1.5 * beat, .06))
+        if bar % 2 == 0:
+            for c in ch[:3]:
+                add(int(bar * 4 * beat * SRt), tone(hz(c + 12), 7.5 * beat, .07, pl=False))
+    out = np.tanh(1.4 * out) * .7; sf.write(path, np.stack([out, out], 1), SRt, subtype='PCM_16'); return path
+
+
 def build(pack_dir, genre, seed, smp, out_wav, drums='kit', vox=None, voxvol=0.0, secgain=None, xshift=0):
     R = random.Random(seed)
     if genre == 'auto': genre = R.choice(GENRES)
@@ -249,7 +271,14 @@ def build(pack_dir, genre, seed, smp, out_wav, drums='kit', vox=None, voxvol=0.0
     Cw = [wgt(x, False) * (1.0 if abs(semis(A['key'], x['key'])) <= 3 else .25) for x in Cs]; Cp = []
     while Cs and len(Cp) < 2:
         i_ = R.choices(range(len(Cs)), Cw)[0]; Cp.append(Cs.pop(i_)); Cw.pop(i_)
-    MEL = [A] + Cp
+    MEL = [A] + Cp; psafe = bool(CTX.get('publish_safe')); psf = None
+    if psafe:   # публикация: мелодии только из петель со свободной лицензией, иначе своя синтез-мелодия (барабаны/808-рисунок — как есть, это «ощущение», не мелодия)
+        free = [x for x in L if x.get('free_license')]
+        if free:
+            MEL = [x for x in MEL if x.get('free_license')] or [free[0]]; A = A if A.get('free_license') else MEL[0]; psf = 'free_loops'
+        else:
+            wd = os.path.dirname(os.path.abspath(out_wav)); MEL = [dict(x, files=dict(x['files'], mel=synth_mel(os.path.join(wd, 'own_mel_%d.wav' % i), x['bpm'], x['key'], seed + i)), mode='minor', free_license=True) for i, x in enumerate(MEL)]
+            A = MEL[0]; psf = 'publish_safe_fallback'
     bpm = round(A['bpm'] * R.uniform(.94, 1.06) * pm['bpm_mul']); T = 60 / bpm; S16 = T / 4; BAR = 4 * T
     shift = R.choice([-3, -2, -1, 0, 0, 1, 2, 3])   # общий сдвиг тональности (петли и 808)
     shift += xshift; shift = shift - 12 if shift > 6 else shift + 12 if shift < -6 else shift   # бит подстраивается под тональность голоса (голос не трогаем — без «хомяка»)
@@ -263,7 +292,7 @@ def build(pack_dir, genre, seed, smp, out_wav, drums='kit', vox=None, voxvol=0.0
     def hit(name, t, v=1.0, d=None, rate_=1.0):
         tr.setdefault(name, []).append(dict(t=round(max(0, t), 5), d=d or min(sf.info(f(name)).duration, 2.0), v=round(float(min(1.2, v)), 3), rate=rate_))
     k8 = kit.get('808'); hz8 = (k8 or {}).get('hz') or 44.0; d8 = sf.info(f('808')).duration if k8 else 0
-    use_bassloop = genre == 'drill' or not k8   # скольжения drill нотами не повторить — берём живой бас из бита
+    use_bassloop = (genre == 'drill' or not k8) and not (psafe and k8)   # скольжения drill нотами не повторить — берём живой бас из бита
     K = [x for x in A['steps']['k']]; SN = [x for x in A['steps']['s']]
     if len(SN) < 6: SN = [[16 * b + q, .9] for b in range(8) for q in ([4, 12] if genre == 'lofi' else [8])]
     sset = {i for i, _ in SN}; K = [x for x in K if x[0] not in sset]
@@ -616,7 +645,7 @@ def build(pack_dir, genre, seed, smp, out_wav, drums='kit', vox=None, voxvol=0.0
             for it in t['items']:
                 i = int(np.clip(np.searchsorted(ed, it['t'] + 1e-3, 'right') - 1, 0, len(FM) - 1)); it['v'] = it.get('v', 1.0) * 10 ** (secgain[i] / 20)
     struct = ' '.join('%s%d%s' % (x['name'][0] + ('H' if x['name'] == 'hook' else ''), x['bars'], '+' if x['layer'] else '') for x in FM)
-    info = dict(drums=drums, genre=genre, A=A['id'], B=B['id'], mels=[m_['id'] for m_ in MEL], bpm=bpm, key=A['key'] + ' ' + A['mode'], shift=shift, swing=round(sw / S16, 2), form=struct, kit={c: kit[c]['f'] for c in kit}, bassloop=use_bassloop, fx_events=fxev, dev=dev, pool=len(pool), loops_in_genre=len(L), recent_avoided=sorted(b_ for b_ in {base(A)} | {base(m_) for m_ in MEL} if b_ in rec_b),
+    info = dict(drums=drums, genre=genre, A=A['id'], B=B['id'], mels=[m_['id'] for m_ in MEL], bpm=bpm, key=A['key'] + ' ' + A['mode'], shift=shift, swing=round(sw / S16, 2), form=struct, kit={c: kit[c]['f'] for c in kit}, bassloop=use_bassloop, fx_events=fxev, dev=dict(dev, publish_safe=psafe, publish_safe_src=psf, **({'publish_safe_fallback': True} if psf == 'publish_safe_fallback' else {})), pool=len(pool), loops_in_genre=len(L), recent_avoided=sorted(b_ for b_ in {base(A)} | {base(m_) for m_ in MEL} if b_ in rec_b),
                 prompt_match=dict(pm, A_feat={k_: round(v_, 3) for k_, v_ in (fts.get(A['id']) or {}).items()}, A_mode=A['mode'], A_key=A['key'], A_tag_score=round(tag_score(tags, fts.get(A['id']), stt), 2) if stt else None,
                                   drums_dens=pm['dens'], lvl_adj=adj, effects=[e_ for e_ in (('bpm x%.2f' % pm['bpm_mul']) if pm['bpm_mul'] != 1 else '', ('loops by tags: ' + '/'.join(tags)) if tags else '', ('mode pref ' + pm['mode']) if pm['mode'] else '', ('drum density ' + pm['dens']) if pm['dens'] else '', ('levels ' + str(adj)) if adj else '') if e_]))
     return dict(genre=genre, bpm=bpm, total=total, out=out_wav, tracks=tracks, info=info,
