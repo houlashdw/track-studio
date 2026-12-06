@@ -228,7 +228,7 @@ class AceLego:
             v = st[self.sep.sources.index('vocals')].cpu().numpy().T; print('lego: +demucs %.0f с' % (time.time() - T0), flush=True)
             if q.get('full') or q.get('sex', 'f') != 'f': break
             f0 = vox_f0(v, sr); print('lego: высота голоса %.0f Гц (попытка %d)' % (f0, att + 1), flush=True)
-            if f0 == 0 or (f0 >= 175 and not (f0max and f0 > f0max)): break
+            if f0 == 0 or (f0 >= (q.get('f0min') or 175) and not (f0max and f0 > f0max)): break
         # сдвиг ACE относительно нашего бита (огибающие атак, ±0.5 с): голос подвигаем, чтобы шёл ровно с битом
         try:
             subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', '/tmp/beat.mp3', '-ac', '1', '-ar', '44100', '/tmp/beat.wav'], check=True)
@@ -338,6 +338,7 @@ def clean_line(ln, maxw=6):
     """английская строка для ACE: только простые слова, без скобок/заиканий/символов, не длиннее maxw слов (иначе ACE мямлит и звучит как чужой язык)"""
     import re
     ln = re.sub(r'\([^)]*\)', ' ', ln); ln = re.sub(r'\b(\w)(?:-\1)+-?(?=\w)', '', ln)   # эдлибы и b-b-baby
+    ln = re.sub(r"\b(?:o+h+|a+h+|a+a+h*|la|na|oh|ah|hey|yeah|mm+|hmm+|woah|whoa|ay|uh|ooo+)\b", ' ', ln, flags=re.I)   # только гласные/«ааа» — ACE превращает в хор
     ln = re.sub(r"[^A-Za-z' ,.!?-]", ' ', ln.replace('-', ' ')); w = ln.split()
     return ' '.join(w[:maxw]).strip(' ,.!?')
 
@@ -364,7 +365,7 @@ LYR_THEMES = ['ночь и неон (night, neon lights)', 'город, кото
 
 
 EN_STYLE = ('СТИЛЬ (английский): простые общие слова обычного английского (night, light, heart, stay, cold, home), одна мысль, образно но понятно. '
-            'ЗАПРЕЩЕНО: выдуманные слова, звукоподражания, заикания вроде "b-b-baby", скобки и эдлибы, имена, не-английские слова, цифры, знаки кроме запятой. Строка — не больше 6 слов. ')
+            'ЗАПРЕЩЕНО: ooh, aah, la la, oh oh, na na и любые строки из одних гласных/вокализов (только слова со смыслом и согласными), выдуманные слова, звукоподражания, заикания вроде "b-b-baby", скобки и эдлибы, имена, не-английские слова, цифры, знаки кроме запятой. Строка — не больше 6 слов. ')
 
 
 def write_lyrics(genre, bpm, sections, lang, seed, log=print, hint=''):
@@ -446,15 +447,44 @@ GENRE_VOX = {
               ('clear female English vocal, close dry mic, warm laid-back melodic singing', 360, .9, 0)]}
 
 
-def pick_vocal(seed, lang, genre='auto', hint=''):
-    """тембр, язык, текст, сила голоса и сид вокала — детерминированно из сида трека (каждый новый сид — новое сочетание)"""
+# пресеты голоса (всё генерирует ACE, без клонирования людей). gender: f/m (m — без проверки «слишком низкий для женского»), voice — масштаб LoRA vc2
+# (LoRA обучен на женском тембре и тянет к нему; для мужских тембров масштаб сильно ниже), f0max/f0min — границы для пересъёмки (Гц)
+VOICE_PRESETS = {
+    'female_bright': dict(gender='f', cap='clear bright young female English vocal, light airy tone, high-mid register', voice=(.8, .9), f0max=420, f0min=200),
+    'female_alto': dict(gender='f', cap='warm lower-register female English vocal, alto range, smooth husky chest tone', voice=(.55, .7), f0max=300, f0min=150),
+    'female_soft': dict(gender='f', cap='soft breathy female English vocal, gentle intimate tone, mid register', voice=(.75, .85), f0max=350, f0min=180),
+    'male_baritone': dict(gender='m', cap='deep male English vocal, baritone, low register, rough gritty chest voice, not female', voice=(.1, .2), f0max=0, f0min=0),
+    'male_tenor': dict(gender='m', cap='male English tenor vocal, mid-high register, smooth melodic, young man voice, not female', voice=(.15, .25), f0max=0, f0min=0)}
+VOICE_NEG = 'solo lead vocal only, spoken-style rhythmic delivery, clear consonants, no choir, no backing vocals, no harmonies, no opera, no vibrato'
+
+
+def preset_from_text(text):
+    """слова подсказки → пресет голоса или None (тогда по сиду)"""
+    import re
+    t = (text or '').lower()
+    if re.search(r'baritone|deep (?:male|man)|male.{0,12}(?:deep|low)|(?:deep|low|bass).{0,12}male|низк\w* мужск|мужск\w* низк|бас\b|deep voice|низкий голос', t): return 'male_baritone'
+    if re.search(r'tenor|тенор', t): return 'male_tenor'
+    if re.search(r'\bmale\b|\bman\b|\bmen\b|\bguy\b|мужск|парн', t) and not re.search(r'female', t): return 'male_tenor'
+    if re.search(r'\balto\b|альт|lower female|низк\w* женск|женск\w* низк', t): return 'female_alto'
+    if re.search(r'\bsoft voice|soft vocal|нежн\w* голос|breathy|тих\w* голос', t): return 'female_soft'
+    if re.search(r'bright voice|bright vocal|ярк\w* голос|light voice|светл\w* голос', t): return 'female_bright'
+    return None
+
+
+def pick_vocal(seed, lang, genre='auto', hint='', text=''):
+    """тембр, язык, текст, сила голоса и сид вокала — детерминированно из сида трека (каждый новый сид — новое сочетание).
+    Пресет голоса: по словам подсказки (text), иначе по сиду из 5 пресетов (2 мужских, 3 женских)."""
     import random
     R = random.Random(seed * 7919 + 13)
     if lang not in ('ja', 'ru', 'en'): R.random(); lang = 'en'   # авто — английский (просьба пользователя); явный ja/ru/en из приложения не трогаем
     tim, f0max, tune, vdrive = R.choice(GENRE_VOX[genre]) if genre in GENRE_VOX else R.choice(TIMBRES) + (.85, 0)
-    tim += (', ' + hint.replace('low-register', 'warm') if hint else ''); v, c = R.choice(LYR_BANK[lang]); V = v.split('|'); C = c.split('|'); R.shuffle(V) if R.random() < .35 else None
+    pn = preset_from_text(text) or R.choice(list(VOICE_PRESETS)); P = VOICE_PRESETS[pn]
+    tim = P['cap'] + ', close dry mic, ' + (tim.split('close dry mic, ', 1)[1] if 'close dry mic, ' in tim else tim)   # тембр пресета + манера жанра
+    if hint and not (pn.startswith('male') and 'soft' in hint): tim += ', ' + hint.replace('low-register', 'warm')
+    if pn.startswith('male'): tim = tim.replace('sweet', 'melodic').replace('light', 'steady').replace('bright clear', 'clear')
+    v, c = R.choice(LYR_BANK[lang]); V = v.split('|'); C = c.split('|'); R.shuffle(V) if R.random() < .35 else None
     lyr = '[Verse]\n' + '\n'.join(V) + '\n\n[Chorus]\n' + '\n'.join(C) + '\n\n[Verse]\n' + '\n'.join(R.sample(V, len(V))) + '\n\n[Chorus]\n' + '\n'.join(C)
-    return dict(lang=lang, timbre=tim, f0max=f0max, tune=tune, vdrive=vdrive, lyrics=lyr, vlines=V, clines=C, vseed=R.randrange(1, 99999), voice=round(R.uniform(.75, .9), 2))
+    return dict(lang=lang, timbre=tim, f0max=P['f0max'], f0min=P['f0min'], gender=P['gender'], preset=pn, tune=tune, vdrive=vdrive, lyrics=lyr, vlines=V, clines=C, vseed=R.randrange(1, 99999), voice=round(R.uniform(*P['voice']), 2))
 
 
 # ---- Трек целиком: бит из пака в Reaper → ACE-вокал → сведение и мастер (CPU-контейнер с Reaper) ----
@@ -560,14 +590,14 @@ def build_track(q, lego_many, pack_dir, smp, work, track, log=lambda m: print(m,
     PM = track.packmod.parse_prompt(q.get('prompt') or q.get('style') or ''); g = q.get('genre', 'auto')
     track.packmod.CTX['pm'] = PM; track.packmod.CTX['publish_safe'] = bool(q.get('publish_safe', False)); track.packmod.CTX['recent'] = load_recent(pack_dir); track.packmod.CTX['gen_mel'] = bool(q.get('gen_mel', False)); track.packmod.CTX['state_dir'] = os.path.join(os.path.dirname(os.path.dirname(pack_dir)), 'state')
     if g not in track.packmod.GENRES: g = PM['genre'] if PM['genre'] in track.packmod.GENRES else _r.Random(seed).choice(track.packmod.GENRES)   # жанр решаем ДО голоса, чтобы голос был под бит; слово жанра в подсказке — приоритет
-    V = pick_vocal(seed, q.get('lang', 'auto'), g, PM['vox'])
+    V = pick_vocal(seed, q.get('lang', 'auto'), g, PM['vox'], (q.get('prompt') or '') + ' ' + (q.get('style') or ''))
     own = bool((q.get('lyrics') or '').strip()) and q['lyrics'].strip() != '[Instrumental]'
     if own: V['lang'], V['vlines'], V['clines'] = parse_own(q['lyrics']); V['lyrics'] = q['lyrics']   # свой текст: язык по письму, куплет/хук разложены по секциям бита
     st = (q.get('style') or '').strip()
     if st and re.search(r'distort|bitcrush|noisy|cheap mic', st, re.I): V['vdrive'] = max(float(V['vdrive']), 0.2)
     V['vdrive'] = min(max(float(V['vdrive']), 0.1), 0.2)
     V['lofi'] = False and bool(re.search(r'bitcrush|bit crush|lo-?fi|cheap mic|distort', st, re.I))
-    log('голос: ' + json.dumps({k: V[k] for k in ('lang', 'timbre', 'f0max', 'tune', 'vdrive', 'vseed', 'voice')}, ensure_ascii=False))
+    log('голос: ' + json.dumps({k: V[k] for k in ('lang', 'preset', 'timbre', 'f0max', 'tune', 'vdrive', 'vseed', 'voice')}, ensure_ascii=False))
 
     def sing(beat_mp3, bpm, key=None, sections=None, takes=1, window=True, attempt=0):
         lyr = None
@@ -592,15 +622,15 @@ def build_track(q, lego_many, pack_dir, smp, work, track, log=lambda m: print(m,
         else: V['win'] = None
         log('текст: %s | тональность: %s' % (lyr.replace('\n', ' / ')[:300], key))
         qq = dict(beat_b64=base64.b64encode(beat_mp3).decode(), bpm=bpm, key=key or '', lang=V['lang'], lyrics=lyr,
-                  caption='%s, %s' % ({'ja': 'clear female Japanese vocal', 'ru': 'clear female Russian vocal', 'en': 'clear female English vocal'}.get(V['lang'], 'clear female vocal'), V['timbre'].replace('clear female English vocal, ', '')) + ', close dry mic, melodic rap-sing, clear diction, slow phrasing with pauses' if V['lang'] == 'en' else 'clear female vocal, close dry mic, clear diction',
-                  seed=V['vseed'], voice=float(q.get('voice', V['voice'])), sex='f', steps=int(q.get('steps', 30)), f0max=float(V['f0max']), tries=3)
+                  caption=(V['timbre'] + ', melodic rap-sing, clear diction, slow phrasing with pauses, ' + VOICE_NEG) if V['lang'] == 'en' else ('clear %s vocal, close dry mic, clear diction, ' % ('male' if V['gender'] == 'm' else 'female') + VOICE_NEG),
+                  seed=V['vseed'], voice=float(q.get('voice', V['voice'])), sex=V['gender'], steps=int(q.get('steps', 30)), f0max=float(V['f0max']), f0min=float(V['f0min']), tries=3)
         if win: qq.update(rep_start=win[0], rep_end=win[1])
         out = lego_many([dict(qq, seed=V['vseed'] + 7919 * i + 104729 * attempt, tries=1 if takes > 1 else 3) for i in range(max(1, takes))])   # с дублями — без пересъёмки каждого
         if not out: raise RuntimeError('все дубли голоса упали')
         return out if takes > 1 else out[0]
     mp3, info = track.make_track(pack_dir, g, seed, work, sing, smp, q.get('drums', 'kit'), vstyle=dict(tune=V['tune'], drive=V['vdrive'], lofi=V.get('lofi', False)), log=log, instrumental=bool(q.get('instrumental')))
     if isinstance(info.get('vox'), dict): info['vox']['win'] = V.get('win')
-    info['seed'] = seed; info.get('prompt_match', {}).update(vocal=V['timbre'], lyr_theme=PM['theme'] or None, lyr_src=V.get('lyr_src'), genre_pick=g)
+    info['seed'] = seed; info['voice_preset'] = V['preset']; info['voice_lora'] = V['voice']; info.get('prompt_match', {}).update(vocal=V['timbre'], lyr_theme=PM['theme'] or None, lyr_src=V.get('lyr_src'), genre_pick=g)
     try: save_recent(pack_dir, info)
     except Exception as e: log('recent: не записался %s' % str(e)[:80])
     log('трек: ' + json.dumps(info, ensure_ascii=False, default=float))

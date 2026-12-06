@@ -73,7 +73,7 @@ def lego(self, q, beat_path):
         v = st[self.sep.sources.index('vocals')].cpu().numpy().T; print('lego: +demucs %.0f с' % (time.time() - T0), flush=True)
         if q.get('full') or q.get('sex', 'f') != 'f': break
         f0 = vox_f0(v, sr); print('lego: высота голоса %.0f Гц (попытка %d)' % (f0, att + 1), flush=True)
-        if f0 == 0 or (f0 >= 175 and not (f0max and f0 > f0max)): break
+        if f0 == 0 or (f0 >= (q.get('f0min') or 175) and not (f0max and f0 > f0max)): break
     # сдвиг ACE относительно нашего бита (огибающие атак, ±0.5 с): голос подвигаем, чтобы шёл ровно с битом
     try:
         subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', '/tmp/beat.mp3', '-ac', '1', '-ar', '44100', '/tmp/beat.wav'], check=True)

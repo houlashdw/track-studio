@@ -338,7 +338,7 @@ def build(pack_dir, genre, seed, smp, out_wav, drums='kit', vox=None, voxvol=0.0
     # ---- FX-события (экспериментальность): 6–9 выбранных событий на трек, типов FX всего 5, детерминированно по сиду, только когда есть голос. Основной голос не транспонируем ----
     RF = random.Random(seed * 977 + 11); fxp = {}; fxev = []; gcuts = []; tape_win = None
     if vox:
-        fxtypes = RF.sample(['stutter', 'reverse', 'tape', 'glitch', 'adlib'], min(RF.randint(6, 9), 5))   # типов всего 5: больше 5 random.sample не даст
+        fxtypes = RF.sample(['stutter', 'tape', 'glitch'], min(RF.randint(6, 9), 3))   # без reverse-свелла голоса и pitched-чопов (adlib): на слух — «хор/ааа» не в бите   # типов всего 5: больше 5 random.sample не даст
         hk_ix = [i for i, x in enumerate(FM) if x['name'] == 'hook']; vs_ix = [i for i, x in enumerate(FM) if x['name'] == 'verse' and i + 1 < len(FM)]
         if 'tape' in fxtypes and vs_ix: fxp['tape'] = RF.choice(vs_ix)
         if 'glitch' in fxtypes and hk_ix: fxp['glitch'] = RF.choice(hk_ix)
@@ -616,16 +616,11 @@ def build(pack_dir, genre, seed, smp, out_wav, drums='kit', vox=None, voxvol=0.0
                 x = max(inn, key=lambda z: z['t'] + z['d']); e = x['t'] + x['d']; a = max(x['t'], e - .7)
                 thr_.append(dict(t=a, d=e - a, v=1.0, rate=1.0, off=x['off'] + (a - x['t']), fi=.15, fo=.08))
         if thr_: tracks.append(dict(name='voxthrow', kind='audio', file=os.path.abspath(vox), nomain=True, lvl=0, vol=voxvol, pan=0, items=thr_))
-        hk = [dict(t=t_, d=min(d_, dur - t_), v=1.0, rate=1.0, off=t_, fi=.04, fo=.5) for t_, d_ in hooks if t_ < dur - 1]  # копия-плейт на хуках
-        tracks.append(dict(name='voxhook', kind='audio', file=os.path.abspath(vox), nomain=True, lvl=0, vol=voxvol, pan=0, items=hk))
+        # копия-плейт voxhook (мокрый хвост на хуках) убрана: давала «хоровой» ореол
         hv_ = [x for x, nm in vl if nm == 'hook' and hooks and x['t'] >= hooks[-1][0] - BAR * .5]   # октавный дубль голоса — на последнем хуке
-        # стак на хуках: два дубля голоса жёстко влево/вправо, чуть расстроены (±9…14 центов) и опаздывают на 14…30 мс — как вторая/третья дорожка в студии
+        # стак на хуках: ОДИН тихий дубль строго как главный дубль (без расстройки, панорамы и задержки) — только плотность, не хор
         hk_ph = [x for x, nm in vl if nm == 'hook']
-        if hk_ph:
-            for side in (-1, 1):
-                dl_ = RV.uniform(.008, .015); cents = side * RV.uniform(.03, .05)
-                tracks.append(dict(name='voxstk', kind='audio', file=os.path.abspath(vox), lvl=0, vol=voxvol - RV.uniform(10, 12), pan=side * .85,
-                                   items=[dict(x, t=x['t'] + dl_, v=1.0, pitch=cents, fi=.06) for x in hk_ph]))
+        if hk_ph: tracks.append(dict(name='voxstk', kind='audio', file=os.path.abspath(vox), lvl=0, vol=voxvol - 9, pan=0, items=[dict(x, v=1.0, fi=.01) for x in hk_ph]))
         # хвост фразы куплета: последнее слово (~0.5 с) дублируется тихо (−12 дБ), панорама ±0.6 по очереди
         vv_ = [x for x, nm in vl if nm != 'hook'] if FX_VERSE_TAIL else []
         if vv_:
