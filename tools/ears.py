@@ -59,6 +59,9 @@ def sections_of(info, bpm, total):
     bar = 4 * 60.0 / bpm; out = []; t = 0.0
     form = info.get('form') or info.get('sections') or []
     items = []
+    if isinstance(form, str):
+        N = dict(i='intro', v='verse', h='hook', b='break', o='outro')
+        form = [(N.get(m.group(1)[0].lower(), m.group(1)), float(m.group(2))) for m in re.finditer(r'([A-Za-z]+)(\d+)', form)]
     for x in form if isinstance(form, list) else []:
         if isinstance(x, dict): items.append((str(x.get('name', 'sec')), float(x.get('bars', 8))))
         elif isinstance(x, (list, tuple)) and len(x) >= 2 and isinstance(x[1], (int, float)): items.append((str(x[0]), float(x[1])))
@@ -145,7 +148,7 @@ def asr_overlap(vox16, lyrics):
 
 
 def analyse(d, seed):
-    st = os.path.join(d, 'st'); P = lambda n: os.path.join(st, 's%s_%s' % (seed, n))
+    st = os.path.join(d, 'st') if os.path.isdir(os.path.join(d, 'st')) else d; P = lambda n: os.path.join(st, 's%s_%s' % (seed, n))
     mixp = os.path.join(d, 'track_s%s.mp3' % seed); info = {}
     if os.path.exists(P('info.json')): info = json.load(open(P('info.json')))
     R = dict(seed=seed)
