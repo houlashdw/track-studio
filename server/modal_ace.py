@@ -447,14 +447,14 @@ GENRE_VOX = {
               ('clear female English vocal, close dry mic, warm laid-back melodic singing', 360, .9, 0)]}
 
 
-# пресеты голоса (всё генерирует ACE, без клонирования людей). gender: f/m (m — без проверки «слишком низкий для женского»), voice — масштаб LoRA vc2
-# (LoRA обучен на женском тембре и тянет к нему; для мужских тембров масштаб сильно ниже), f0max/f0min — границы для пересъёмки (Гц)
+# пресеты голоса: ТОЛЬКО женские (всё генерирует ACE, без клонирования людей). voice — диапазон масштаба LoRA vc2, f0max/f0min — границы для пересъёмки (Гц)
 VOICE_PRESETS = {
-    'female_bright': dict(gender='f', cap='clear bright young female English vocal, light airy tone, high-mid register', voice=(.8, .9), f0max=420, f0min=200),
-    'female_alto': dict(gender='f', cap='warm lower-register female English vocal, alto range, smooth husky chest tone', voice=(.55, .7), f0max=300, f0min=150),
-    'female_soft': dict(gender='f', cap='soft breathy female English vocal, gentle intimate tone, mid register', voice=(.75, .85), f0max=350, f0min=180),
-    'male_baritone': dict(gender='m', cap='deep male English vocal, baritone, low register, rough gritty chest voice, not female', voice=(.1, .2), f0max=0, f0min=0),
-    'male_tenor': dict(gender='m', cap='male English tenor vocal, mid-high register, smooth melodic, young man voice, not female', voice=(.15, .25), f0max=0, f0min=0)}
+    'alt_girl': dict(gender='f', cap='clear low-key alt girl e-girl English vocal, slightly nasal, deadpan emo delivery, mid-low register', voice=(.7, .8), f0max=330, f0min=165),
+    'nyasha_cute': dict(gender='f', cap='clear cute playful anime-style girl English vocal, bright soft sweet tone, young', voice=(.8, .9), f0max=420, f0min=210),
+    'soft_clear': dict(gender='f', cap='soft but clear female English vocal, close and warm, gentle, articulate, not airy', voice=(.75, .85), f0max=350, f0min=185),
+    'bright_pop_girl': dict(gender='f', cap='bright clear pop girl English vocal, polished, energetic, upfront', voice=(.8, .9), f0max=420, f0min=200),
+    'sassy_rap_girl': dict(gender='f', cap='sassy confident female rap English vocal, rhythmic punchy flow, attitude, chesty', voice=(.75, .85), f0max=350, f0min=175),
+    'warm_lower_female': dict(gender='f', cap='warm lower-register female English vocal, smooth chest tone, relaxed', voice=(.6, .72), f0max=300, f0min=150)}
 VOICE_NEG = 'solo lead vocal only, spoken-style rhythmic delivery, clear consonants, no choir, no backing vocals, no harmonies, no opera, no vibrato'
 
 
@@ -462,26 +462,25 @@ def preset_from_text(text):
     """слова подсказки → пресет голоса или None (тогда по сиду)"""
     import re
     t = (text or '').lower()
-    if re.search(r'baritone|deep (?:male|man)|male.{0,12}(?:deep|low)|(?:deep|low|bass).{0,12}male|низк\w* мужск|мужск\w* низк|бас\b|deep voice|низкий голос', t): return 'male_baritone'
-    if re.search(r'tenor|тенор', t): return 'male_tenor'
-    if re.search(r'\bmale\b|\bman\b|\bmen\b|\bguy\b|мужск|парн', t) and not re.search(r'female', t): return 'male_tenor'
-    if re.search(r'\balto\b|альт|lower female|низк\w* женск|женск\w* низк', t): return 'female_alto'
-    if re.search(r'\bsoft voice|soft vocal|нежн\w* голос|breathy|тих\w* голос', t): return 'female_soft'
-    if re.search(r'bright voice|bright vocal|ярк\w* голос|light voice|светл\w* голос', t): return 'female_bright'
+    if re.search(r'alt[ -]?girl|e-?girl|emo|альт|эмо|гот', t): return 'alt_girl'
+    if re.search(r'няш|nyasha|cute|kawaii|милы|мило|anime girl|аниме', t): return 'nyasha_cute'
+    if re.search(r'sassy|rap girl|дерзк|напор', t): return 'sassy_rap_girl'
+    if re.search(r'lower female|low female|warm voice|низк\w* женск|тёпл\w* голос|теплый голос', t): return 'warm_lower_female'
+    if re.search(r'soft|нежн|тих|gentle', t): return 'soft_clear'
+    if re.search(r'bright|pop girl|ярк|светл|light voice', t): return 'bright_pop_girl'
     return None
 
 
 def pick_vocal(seed, lang, genre='auto', hint='', text=''):
     """тембр, язык, текст, сила голоса и сид вокала — детерминированно из сида трека (каждый новый сид — новое сочетание).
-    Пресет голоса: по словам подсказки (text), иначе по сиду из 5 пресетов (2 мужских, 3 женских)."""
+    Пресет голоса: по словам подсказки (text), иначе по сиду из 5 пресетов (6 женских)."""
     import random
     R = random.Random(seed * 7919 + 13)
     if lang not in ('ja', 'ru', 'en'): R.random(); lang = 'en'   # авто — английский (просьба пользователя); явный ja/ru/en из приложения не трогаем
     tim, f0max, tune, vdrive = R.choice(GENRE_VOX[genre]) if genre in GENRE_VOX else R.choice(TIMBRES) + (.85, 0)
     pn = preset_from_text(text) or R.choice(list(VOICE_PRESETS)); P = VOICE_PRESETS[pn]
     tim = P['cap'] + ', close dry mic, ' + (tim.split('close dry mic, ', 1)[1] if 'close dry mic, ' in tim else tim)   # тембр пресета + манера жанра
-    if hint and not (pn.startswith('male') and 'soft' in hint): tim += ', ' + hint.replace('low-register', 'warm')
-    if pn.startswith('male'): tim = tim.replace('sweet', 'melodic').replace('light', 'steady').replace('bright clear', 'clear')
+    if hint: tim += ', ' + hint.replace('low-register', 'warm')
     v, c = R.choice(LYR_BANK[lang]); V = v.split('|'); C = c.split('|'); R.shuffle(V) if R.random() < .35 else None
     lyr = '[Verse]\n' + '\n'.join(V) + '\n\n[Chorus]\n' + '\n'.join(C) + '\n\n[Verse]\n' + '\n'.join(R.sample(V, len(V))) + '\n\n[Chorus]\n' + '\n'.join(C)
     return dict(lang=lang, timbre=tim, f0max=P['f0max'], f0min=P['f0min'], gender=P['gender'], preset=pn, tune=tune, vdrive=vdrive, lyrics=lyr, vlines=V, clines=C, vseed=R.randrange(1, 99999), voice=round(R.uniform(*P['voice']), 2))
@@ -622,7 +621,7 @@ def build_track(q, lego_many, pack_dir, smp, work, track, log=lambda m: print(m,
         else: V['win'] = None
         log('текст: %s | тональность: %s' % (lyr.replace('\n', ' / ')[:300], key))
         qq = dict(beat_b64=base64.b64encode(beat_mp3).decode(), bpm=bpm, key=key or '', lang=V['lang'], lyrics=lyr,
-                  caption=(V['timbre'] + ', melodic rap-sing, clear diction, slow phrasing with pauses, ' + VOICE_NEG) if V['lang'] == 'en' else ('clear %s vocal, close dry mic, clear diction, ' % ('male' if V['gender'] == 'm' else 'female') + VOICE_NEG),
+                  caption=(V['timbre'] + ', melodic rap-sing, clear diction, slow phrasing with pauses, ' + VOICE_NEG) if V['lang'] == 'en' else ('clear %s vocal, close dry mic, clear diction, ' % 'female' + VOICE_NEG),
                   seed=V['vseed'], voice=float(q.get('voice', V['voice'])), sex=V['gender'], steps=int(q.get('steps', 30)), f0max=float(V['f0max']), f0min=float(V['f0min']), tries=3)
         if win: qq.update(rep_start=win[0], rep_end=win[1])
         out = lego_many([dict(qq, seed=V['vseed'] + 7919 * i + 104729 * attempt, tries=1 if takes > 1 else 3) for i in range(max(1, takes))])   # с дублями — без пересъёмки каждого
