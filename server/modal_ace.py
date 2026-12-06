@@ -689,7 +689,7 @@ class Cover:
 web_image = modal.Image.debian_slim(python_version='3.11').pip_install('fastapi[standard]')
 
 
-@app.function(image=web_image, cpu=0.25, memory=256, secrets=[modal.Secret.from_name('ts-key')], scaledown_window=300)
+@app.function(image=web_image, cpu=0.25, memory=256, volumes={VOL: vol}, secrets=[modal.Secret.from_name('ts-key')], scaledown_window=300)
 @modal.concurrent(max_inputs=20)
 @modal.asgi_app(label='track-studio-ace-ace-web')
 def web():
@@ -748,6 +748,18 @@ def web():
         try: b = await Cover().gen.remote.aio(await request.json())
         except Exception as e: raise HTTPException(status_code=500, detail=str(e)[:300])
         return {'jpg': base64.b64encode(b).decode()}
+
+    @api.post('/rate')   # оценка слушателя: {seed, tags[], genre?, lang?} → строка в /vol/state/ratings.jsonl (без текстов и личных данных)
+    async def rate(request: Request, x_key: Optional[str] = Header(default=None)):
+        if not ok(x_key): raise HTTPException(status_code=401, detail='bad key')
+        q = await request.json(); okt = {'хомяк', 'призрак', 'каша', 'пусто', 'огонь'}
+        rec = dict(t=int(time.time()), seed=int(q.get('seed') or 0), tags=[t for t in (q.get('tags') or []) if t in okt][:5],
+                   genre=str(q.get('genre') or '')[:12], lang=str(q.get('lang') or '')[:6], ver=str(q.get('ver') or '')[:8])
+        os.makedirs(VOL + '/state', exist_ok=True)
+        with open(VOL + '/state/ratings.jsonl', 'a') as f: f.write(json.dumps(rec, ensure_ascii=False) + '\n')
+        try: vol.commit()
+        except Exception as e: print('rate commit', e)
+        return {'ok': True}
 
     @api.get('/job/{jid}')
     def job(jid: str, x_key: Optional[str] = Header(default=None), k: Optional[str] = None):

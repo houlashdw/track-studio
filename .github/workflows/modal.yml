@@ -165,9 +165,19 @@ jobs:
           mkdir -p /tmp/tt/st; for S in $SEEDS; do rm -rf /tmp/dg; mkdir -p /tmp/dg; for n in beat.mp3 vox_raw.mp3 vox_fx.mp3 mix.log info.json; do modal volume get ts-ace /dbg/s$S/$n /tmp/dg/$n >/dev/null 2>&1; done
             for f in $(find /tmp/dg -type f); do cp "$f" /tmp/tt/st/s${S}_$(basename "$f"); done; done; ls /tmp/tt/st
           if [ -n "$GEMINI_API_KEY" ]; then pip install -q google-genai && python3 tools/listen_track.py /tmp/tt || echo "уши: ошибка"; fi
+          pip install -q pystoi librosa soundfile scipy 2>&1 | tail -1; (timeout 240 pip install -q faster-whisper 2>&1 | tail -1) || true
+          sudo apt-get -qq install -y ffmpeg >/dev/null 2>&1 || true
+          python3 tools/ears.py /tmp/tt --out /tmp/tt/ears.json > /tmp/tt/ears.log 2>&1 || echo "ears: ошибка"; tail -12 /tmp/tt/ears.log | cut -c1-300
           bash tools/enc_out.sh /tmp/tt o
           cd o && git init -q -b modal-out && git config user.name gha && git config user.email gha@users.noreply.github.com
           git add -A && git commit -q -m "track test" && git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" modal-out
+      - name: Оценки слушателя (/rate)
+        if: inputs.cmd == 'ratings'
+        run: |
+          mkdir -p /tmp/rt o; modal volume get ts-ace /state/ratings.jsonl /tmp/rt/ratings.json --force 2>&1 | tail -1 || true; wc -l /tmp/rt/ratings.json 2>/dev/null
+          bash tools/enc_out.sh /tmp/rt o
+          cd o && git init -q -b modal-out && git config user.name gha && git config user.email gha@users.noreply.github.com
+          git add -A && git commit -q -m ratings && git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" modal-out
       - name: Проба ИИ-бита (/beat, как приложение)
         if: inputs.cmd == 'beattest'
         env: { P: '${{ secrets.KEYSTORE_PASS }}', TSK: '${{ secrets.TS_KEY }}' }

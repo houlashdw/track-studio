@@ -7,7 +7,7 @@ body.simple [data-tab="fx"], body.simple [data-tab="teach"], body.simple #lyrWra
 </style></head><body>
 <title>Трек Студия</title>
 <!-- TS-OTA -->
-<meta name="ts-version" content="4">
+<meta name="ts-version" content="5">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
@@ -596,6 +596,7 @@ const VOICE_PACK = { rows: 320, ids: ["af_heart", "jf_alpha", "af_sky", "af_jess
           <button type="button" class="pri" id="shareBtn">Поделиться (mp3 и обложка)</button>
         </div>
         <div class="nrow"><button type="button" class="ghost" id="cloudKey">Ключ сервера</button><button type="button" class="ghost" id="cloudVref" hidden>Запомнить этот голос</button><button type="button" class="ghost" id="cloudVforget" hidden>Забыть голос</button><span id="cloudActs" hidden></span></div>
+        <div class="nrow" id="rateRow" hidden data-testid="rate-row"><span class="sm">как звучит:</span><button type="button" class="ghost sm rt" data-t="хомяк">хомяк</button><button type="button" class="ghost sm rt" data-t="призрак">призрак</button><button type="button" class="ghost sm rt" data-t="каша">каша</button><button type="button" class="ghost sm rt" data-t="пусто">пусто</button><button type="button" class="ghost sm rt" data-t="огонь">огонь</button></div>
       </div>
 
       <div class="aixbox" id="cloudBox" data-testid="cloud-box" style="margin-top:8px">
@@ -3728,12 +3729,22 @@ async function cloudMake() {
   } catch (e) { msg.textContent = 'Не вышло: ' + (e && e.message || e); setStatus('', 0, false); }
   finally { clearInterval(tick); setBusy(false); }
 }
+/* оценка трека тегами: локально (localStorage) + на сервер /rate (только сид, жанр, теги) */
+const RATE = { tags: [], key: '' };
+function rateShow() { RATE.tags = []; RATE.key = 'ts_rate_' + CLOUD.seed; try { RATE.tags = JSON.parse(localStorage.getItem(RATE.key) || '[]'); } catch (e) { RATE.tags = []; } rateDraw(); $('#rateRow').hidden = false; }
+function rateDraw() { document.querySelectorAll('#rateRow .rt').forEach((b) => { const on = RATE.tags.includes(b.dataset.t); b.style.opacity = on ? '1' : '.55'; b.style.outline = on ? '1px solid currentColor' : 'none'; }); }
+document.addEventListener('click', (e) => {
+  const b = e.target.closest && e.target.closest('#rateRow .rt'); if (!b) return;
+  const t = b.dataset.t, i = RATE.tags.indexOf(t); if (i >= 0) RATE.tags.splice(i, 1); else RATE.tags.push(t); rateDraw();
+  try { localStorage.setItem(RATE.key, JSON.stringify(RATE.tags)); } catch (e2) { }
+  try { const m = document.querySelector('meta[name="ts-version"]'); fetch(CLOUD_URL + '/rate', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Key': cloudGet('ts_ckey', '') }, body: JSON.stringify({ seed: CLOUD.seed, tags: RATE.tags, genre: CLOUD.genre, lang: cloudGet('ts_clang', 'auto'), ver: m ? m.content : '' }) }).catch(() => { }); } catch (e3) { }
+});
 /* трек целиком на сервере: бит собирается в Reaper из пака (нарезка скачанных битов), ACE поёт вокалоид-голос под него, сведение и мастер в Reaper → готовый mp3 (~2 мин) */
 async function cloudReaper(key, prompt) {
   const msg = $('#cloudMsg'), t0 = Date.now(), p = prompt.toLowerCase();
   const genre = /rage|рейдж/.test(p) ? 'rage' : /phonk|фонк/.test(p) ? 'phonk' : /plugg|плагг|плаг/.test(p) ? 'plugg' : /drill|дрилл/.test(p) ? 'drill' : /trap|трэп|трап/.test(p) ? 'trap' : 'auto';
   const l0 = cloudGet('ts_clang', 'auto'), lang = l0 === 'ru' ? 'ru' : l0 === 'ja' ? 'ja' : 'auto', own = ($('#lyrics').value || '').trim();
-  stop(); setBusy(true); setStatus('Облако: трек в Reaper…', .3, true);
+  stop(); setBusy(true); $('#rateRow').hidden = true; setStatus('Облако: трек в Reaper…', .3, true);
   const tick = setInterval(() => { const s = Math.round((Date.now() - t0) / 1000); msg.textContent = 'Собираю трек в Reaper: бит → голос → сведение… ' + s + ' с' + (s > 150 ? ' (сервер просыпался — первый раз дольше)' : ''); }, 1000);
   try {
     for (let i = 0; ; i++) { try { const pr = await fetch(CLOUD_URL + '/ping'); if (pr.ok) break; } catch (e) { } if (i > 40) throw new Error('сервер не просыпается — проверь интернет или кредиты Modal'); await new Promise((ok) => setTimeout(ok, 5000)); }
@@ -3746,7 +3757,7 @@ async function cloudReaper(key, prompt) {
     if (!ab) throw new Error('слишком долго — попробуй ещё раз');
     CLOUD.blob = new Blob([ab], { type: 'audio/mpeg' }); if (CLOUD.url) URL.revokeObjectURL(CLOUD.url); CLOUD.url = URL.createObjectURL(CLOUD.blob);
     const au = $('#cloudAudio'); au.src = CLOUD.url; au.hidden = false; $('#cloudActs').hidden = false; au.play().catch(() => { });
-    msg.textContent = 'Готово за ' + Math.round((Date.now() - t0) / 1000) + ' с.'; setStatus('', 0, false); try { coverFresh(); } catch (e2) { console.error(e2); }
+    try { rateShow(); } catch (e4) { } msg.textContent = 'Готово за ' + Math.round((Date.now() - t0) / 1000) + ' с.'; setStatus('', 0, false); try { coverFresh(); } catch (e2) { console.error(e2); }
   } catch (e) { msg.textContent = 'Не вышло: ' + (e && e.message || e); setStatus('', 0, false); }
   finally { clearInterval(tick); setBusy(false); }
 }
