@@ -507,6 +507,33 @@ class Mixer:
         return mp3
 
 
+@app.function(image=mix_image, cpu=4, memory=4096, volumes={VOL: vol}, timeout=3000)
+def mel_build():
+    """(пере)сборка токенов и модели мелодий: петли пака → ноты в ступенях/ритм 1/16 → /vol/state/mel_tokens.json + mel_model.json (только в томе)"""
+    import sys
+    from concurrent.futures import ProcessPoolExecutor
+    sys.path.insert(0, '/app/daw'); import melgen
+    try: vol.reload()
+    except Exception: pass
+    pd = f'{VOL}/pack/{PACK}'; P = json.load(open(f'{pd}/pack.json')); jobs = [x for x in P if x.get('mode') in ('minor', 'major') and x.get('files', {}).get('mel')]
+    print('петель в паке:', len(P), 'для транскрипции:', len(jobs), flush=True); loops = []
+    with ProcessPoolExecutor(4) as ex:
+        futs = [(x, ex.submit(melgen.transcribe, os.path.join(pd, x['files']['mel']), x['bpm'], x['key'], x['mode'])) for x in jobs]
+        for x, f in futs:
+            try: r = f.result(); loops.append(dict(id=x['id'], mode=x['mode'], wins=r['wins'], chords=r['chords']))
+            except Exception as e: print('пропуск', x['id'], str(e)[:80], flush=True)
+    loops = [l for l in loops if l['wins']]; M = melgen.train(loops); sd = f'{VOL}/state'; os.makedirs(sd, exist_ok=True)
+    json.dump(dict(loops=loops), open(sd + '/mel_tokens.json', 'w')); json.dump(M, open(sd + '/mel_model.json', 'w')); vol.commit()
+    G = melgen.Guard(loops); ov = []
+    for sd_ in range(1, 9):
+        seq, ch, lg = melgen.gen_notes(M, G, sd_); ov.append((lg.get('tries'), lg.get('max_overlap'), lg.get('ok')))
+    print('токенов-окон:', sum(len(l['wins']) for l in loops), 'петель:', len(loops), 'проба генерации (tries, overlap, ok):', ov)
+
+
+@app.local_entrypoint()
+def melmodel(): mel_build.remote()
+
+
 def load_recent(pack_dir):
     """последние выбранные петли (общие для всех запросов, лежат в томе рядом с паком) — чтобы соседние треки не повторяли мелодию"""
     try: return json.load(open(os.path.join(os.path.dirname(os.path.dirname(pack_dir)), 'state', 'recent.json')))
@@ -531,7 +558,7 @@ def build_track(q, lego_many, pack_dir, smp, work, track, log=lambda m: print(m,
     except Exception: seed = 0
     if seed <= 0: seed = secrets.randbelow(900000) + 1   # без сида — всегда свежий случайный (раньше был фиксированный 1: каждый трек одинаковый)
     PM = track.packmod.parse_prompt(q.get('prompt') or q.get('style') or ''); g = q.get('genre', 'auto')
-    track.packmod.CTX['pm'] = PM; track.packmod.CTX['publish_safe'] = bool(q.get('publish_safe', False)); track.packmod.CTX['recent'] = load_recent(pack_dir)
+    track.packmod.CTX['pm'] = PM; track.packmod.CTX['publish_safe'] = bool(q.get('publish_safe', False)); track.packmod.CTX['recent'] = load_recent(pack_dir); track.packmod.CTX['gen_mel'] = bool(q.get('gen_mel', False)); track.packmod.CTX['state_dir'] = os.path.join(os.path.dirname(os.path.dirname(pack_dir)), 'state')
     if g not in track.packmod.GENRES: g = PM['genre'] if PM['genre'] in track.packmod.GENRES else _r.Random(seed).choice(track.packmod.GENRES)   # жанр решаем ДО голоса, чтобы голос был под бит; слово жанра в подсказке — приоритет
     V = pick_vocal(seed, q.get('lang', 'auto'), g, PM['vox'])
     own = bool((q.get('lyrics') or '').strip()) and q['lyrics'].strip() != '[Instrumental]'
