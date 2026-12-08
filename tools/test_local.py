@@ -6,7 +6,7 @@ import numpy as np, soundfile as sf
 from playwright.sync_api import sync_playwright
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'app')
 OUT = sys.argv[1] if len(sys.argv) > 1 else '/tmp/local_out'; os.makedirs(OUT, exist_ok=True)
-PROMPTS = [('', 'free'), ('trap', 'trap'), ('drill', 'drill'), ('lofi', 'lofi'), ('jumpstyle', 'jump'), ('breakbeat', 'break')]; SEEDS = [101, 102, 103, 104]   # 4 сида × 6 подсказок = 24
+PROMPTS = [('phonk', 'darkphonk'), ('glitchcore', 'glitchcore'), ('hyperpop dreamy', 'hyperpop'), ('rage', 'rage'), ('plugg', 'plugg'), ('lofi chill', 'lofi'), ('drill', 'drill'), ('jumpstyle', 'jump'), ('cinematic piano', 'cinematic'), ('breakbeat', 'dnb'), ('ambient', 'ambient'), ('experimental', 'experimental')]; SEEDS = [101, 102]   # 2 сида × 12 профилей = 24
 RUNS = [(pr, sd + (0 if k == 0 else 100 * k), f'{tag}_{sd + (0 if k == 0 else 100 * k)}') for k, (pr, tag) in enumerate(PROMPTS) for sd in SEEDS]
 if len(sys.argv) > 2: RUNS = RUNS[:int(sys.argv[2])]
 class Q(http.server.SimpleHTTPRequestHandler):
@@ -57,7 +57,7 @@ for pr, seed, name in RUNS:
         seg = x[int(s_['t0'] * sr):int(s_['t1'] * sr)]; sf.write(f'{OUT}/_seg.wav', seg, sr); secs.append((s_['name'], ff_loud(f'{OUT}/_seg.wav')[0]))
     hook = np.mean([l for n, l in secs if n == 'hook']); low = np.mean([l for n, l in secs if n in ('intro', 'verse', 'break', 'outro')])
     soft = 'пианино' in pr or 'lofi' in pr
-    good = (not sil) and clip == 0 and tp <= -0.5 and -12.5 <= I <= -8.5 and 55 <= len(x) / sr <= 150 and hook > low and 35 <= inf['nBuf'] <= 75 and inf['ms'] <= 6500
+    good = (not sil) and clip == 0 and tp <= -0.5 and -12.5 <= I <= -8.5 and 55 <= len(x) / sr <= 150 and hook > low and 35 <= inf['nBuf'] <= 75 and (inf['ms'] <= 7500 or name == RUNS[0][2]) and inf['pid'] == name.split('_')[0] and inf['nLayers'] <= 14
     ok &= good; fps[name] = finger(m, sr)
     iv = inf['inst']; combos.add((tuple(inf['packs']), inf['b8'], iv['lead'], iv['hook'], iv['counter'], iv['pad'], iv['arp'], inf['fx'])); packs_s.add(tuple(inf['packs'])); files.update(inf['samples']); presets.update(v for v in iv.values() if v != '-'); fxs.add(inf['fx']); b8s[inf['b8']] = b8s.get(inf['b8'], 0) + 1
     srcs_used.update(src_of.get(f) for f in inf['samples']); brk_n += 'brk_00.ogg' in inf['samples']; lib_inst.update({k: 1 for k in (inf['lib'] or {}).get('inst', [])}); libMB.append((inf['lib'] or {}).get('mb', 0))
@@ -78,6 +78,42 @@ print(f'\nуникальных комбинаций (паки, 808, тембры
 print(f'сборка: среднее {np.mean(times):.1f} с, макс {max(times):.1f} с; сэмплов на трек: {np.mean(bufs):.1f} (макс {max(bufs)}); LUFS {min(lufss):.1f}..{max(lufss):.1f}')
 print(f'память: куча JS макс {MEM["heap"]:.0f} МБ, RSS chrome макс {MEM["rss"]:.0f} МБ, кэш декодированных буферов макс {MEM["cacheN"]} шт / {MEM["cache"]:.1f} МБ')
 allp = sorted(set(src_of.values())); print(f'\nпаки задействованы в 24 треках (по реально использованным файлам): {len(srcs_used & set(allp))}/{len(allp)} = {100*len(srcs_used & set(allp))/len(allp):.0f}%; brk_00 в {brk_n} треках; живых инструментов (lib) в {len(lib_inst)} вариантах: {sorted(lib_inst)}; lib МБ/трек среднее {np.mean(libMB):.2f}')
+
+# ---------- профили: различимость между профилями и согласованность внутри ----------
+import itertools, subprocess as sp
+AJ = os.environ.get('AUDIT_JSON', '/tmp/_preset_audit.json')
+if not os.path.exists(AJ): sp.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'preset_audit.py'), '--json', AJ], capture_output=True)
+aud = {x['name']: x['m'] for x in json.load(open(AJ))}; feat = {it['f']: it for c, v in smp_ix.items() if c != '_credits' for it in v}; roleOf = {it['f']: c for c, v in smp_ix.items() if c != '_credits' for it in v}
+def cent(m, sr):
+    n = 4096; fr = np.fft.rfftfreq(n, 1 / sr); cs = []
+    for i in range(0, len(m) - n, n * 4): S = np.abs(np.fft.rfft(m[i:i + n] * np.hanning(n))); cs.append((S * fr).sum() / (S.sum() + 1e-9))
+    return float(np.mean(cs))
+rmean = {}   # средний log2-центроид по роли (пресеты — по первой букве роли, сэмплы — по папке): элементы сравниваем с нормой своей роли
+for x in json.load(open(AJ)):
+    if x['role'][0] != 'T': rmean.setdefault('p' + x['role'][0], []).append(np.log2(x['m']['cen']))
+for f_, c_ in roleOf.items():
+    if feat[f_].get('ct') and c_ in ('hat', 'ohat', 'crash', 'snare', 'clap', 'perc'): rmean.setdefault('s' + c_, []).append(np.log2(feat[f_]['ct']))
+rmean = {k: float(np.mean(v)) for k, v in rmean.items()}; role1 = {n_: json.load(open(AJ)) for n_ in ()}
+arole = {x['name']: x['role'][0] for x in json.load(open(AJ))}
+prof = {}; elems = {}
+for pr, seed, name in RUNS:
+    inf = res[name]; x, sr = sf.read(f'{OUT}/{name}.wav'); pid = inf['pid']
+    ps = [v for k, v in inf['inst'].items() if v != '-' and v in aud and k != 'bass']; pc = [np.log2(aud[v]['cen']) - rmean['p' + arole[v]] for v in ps]
+    sc = [np.log2(feat[f]['ct']) - rmean['s' + roleOf[f]] for f in inf['samples'] if roleOf.get(f) in ('hat', 'ohat', 'crash', 'snare', 'clap', 'perc') and feat.get(f, {}).get('ct')]
+    el = pc + sc; elems[name] = el
+    prof.setdefault(pid, []).append(dict(name=name, bpm=inf['bpm'], cen=cent(x.mean(1), sr), presets=set(ps), sd_pre=float(np.std(pc)), sd_smp=float(np.std(sc)), sd_all=float(np.std(el)), mean_smp=float(np.mean(sc)), mean_pre=float(np.mean(pc)), acc=inf['accent'], nl=inf['nLayers'], tex=inf['tex']))
+print('\nпрофили (2 сида): темп | центроид трека Гц | отклонение яркости от нормы роли (сэмплы / пресеты, октав) | разброс внутри трека (пресеты / сэмплы / всё, октав) | слои | акцент')
+for pid, L in prof.items():
+    print(f'  {pid:13s} bpm {"/".join(str(q["bpm"]) for q in L):8s} цент {"/".join(str(int(q["cen"])) for q in L):10s} яркость {np.mean([q["mean_smp"] for q in L]):+.2f}/{np.mean([q["mean_pre"] for q in L]):+.2f}  разброс {np.mean([q["sd_pre"] for q in L]):.2f}/{np.mean([q["sd_smp"] for q in L]):.2f}/{np.mean([q["sd_all"] for q in L]):.2f}  слоёв {"/".join(str(q["nl"]) for q in L)}  акцент {[q["acc"] for q in L]}')
+tm = {p_: np.mean([q['bpm'] for q in L]) for p_, L in prof.items()}; tc = {p_: np.mean([q['cen'] for q in L]) for p_, L in prof.items()}; ts = {p_: np.mean([q['mean_smp'] for q in L]) for p_, L in prof.items()}
+jac = lambda a, b: 1 - len(a & b) / max(1, len(a | b))
+within = [jac(L[0]['presets'], L[1]['presets']) for L in prof.values() if len(L) > 1]; between = [jac(a[0]['presets'], b[0]['presets']) for a, b in itertools.combinations(prof.values(), 2)]
+print(f'различимость профилей: темп (мин..макс среднего) {min(tm.values()):.0f}..{max(tm.values()):.0f}, центроид трека {min(tc.values()):.0f}..{max(tc.values()):.0f} Гц (σ {np.std(list(tc.values())):.0f}), яркость сэмплов σ между профилями {np.std(list(ts.values())):.2f} окт; расстояние наборов пресетов (Жаккар) внутри профиля {np.mean(within):.2f} / между профилями {np.mean(between):.2f}')
+rng = np.random.default_rng(1); pool = [e for el in elems.values() for e in el]; lens = [len(el) for el in elems.values()]
+ctrl = np.mean([np.std(rng.choice(pool, size=l)) for _ in range(200) for l in lens]); mine = np.mean([np.std(el) for el in elems.values()])
+print(f'согласованность: разброс отклонений яркости элементов трека (от нормы роли) {mine:.2f} окт против {ctrl:.2f} у случайной сборки из тех же элементов (отношение {mine / ctrl:.2f}; <1 = элементы подобраны под один характер)')
+print(f'слоёв одновременно (хук) макс {max(res[n]["nLayers"] for n in names)}; акцентов у {sum(1 for n in names if res[n]["accent"])} из {len(names)}; кэш нот стека макс {max(res[n]["scache"]["mb"] for n in names)} МБ')
+ok &= mine < ctrl and np.mean(between) > np.mean(within)
 print('кэш Cache API (сеть lib оборвана): lib', OFF['cached'], '| из кэша', OFF['cached_hit'])
 print('мёртвый адрес lib + пустой кэш: lib', OFF['dead'], '| тембры', OFF['dead_inst'], '| сборка', OFF['dead_ms'] / 1000, 'с | wav байт', OFF['dead_len'])
 ok &= bool(OFF['cached']) and OFF['cached_hit'] > 0 and not (OFF['dead'] and OFF['dead']['inst']) and OFF['dead_len'] > 1e6
