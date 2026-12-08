@@ -1,0 +1,6 @@
+Мелодические сэмплы Трек Студии (lib/) — загружаются приложением по сети при сборке трека (и кэшируются).
+Источник: VSCO 2 CE — Versilian Studios Chamber Orchestra: Community Edition (github.com/sgossner/VSCO-2-CE).
+Лицензия: CC0 1.0 Universal (общественное достояние), файл LICENSE в репозитории источника.
+Авторы: Sam Gossner, Simon Dalzell (Ivy Audio — Upright Piano), запись и нарезка: Elan Hickler / Soundemote, Versilian Studios LLC.
+Использованы: Upright Piano (3 слоя), Upright Nr.1, Harp, Glockenspiel, Marimba, Xylophone, Violin/Cello/Horn sustain, Trumpet staccato, Contrabass pizz, Violin/Cello pizz.
+Сэмплы сведены в моно, обрезаны, выровнены по громкости и перекодированы в OGG (tools/build_lib.py). Кредиты не обязательны (CC0), указаны из уважения к авторам.

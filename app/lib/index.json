@@ -1,0 +1,1098 @@
+{
+"_license": "VSCO 2 CE (Versilian Studios Chamber Orchestra: Community Edition), CC0 1.0",
+"_url": "https://github.com/sgossner/VSCO-2-CE",
+"inst": {
+"upright": {
+"tag": "piano",
+"lv": 0.55,
+"author": "Simon Dalzell (Ivy Audio) / Versilian Studios",
+"license": "CC0 1.0",
+"url": "https://github.com/sgossner/VSCO-2-CE/tree/master/Keys/Upright%20Piano",
+"descr": "Upright Piano, VSCO 2 CE",
+"zones": [
+{
+"f": "upright_21.ogg",
+"root": 21,
+"len": 3.4
+},
+{
+"f": "upright_25.ogg",
+"root": 25,
+"len": 3.4
+},
+{
+"f": "upright_29.ogg",
+"root": 29,
+"len": 3.4
+},
+{
+"f": "upright_33.ogg",
+"root": 33,
+"len": 3.4
+},
+{
+"f": "upright_37.ogg",
+"root": 37,
+"len": 3.4
+},
+{
+"f": "upright_41.ogg",
+"root": 41,
+"len": 3.4
+},
+{
+"f": "upright_45.ogg",
+"root": 45,
+"len": 3.4
+},
+{
+"f": "upright_49.ogg",
+"root": 49,
+"len": 3.4
+},
+{
+"f": "upright_53.ogg",
+"root": 53,
+"len": 3.4
+},
+{
+"f": "upright_57.ogg",
+"root": 57,
+"len": 3.4
+},
+{
+"f": "upright_61.ogg",
+"root": 61,
+"len": 3.4
+},
+{
+"f": "upright_65.ogg",
+"root": 65,
+"len": 3.4
+},
+{
+"f": "upright_69.ogg",
+"root": 69,
+"len": 3.4
+},
+{
+"f": "upright_73.ogg",
+"root": 73,
+"len": 3.4
+},
+{
+"f": "upright_77.ogg",
+"root": 77,
+"len": 3.4
+},
+{
+"f": "upright_81.ogg",
+"root": 81,
+"len": 3.4
+},
+{
+"f": "upright_85.ogg",
+"root": 85,
+"len": 3.4
+},
+{
+"f": "upright_89.ogg",
+"root": 89,
+"len": 3.4
+},
+{
+"f": "upright_93.ogg",
+"root": 93,
+"len": 3.4
+},
+{
+"f": "upright_97.ogg",
+"root": 97,
+"len": 3.4
+},
+{
+"f": "upright_101.ogg",
+"root": 101,
+"len": 2.52
+},
+{
+"f": "upright_105.ogg",
+"root": 105,
+"len": 2.39
+},
+{
+"f": "upright_109.ogg",
+"root": 109,
+"len": 2.19
+}
+]
+},
+"upright1": {
+"tag": "piano",
+"lv": 0.55,
+"author": "Versilian Studios",
+"license": "CC0 1.0",
+"url": "https://github.com/sgossner/VSCO-2-CE/tree/master/Keys/Upright%20Nr1",
+"descr": "Upright Nr.1, VSCO 2 CE",
+"zones": [
+{
+"f": "upright1_31.ogg",
+"root": 31,
+"len": 3.2
+},
+{
+"f": "upright1_36.ogg",
+"root": 36,
+"len": 3.2
+},
+{
+"f": "upright1_43.ogg",
+"root": 43,
+"len": 3.2
+},
+{
+"f": "upright1_48.ogg",
+"root": 48,
+"len": 3.2
+},
+{
+"f": "upright1_55.ogg",
+"root": 55,
+"len": 3.2
+},
+{
+"f": "upright1_60.ogg",
+"root": 60,
+"len": 3.2
+},
+{
+"f": "upright1_67.ogg",
+"root": 67,
+"len": 3.2
+},
+{
+"f": "upright1_72.ogg",
+"root": 72,
+"len": 3.2
+},
+{
+"f": "upright1_79.ogg",
+"root": 79,
+"len": 3.2
+},
+{
+"f": "upright1_84.ogg",
+"root": 84,
+"len": 3.2
+},
+{
+"f": "upright1_91.ogg",
+"root": 91,
+"len": 3.2
+},
+{
+"f": "upright1_96.ogg",
+"root": 96,
+"len": 2.63
+},
+{
+"f": "upright1_103.ogg",
+"root": 103,
+"len": 2.07
+}
+]
+},
+"harp": {
+"tag": "string",
+"lv": 0.6,
+"author": "Sam Gossner / Versilian Studios",
+"license": "CC0 1.0",
+"url": "https://github.com/sgossner/VSCO-2-CE/tree/master/Strings/Harp",
+"descr": "Harp, VSCO 2 CE",
+"zones": [
+{
+"f": "harp_28.ogg",
+"root": 28,
+"len": 3.0
+},
+{
+"f": "harp_31.ogg",
+"root": 31,
+"len": 3.0
+},
+{
+"f": "harp_35.ogg",
+"root": 35,
+"len": 3.0
+},
+{
+"f": "harp_38.ogg",
+"root": 38,
+"len": 3.0
+},
+{
+"f": "harp_41.ogg",
+"root": 41,
+"len": 3.0
+},
+{
+"f": "harp_45.ogg",
+"root": 45,
+"len": 3.0
+},
+{
+"f": "harp_48.ogg",
+"root": 48,
+"len": 3.0
+},
+{
+"f": "harp_52.ogg",
+"root": 52,
+"len": 3.0
+},
+{
+"f": "harp_55.ogg",
+"root": 55,
+"len": 3.0
+},
+{
+"f": "harp_59.ogg",
+"root": 59,
+"len": 3.0
+},
+{
+"f": "harp_62.ogg",
+"root": 62,
+"len": 3.0
+},
+{
+"f": "harp_65.ogg",
+"root": 65,
+"len": 3.0
+},
+{
+"f": "harp_69.ogg",
+"root": 69,
+"len": 3.0
+},
+{
+"f": "harp_72.ogg",
+"root": 72,
+"len": 3.0
+},
+{
+"f": "harp_76.ogg",
+"root": 76,
+"len": 3.0
+},
+{
+"f": "harp_79.ogg",
+"root": 79,
+"len": 3.0
+},
+{
+"f": "harp_83.ogg",
+"root": 83,
+"len": 3.0
+},
+{
+"f": "harp_86.ogg",
+"root": 86,
+"len": 3.0
+},
+{
+"f": "harp_89.ogg",
+"root": 89,
+"len": 2.33
+},
+{
+"f": "harp_93.ogg",
+"root": 93,
+"len": 3.0
+},
+{
+"f": "harp_95.ogg",
+"root": 95,
+"len": 2.73
+},
+{
+"f": "harp_98.ogg",
+"root": 98,
+"len": 2.19
+},
+{
+"f": "harp_101.ogg",
+"root": 101,
+"len": 1.85
+}
+]
+},
+"glock": {
+"tag": "bell",
+"lv": 0.5,
+"author": "Sam Gossner / Versilian Studios",
+"license": "CC0 1.0",
+"url": "https://github.com/sgossner/VSCO-2-CE/tree/master/Percussion/Glock",
+"descr": "Glockenspiel, VSCO 2 CE",
+"zones": [
+{
+"f": "glock_79.ogg",
+"root": 79,
+"len": 2.6
+},
+{
+"f": "glock_84.ogg",
+"root": 84,
+"len": 2.6
+},
+{
+"f": "glock_91.ogg",
+"root": 91,
+"len": 2.6
+},
+{
+"f": "glock_96.ogg",
+"root": 96,
+"len": 2.6
+},
+{
+"f": "glock_103.ogg",
+"root": 103,
+"len": 2.6
+},
+{
+"f": "glock_108.ogg",
+"root": 108,
+"len": 2.6
+}
+]
+},
+"marimba": {
+"tag": "mallet",
+"lv": 0.55,
+"author": "Sam Gossner / Versilian Studios",
+"license": "CC0 1.0",
+"url": "https://github.com/sgossner/VSCO-2-CE/tree/master/Percussion/Marimba",
+"descr": "Marimba, VSCO 2 CE",
+"zones": [
+{
+"f": "marimba_41.ogg",
+"root": 41,
+"len": 1.7
+},
+{
+"f": "marimba_48.ogg",
+"root": 48,
+"len": 1.7
+},
+{
+"f": "marimba_55.ogg",
+"root": 55,
+"len": 1.7
+},
+{
+"f": "marimba_59.ogg",
+"root": 59,
+"len": 1.7
+},
+{
+"f": "marimba_65.ogg",
+"root": 65,
+"len": 1.7
+},
+{
+"f": "marimba_72.ogg",
+"root": 72,
+"len": 1.7
+},
+{
+"f": "marimba_79.ogg",
+"root": 79,
+"len": 1.7
+},
+{
+"f": "marimba_83.ogg",
+"root": 83,
+"len": 1.7
+},
+{
+"f": "marimba_89.ogg",
+"root": 89,
+"len": 1.7
+},
+{
+"f": "marimba_96.ogg",
+"root": 96,
+"len": 1.7
+}
+]
+},
+"xylo": {
+"tag": "mallet",
+"lv": 0.5,
+"author": "Sam Gossner / Versilian Studios",
+"license": "CC0 1.0",
+"url": "https://github.com/sgossner/VSCO-2-CE/tree/master/Percussion/Xylo",
+"descr": "Xylophone, VSCO 2 CE",
+"zones": [
+{
+"f": "xylo_67.ogg",
+"root": 67,
+"len": 1.2
+},
+{
+"f": "xylo_72.ogg",
+"root": 72,
+"len": 1.2
+},
+{
+"f": "xylo_79.ogg",
+"root": 79,
+"len": 1.2
+},
+{
+"f": "xylo_84.ogg",
+"root": 84,
+"len": 1.2
+},
+{
+"f": "xylo_91.ogg",
+"root": 91,
+"len": 1.2
+},
+{
+"f": "xylo_96.ogg",
+"root": 96,
+"len": 1.2
+},
+{
+"f": "xylo_103.ogg",
+"root": 103,
+"len": 1.2
+},
+{
+"f": "xylo_108.ogg",
+"root": 108,
+"len": 1.14
+}
+]
+},
+"violins": {
+"tag": "strsus",
+"lv": 0.5,
+"author": "Sam Gossner / Versilian Studios",
+"license": "CC0 1.0",
+"url": "https://github.com/sgossner/VSCO-2-CE/tree/master/Strings/Violin%20Section/susVib",
+"descr": "Violin section, sustained vibrato, VSCO 2 CE",
+"zones": [
+{
+"f": "violins_55.ogg",
+"root": 55,
+"len": 4.6
+},
+{
+"f": "violins_57.ogg",
+"root": 57,
+"len": 4.6
+},
+{
+"f": "violins_59.ogg",
+"root": 59,
+"len": 4.6
+},
+{
+"f": "violins_62.ogg",
+"root": 62,
+"len": 4.6
+},
+{
+"f": "violins_66.ogg",
+"root": 66,
+"len": 4.6
+},
+{
+"f": "violins_69.ogg",
+"root": 69,
+"len": 4.6
+},
+{
+"f": "violins_72.ogg",
+"root": 72,
+"len": 4.6
+},
+{
+"f": "violins_76.ogg",
+"root": 76,
+"len": 4.6
+},
+{
+"f": "violins_79.ogg",
+"root": 79,
+"len": 4.6
+},
+{
+"f": "violins_83.ogg",
+"root": 83,
+"len": 4.6
+},
+{
+"f": "violins_86.ogg",
+"root": 86,
+"len": 4.6
+}
+],
+"loop": [
+1.6,
+3.9
+]
+},
+"cellos": {
+"tag": "strsus",
+"lv": 0.55,
+"author": "Sam Gossner / Versilian Studios",
+"license": "CC0 1.0",
+"url": "https://github.com/sgossner/VSCO-2-CE/tree/master/Strings/Cello%20Section/susvib",
+"descr": "Cello section, sustained vibrato, VSCO 2 CE",
+"zones": [
+{
+"f": "cellos_36.ogg",
+"root": 36,
+"len": 4.6
+},
+{
+"f": "cellos_40.ogg",
+"root": 40,
+"len": 4.6
+},
+{
+"f": "cellos_43.ogg",
+"root": 43,
+"len": 4.6
+},
+{
+"f": "cellos_47.ogg",
+"root": 47,
+"len": 4.6
+},
+{
+"f": "cellos_50.ogg",
+"root": 50,
+"len": 4.6
+},
+{
+"f": "cellos_53.ogg",
+"root": 53,
+"len": 4.6
+},
+{
+"f": "cellos_57.ogg",
+"root": 57,
+"len": 4.6
+},
+{
+"f": "cellos_60.ogg",
+"root": 60,
+"len": 4.6
+},
+{
+"f": "cellos_64.ogg",
+"root": 64,
+"len": 4.6
+},
+{
+"f": "cellos_67.ogg",
+"root": 67,
+"len": 4.6
+},
+{
+"f": "cellos_71.ogg",
+"root": 71,
+"len": 4.6
+},
+{
+"f": "cellos_74.ogg",
+"root": 74,
+"len": 4.6
+},
+{
+"f": "cellos_77.ogg",
+"root": 77,
+"len": 4.6
+}
+],
+"loop": [
+1.6,
+3.9
+]
+},
+"horn": {
+"tag": "brasssus",
+"lv": 0.5,
+"author": "Sam Gossner / Versilian Studios",
+"license": "CC0 1.0",
+"url": "https://github.com/sgossner/VSCO-2-CE/tree/master/Brass/F%20Horn/sus",
+"descr": "French horn, sustained, VSCO 2 CE",
+"zones": [
+{
+"f": "horn_36.ogg",
+"root": 36,
+"len": 4.4
+},
+{
+"f": "horn_39.ogg",
+"root": 39,
+"len": 4.4
+},
+{
+"f": "horn_43.ogg",
+"root": 43,
+"len": 4.4
+},
+{
+"f": "horn_46.ogg",
+"root": 46,
+"len": 4.4
+},
+{
+"f": "horn_50.ogg",
+"root": 50,
+"len": 4.4
+},
+{
+"f": "horn_53.ogg",
+"root": 53,
+"len": 4.4
+},
+{
+"f": "horn_57.ogg",
+"root": 57,
+"len": 4.4
+},
+{
+"f": "horn_60.ogg",
+"root": 60,
+"len": 4.4
+}
+],
+"loop": [
+1.4,
+3.7
+]
+},
+"trumpet": {
+"tag": "brass",
+"lv": 0.5,
+"author": "Sam Gossner / Versilian Studios",
+"license": "CC0 1.0",
+"url": "https://github.com/sgossner/VSCO-2-CE/tree/master/Brass/Trumpet/stac",
+"descr": "Trumpet staccato, VSCO 2 CE",
+"zones": [
+{
+"f": "trumpet_53.ogg",
+"root": 53,
+"len": 1.0
+},
+{
+"f": "trumpet_57.ogg",
+"root": 57,
+"len": 0.94
+},
+{
+"f": "trumpet_60.ogg",
+"root": 60,
+"len": 1.0
+},
+{
+"f": "trumpet_63.ogg",
+"root": 63,
+"len": 1.0
+},
+{
+"f": "trumpet_65.ogg",
+"root": 65,
+"len": 1.0
+},
+{
+"f": "trumpet_67.ogg",
+"root": 67,
+"len": 1.0
+},
+{
+"f": "trumpet_70.ogg",
+"root": 70,
+"len": 1.0
+},
+{
+"f": "trumpet_74.ogg",
+"root": 74,
+"len": 1.0
+},
+{
+"f": "trumpet_77.ogg",
+"root": 77,
+"len": 1.0
+},
+{
+"f": "trumpet_81.ogg",
+"root": 81,
+"len": 1.0
+},
+{
+"f": "trumpet_84.ogg",
+"root": 84,
+"len": 0.89
+}
+]
+},
+"bassp": {
+"tag": "bass",
+"lv": 0.6,
+"author": "Sam Gossner / Versilian Studios",
+"license": "CC0 1.0",
+"url": "https://github.com/sgossner/VSCO-2-CE/tree/master/Strings/Solo%20Contrabass/Pizz",
+"descr": "Solo contrabass, pizzicato, VSCO 2 CE",
+"zones": [
+{
+"f": "bassp_28.ogg",
+"root": 28,
+"len": 1.5
+},
+{
+"f": "bassp_30.ogg",
+"root": 30,
+"len": 1.45
+},
+{
+"f": "bassp_31.ogg",
+"root": 31,
+"len": 0.96
+},
+{
+"f": "bassp_34.ogg",
+"root": 34,
+"len": 1.5
+},
+{
+"f": "bassp_36.ogg",
+"root": 36,
+"len": 1.5
+},
+{
+"f": "bassp_38.ogg",
+"root": 38,
+"len": 1.5
+},
+{
+"f": "bassp_40.ogg",
+"root": 40,
+"len": 1.5
+},
+{
+"f": "bassp_42.ogg",
+"root": 42,
+"len": 1.5
+},
+{
+"f": "bassp_44.ogg",
+"root": 44,
+"len": 1.5
+},
+{
+"f": "bassp_45.ogg",
+"root": 45,
+"len": 1.5
+},
+{
+"f": "bassp_49.ogg",
+"root": 49,
+"len": 1.5
+},
+{
+"f": "bassp_52.ogg",
+"root": 52,
+"len": 1.5
+},
+{
+"f": "bassp_56.ogg",
+"root": 56,
+"len": 1.5
+},
+{
+"f": "bassp_59.ogg",
+"root": 59,
+"len": 1.5
+}
+]
+},
+"uprightf": {
+"tag": "piano",
+"lv": 0.5,
+"author": "Simon Dalzell (Ivy Audio) / Versilian Studios",
+"license": "CC0 1.0",
+"url": "https://github.com/sgossner/VSCO-2-CE/tree/master/Keys/Upright%20Piano",
+"descr": "Upright Piano, forte, VSCO 2 CE",
+"zones": [
+{
+"f": "uprightf_21.ogg",
+"root": 21,
+"len": 3.0
+},
+{
+"f": "uprightf_25.ogg",
+"root": 25,
+"len": 3.0
+},
+{
+"f": "uprightf_29.ogg",
+"root": 29,
+"len": 3.0
+},
+{
+"f": "uprightf_33.ogg",
+"root": 33,
+"len": 3.0
+},
+{
+"f": "uprightf_37.ogg",
+"root": 37,
+"len": 3.0
+},
+{
+"f": "uprightf_41.ogg",
+"root": 41,
+"len": 3.0
+},
+{
+"f": "uprightf_45.ogg",
+"root": 45,
+"len": 3.0
+},
+{
+"f": "uprightf_49.ogg",
+"root": 49,
+"len": 3.0
+},
+{
+"f": "uprightf_53.ogg",
+"root": 53,
+"len": 3.0
+},
+{
+"f": "uprightf_57.ogg",
+"root": 57,
+"len": 3.0
+},
+{
+"f": "uprightf_61.ogg",
+"root": 61,
+"len": 3.0
+},
+{
+"f": "uprightf_65.ogg",
+"root": 65,
+"len": 3.0
+},
+{
+"f": "uprightf_69.ogg",
+"root": 69,
+"len": 3.0
+},
+{
+"f": "uprightf_73.ogg",
+"root": 73,
+"len": 3.0
+},
+{
+"f": "uprightf_77.ogg",
+"root": 77,
+"len": 3.0
+},
+{
+"f": "uprightf_81.ogg",
+"root": 81,
+"len": 3.0
+},
+{
+"f": "uprightf_85.ogg",
+"root": 85,
+"len": 3.0
+},
+{
+"f": "uprightf_89.ogg",
+"root": 89,
+"len": 3.0
+},
+{
+"f": "uprightf_93.ogg",
+"root": 93,
+"len": 3.0
+},
+{
+"f": "uprightf_97.ogg",
+"root": 97,
+"len": 3.0
+},
+{
+"f": "uprightf_101.ogg",
+"root": 101,
+"len": 2.74
+},
+{
+"f": "uprightf_105.ogg",
+"root": 105,
+"len": 1.78
+},
+{
+"f": "uprightf_109.ogg",
+"root": 109,
+"len": 2.32
+}
+]
+},
+"violinpz": {
+"tag": "string",
+"lv": 0.6,
+"author": "Sam Gossner / Versilian Studios",
+"license": "CC0 1.0",
+"url": "https://github.com/sgossner/VSCO-2-CE/tree/master/Strings/Solo%20Violin/Pizz",
+"descr": "Solo violin, pizzicato, VSCO 2 CE",
+"zones": [
+{
+"f": "violinpz_55.ogg",
+"root": 55,
+"len": 1.3
+},
+{
+"f": "violinpz_57.ogg",
+"root": 57,
+"len": 1.3
+},
+{
+"f": "violinpz_60.ogg",
+"root": 60,
+"len": 1.3
+},
+{
+"f": "violinpz_64.ogg",
+"root": 64,
+"len": 1.3
+},
+{
+"f": "violinpz_67.ogg",
+"root": 67,
+"len": 1.3
+},
+{
+"f": "violinpz_69.ogg",
+"root": 69,
+"len": 1.3
+},
+{
+"f": "violinpz_72.ogg",
+"root": 72,
+"len": 1.3
+},
+{
+"f": "violinpz_76.ogg",
+"root": 76,
+"len": 1.3
+},
+{
+"f": "violinpz_79.ogg",
+"root": 79,
+"len": 1.19
+},
+{
+"f": "violinpz_81.ogg",
+"root": 81,
+"len": 1.3
+},
+{
+"f": "violinpz_88.ogg",
+"root": 88,
+"len": 1.26
+},
+{
+"f": "violinpz_93.ogg",
+"root": 93,
+"len": 0.9
+}
+]
+},
+"cellopz": {
+"tag": "string",
+"lv": 0.6,
+"author": "Sam Gossner / Versilian Studios",
+"license": "CC0 1.0",
+"url": "https://github.com/sgossner/VSCO-2-CE/tree/master/Strings/Cello%20Section/pizzT",
+"descr": "Cello section, pizzicato, VSCO 2 CE",
+"zones": [
+{
+"f": "cellopz_36.ogg",
+"root": 36,
+"len": 1.4
+},
+{
+"f": "cellopz_40.ogg",
+"root": 40,
+"len": 1.4
+},
+{
+"f": "cellopz_43.ogg",
+"root": 43,
+"len": 1.4
+},
+{
+"f": "cellopz_47.ogg",
+"root": 47,
+"len": 1.4
+},
+{
+"f": "cellopz_50.ogg",
+"root": 50,
+"len": 1.4
+},
+{
+"f": "cellopz_53.ogg",
+"root": 53,
+"len": 1.4
+},
+{
+"f": "cellopz_57.ogg",
+"root": 57,
+"len": 1.4
+},
+{
+"f": "cellopz_60.ogg",
+"root": 60,
+"len": 1.4
+},
+{
+"f": "cellopz_64.ogg",
+"root": 64,
+"len": 1.4
+},
+{
+"f": "cellopz_67.ogg",
+"root": 67,
+"len": 1.4
+},
+{
+"f": "cellopz_71.ogg",
+"root": 71,
+"len": 1.4
+},
+{
+"f": "cellopz_74.ogg",
+"root": 74,
+"len": 1.3
+},
+{
+"f": "cellopz_77.ogg",
+"root": 77,
+"len": 1.01
+}
+]
+}
+}
+}
