@@ -6,7 +6,7 @@ import numpy as np, soundfile as sf
 from playwright.sync_api import sync_playwright
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'app')
 OUT = sys.argv[1] if len(sys.argv) > 1 else '/tmp/local_out'; os.makedirs(OUT, exist_ok=True)
-PROMPTS = [('', 'free'), ('jumpstyle', 'jump'), ('hardstyle fast', 'hardstyle'), ('dark piano', 'dark_piano'), ('breakbeat', 'break'), ('мягкий пианино lofi', 'soft_piano')]; SEEDS = [101, 102, 103]   # 3 сида × 6 подсказок = 18
+PROMPTS = [('', 'free'), ('trap', 'trap'), ('drill', 'drill'), ('lofi', 'lofi'), ('jumpstyle', 'jump'), ('breakbeat', 'break')]; SEEDS = [101, 102, 103, 104]   # 4 сида × 6 подсказок = 24
 RUNS = [(pr, sd + (0 if k == 0 else 100 * k), f'{tag}_{sd + (0 if k == 0 else 100 * k)}') for k, (pr, tag) in enumerate(PROMPTS) for sd in SEEDS]
 if len(sys.argv) > 2: RUNS = RUNS[:int(sys.argv[2])]
 class Q(http.server.SimpleHTTPRequestHandler):
@@ -29,7 +29,7 @@ with sync_playwright() as p:
     b = p.chromium.launch(executable_path=os.environ.get('CHROME', '/usr/bin/google-chrome'), args=['--no-sandbox', '--enable-precise-memory-info', '--js-flags=--expose-gc'])
     threading.Thread(target=sampler, daemon=True).start(); ctx = b.new_context(); ctx.add_init_script(f"window.TS_LIB_BASE='{LIBURL}'"); pg = ctx.new_page(); pg.on('pageerror', lambda e: print('PAGE ERROR', str(e)[:200])); pg.goto(url); pg.wait_for_function('window.TSL', timeout=20000)
     for pr, seed, name in RUNS:
-        r = pg.evaluate(JS, [pr, seed]); open(f'{OUT}/{name}.wav', 'wb').write(base64.b64decode(r['b64'])); res[name] = r['info']; MEM['heap'] = max(MEM['heap'], r['heap']); MEM['cache'] = max(MEM['cache'], r['cache']['mb']); MEM['cacheN'] = max(MEM['cacheN'], r['cache']['n'])
+        r = pg.evaluate(JS, [pr, seed]); open(f'{OUT}/{name}.wav', 'wb').write(base64.b64decode(r['b64'])); res[name] = r['info']; MEM['heap'] = max(MEM['heap'], r['heap']); MEM['cache'] = max(MEM['cache'], r['cache']['mb'], r['cache']['peakMB']); MEM['cacheN'] = max(MEM['cacheN'], r['cache']['n'])
     # --- кэш и офлайн: те же сиды с оборванной сетью для lib (кэш Cache API уже тёплый) и с пустым кэшем + мёртвым адресом
     OFF = {}
     pg.route('**/lib/**', lambda r: r.abort()); pg.evaluate('()=>{TSL.LIB.idx=null;TSL.LIB.t=0;TSL.LIB.pcm.clear();TSL.LIB.hit=0}')
@@ -57,12 +57,12 @@ for pr, seed, name in RUNS:
         seg = x[int(s_['t0'] * sr):int(s_['t1'] * sr)]; sf.write(f'{OUT}/_seg.wav', seg, sr); secs.append((s_['name'], ff_loud(f'{OUT}/_seg.wav')[0]))
     hook = np.mean([l for n, l in secs if n == 'hook']); low = np.mean([l for n, l in secs if n in ('intro', 'verse', 'break', 'outro')])
     soft = 'пианино' in pr or 'lofi' in pr
-    good = (not sil) and clip == 0 and tp <= -0.5 and -12.5 <= I <= -8.5 and 55 <= len(x) / sr <= 150 and hook > low and inf['nBuf'] <= 28
+    good = (not sil) and clip == 0 and tp <= -0.5 and -12.5 <= I <= -8.5 and 55 <= len(x) / sr <= 150 and hook > low and 35 <= inf['nBuf'] <= 75 and inf['ms'] <= 6500
     ok &= good; fps[name] = finger(m, sr)
     iv = inf['inst']; combos.add((tuple(inf['packs']), inf['b8'], iv['lead'], iv['hook'], iv['counter'], iv['pad'], iv['arp'], inf['fx'])); packs_s.add(tuple(inf['packs'])); files.update(inf['samples']); presets.update(v for v in iv.values() if v != '-'); fxs.add(inf['fx']); b8s[inf['b8']] = b8s.get(inf['b8'], 0) + 1
     srcs_used.update(src_of.get(f) for f in inf['samples']); brk_n += 'brk_00.ogg' in inf['samples']; lib_inst.update({k: 1 for k in (inf['lib'] or {}).get('inst', [])}); libMB.append((inf['lib'] or {}).get('mb', 0))
     times.append(inf['ms'] / 1000); bufs.append(inf['nBuf']); lufss.append(I)
-    print(('OK  ' if good else 'FAIL'), name, '| сид', inf['seed'], inf['bpm'], 'bpm', inf['key'], inf['genre'], '| паки', inf['kit'], '| 808', inf['b8'], '| fx', inf['fx'], '| мотив', inf['mkind'])
+    print(('OK  ' if good else 'FAIL'), name, '| сид', inf['seed'], inf['bpm'], 'bpm', inf['key'], inf['genre'], '| паки', inf['kit'], f"({inf['nPacks']})", '| 808', inf['b8'], '| fx', inf['fx'], '| мотив', inf['mkind'])
     print(f'     тембры: ' + ' '.join(f'{k}={v}' for k, v in iv.items()) + f' | сэмплов {inf["nBuf"]} ({inf["bufMB"]} МБ) | живые: {(inf["lib"] or {}).get("inst")} {(inf["lib"] or {}).get("n")} файлов {(inf["lib"] or {}).get("mb")} МБ | brk {inf["brkOn"]}')
     print(f'     длит {len(x)/sr:.1f} с, пик {pk:.2f} dBFS, истинный пик {tp:.1f}, LUFS {I:.1f}, клипов {clip}, сборка {inf["ms"]/1000:.1f} с | секции LUFS: ' + ' '.join(f'{n} {l:.1f}' for n, l in secs))
 names = list(fps); prs = []
@@ -77,7 +77,7 @@ print(f'  среднее: хрома {np.mean([q[3] for q in prs]):.2f}, спе�
 print(f'\nуникальных комбинаций (паки, 808, тембры, fx): {len(combos)} из {len(RUNS)}; троек паков: {len(packs_s)}; файлов сэмплов в сумме: {len(files)}; пресетов использовано: {len(presets)}; fx-цепочек: {len(fxs)}; 808: {b8s}')
 print(f'сборка: среднее {np.mean(times):.1f} с, макс {max(times):.1f} с; сэмплов на трек: {np.mean(bufs):.1f} (макс {max(bufs)}); LUFS {min(lufss):.1f}..{max(lufss):.1f}')
 print(f'память: куча JS макс {MEM["heap"]:.0f} МБ, RSS chrome макс {MEM["rss"]:.0f} МБ, кэш декодированных буферов макс {MEM["cacheN"]} шт / {MEM["cache"]:.1f} МБ')
-allp = sorted(set(src_of.values())); print(f'\nпаки задействованы в 18 треках (по реально использованным файлам): {len(srcs_used & set(allp))}/{len(allp)} = {100*len(srcs_used & set(allp))/len(allp):.0f}%; brk_00 в {brk_n} треках; живых инструментов (lib) в {len(lib_inst)} вариантах: {sorted(lib_inst)}; lib МБ/трек среднее {np.mean(libMB):.2f}')
+allp = sorted(set(src_of.values())); print(f'\nпаки задействованы в 24 треках (по реально использованным файлам): {len(srcs_used & set(allp))}/{len(allp)} = {100*len(srcs_used & set(allp))/len(allp):.0f}%; brk_00 в {brk_n} треках; живых инструментов (lib) в {len(lib_inst)} вариантах: {sorted(lib_inst)}; lib МБ/трек среднее {np.mean(libMB):.2f}')
 print('кэш Cache API (сеть lib оборвана): lib', OFF['cached'], '| из кэша', OFF['cached_hit'])
 print('мёртвый адрес lib + пустой кэш: lib', OFF['dead'], '| тембры', OFF['dead_inst'], '| сборка', OFF['dead_ms'] / 1000, 'с | wav байт', OFF['dead_len'])
 ok &= bool(OFF['cached']) and OFF['cached_hit'] > 0 and not (OFF['dead'] and OFF['dead']['inst']) and OFF['dead_len'] > 1e6

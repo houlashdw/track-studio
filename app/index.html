@@ -7,7 +7,7 @@ body.simple [data-tab="fx"], body.simple [data-tab="teach"], body.simple #lyrWra
 </style></head><body>
 <title>Трек Студия</title>
 <!-- TS-OTA -->
-<meta name="ts-version" content="8">
+<meta name="ts-version" content="9">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
@@ -9363,14 +9363,50 @@ function toast(msg) {
     plugg: ['tsai_plugg', 'trippy', 'aplus', 'tsai', 'trap'], rage: ['tsai_rage', 'supreme', 'tsk', 'hard', 'trap'], jump: ['hard', 'dnb', 'tsai_rage', 'trap', 'supreme', 'tsk'], break: ['dnb', 'tidalcycles_uzu-drumkit', 'trap', 'aplus', 'ace-step-1.5 (generated)', 'Boochi44_free-drum-samples'], lofi: ['trippy', 'aplus', 'tidalcycles_uzu-drumkit', 'Boochi44_free-drum-samples', 'ace-step-1.5 (generated)', 'trap'] };
   const ALLP = ['trap', 'tsk', 'aplus', 'supreme', 'tsai', 'trippy', 'tsai_phonk', 'tsai_plugg', 'tsai_rage', 'hard', 'dnb', 'tidalcycles_uzu-drumkit', 'Boochi44_free-drum-samples', 'tidalcycles_sounds-tr808-fischer', 'ace-step-1.5 (generated)', 'free808'];   /* все паки банка smp/: в режиме «свободно» живых нет мёртвых */
   const PACK_SHORT = { free808: 'free808', 'tidalcycles_uzu-drumkit': 'uzu', 'Boochi44_free-drum-samples': 'boochi', 'tidalcycles_sounds-tr808-fischer': 'tr808', 'ace-step-1.5 (generated)': 'ace' };
-  function pickPacks(R, P, g) {
-    let pool = (PACKS[g] || PACKS.trap).slice(); if (P.hardkit && !pool.includes('hard')) pool.splice(1, 0, 'hard'); if (P.dnb) pool.splice(1, 0, 'dnb'); else if (g === 'drill' && R() < .15) pool.push('dnb');
-    if (P.tr808) pool.splice(1, 0, 'tidalcycles_sounds-tr808-fischer'); else if (g !== 'lofi' && R() < .18) pool.push(pickR(R, ['tidalcycles_uzu-drumkit', 'Boochi44_free-drum-samples']));
-    const base0 = PACKS[g] || PACKS.trap; if (!P.genre) pool = ALLP.slice();
-    const w = pool.map((p, i) => [p, P.genre ? Math.max(.4, 4 - i * .8) : (base0.includes(p) ? 3.4 - base0.indexOf(p) * .4 : 1.3)]), out = [];   /* без жанра в подсказке: любой пак, но жанровые чаще */   /* основа — чаще из начала списка, остальные — случайно, без повторов */
-    for (let k = 0; k < 3 && w.length; k++) { const p = wpick(R, w.filter(([x]) => !out.includes(x))); if (p) out.push(p); }
-    if (P.hardkit && !out.includes('hard')) out[1] = 'hard'; if (P.dnb && !out.includes('dnb')) out[2] = 'dnb'; if (P.tr808 && !out.includes('tidalcycles_sounds-tr808-fischer')) out[2] = 'tidalcycles_sounds-tr808-fischer';
-    return out;
+  /* ---------- палитры сэмплов: по роли (kick/snare/clap/hat/ohat/perc/crash/808) 3–11 файлов из ВСЕХ паков; жанр/слова — мягкие веса, ≥25 % слотов — «дикие» (вне паков жанра) ---------- */
+  const PROLES = ['kick', 'snare', 'clap', 'hat', 'ohat', 'perc', 'crash', '808'], PALN = { kick: 10, snare: 12, clap: 8, hat: 13, ohat: 5, perc: 12, crash: 4, '808': 6 };
+  const GPROF = { trap: [0, .3], drill: [.1, -.4], phonk: [-.3, .4], plugg: [.3, -.2], rage: [.4, -.2], jump: [.2, .5], break: [.1, -.1], lofi: [-.7, .1] };   /* [яркость, затяжка спада] −1..1: мягкий вес по признакам файла */
+  function pickPalette(R, S, P, g) {
+    const ix = KITC.idx, base = PACKS[g] || PACKS.trap; let cb = (GPROF[g] || [0, 0])[0], db = (GPROF[g] || [0, 0])[1];
+    cb += (P.dark ? -.5 : 0) + (P.soft ? -.3 : 0) + (P.fast ? .1 : 0); db += (P.soft ? .15 : 0) - (P.fast ? .3 : 0); S.wild = .27 + R() * .2;
+    const aff = (src) => { let a = base.indexOf(src); a = a < 0 ? 1 : (a < 3 ? 3.2 : 2); if (P.hardkit && src === 'hard') a *= 3; if (P.dnb && src === 'dnb') a *= 4; if (P.tr808 && src === 'tidalcycles_sounds-tr808-fischer') a *= 4; return P.genre ? a : 1 + (a - 1) * .6; };
+    const pal = {};
+    for (const c of PROLES) {
+      const items = ix[c] || [], n = Math.min(PALN[c], items.length), out = [], wl = items.map((it, i) => [i, aff(it.src) * Math.exp(.9 * cb * (it.pc - .5) * 2 * (c === '808' ? .3 : 1)) * Math.exp(.7 * db * (it.pd - .5) * 2)]), outer = items.map((it, i) => i).filter((i) => !base.includes(items[i].src));
+      while (out.length < n) {
+        let i; if (outer.length && R() < S.wild) i = outer[Math.floor(R() * outer.length)]; else i = wpick(R, wl.filter(([x]) => !out.includes(items[x])));
+        if (!out.includes(items[i])) out.push(items[i]);
+      }
+      pal[c] = out;
+    }
+    return pal;
+  }
+  const quarter = (n, q) => { const a = Math.floor(q * n / 4); return [a, Math.max(1, Math.floor((q + 1) * n / 4) - a)]; };
+  function pickPal(arr, e, rot) {   /* слот секции (k) → четверть палитры; внутри — ротация по группам тактов и round-robin по удару */
+    const [a, z] = quarter(arr.length, (e.k | 0) & 3); return arr[a + (((rot ? (e.b | 0) >> 2 : 0) + (e.h | 0)) % z)];
+  }
+  const tuneK = (it, S) => { if (!it.hz) return 1; const m = 69 + 12 * Math.log2(it.hz / 440); let d = (((S.root - m) % 12) + 12) % 12; if (d > 6) d -= 12; return Math.pow(2, clampv(d, -4, 4) / 12); };
+  function assign(E, S) {   /* каждому удару — файл из палитры (разные по секциям/группам тактов/призракам/филлам), слои, вариации скорости/питча/фильтра */
+    const R2 = mkR(S.seed * 53 + 9), pal = S.pal, used = new Set(), L1 = S.lay1, byCt = (a) => a.slice().sort((x, y) => (x.ct || 0) - (y.ct || 0));
+    const lowK = byCt(pal.kick), hiS = byCt(pal.snare).reverse(), hiP = pal.perc.slice().sort((x, y) => (y.br || 0) - (x.br || 0));
+    for (const e of E.drums) {
+      if (e.id === 'brk') continue; const role = e.id === 'hat2' ? 'hat' : e.id === 'perc2' ? 'perc' : e.id, arr = pal[role]; if (!arr || !arr.length) continue; if (e.id === 'hat2' || e.id === 'perc2') e.h = (e.h | 0) + 1;
+      const it = pickPal(arr, e, role === 'kick' || role === 'snare' ? S.rotKS : true), v0 = e.v; e.f = it.f; e.g = it.g || 1; used.add(it.f);
+      if (role === 'kick') { e.r *= tuneK(it, S) * (1 + (R2() - .5) * .01); e.v *= .97 + R2() * .06; } else { e.v *= .92 + R2() * .16; if (role !== 'hat') e.r *= 1 + (R2() - .5) * .03; }
+      if ((role === 'hat' || role === 'perc' || role === 'ohat' || role === 'clap') && R2() < .35) e.lp = .3 + R2() * .5; else if (role === 'snare' && R2() < .15) e.lp = .5 + R2() * .4;
+      if (e.hk) {   /* слои только на хуке, не больше одного на удар: кик+саб, снейр+яркий снейр, хэт+перкуссия */
+        let q = null, v = 0, cap = 0, lp;
+        if (role === 'kick' && L1.kick && v0 > .85) { q = lowK.find((x) => x !== it && (x.len == null || x.len < 1)); v = .5; cap = .42; }
+        else if (role === 'snare' && L1.snare && v0 >= .8) { q = hiS.find((x) => x !== it); v = .38; cap = .22; }
+        else if (role === 'hat' && L1.hat && v0 > .6 && (e.h | 0) % 4 === 0) { q = hiP.find((x) => x !== it); v = .3; cap = .1; lp = .7; }
+        if (q) { e.ly = { f: q.f, g: q.g || 1, v, cap, lp }; used.add(q.f); }
+      }
+    }
+    if (S.b8 !== 'synth') { const a = pal['808']; for (const e of E.bass) { if (!a.length) break; const it = a[(((e.sg | 0) * 2) + (e.alt ? 1 : 0)) % a.length]; e.f = it.f; used.add(it.f); } if (a.length) { used.add(a[0].f); } }
+    S.kitPerc = pal.perc.slice().sort((x, y) => (y.tn || 0) - (x.tn || 0))[0] || null; if (S.kitPerc) used.add(S.kitPerc.f); if (S.brk && KITC.idx.brk && KITC.idx.brk[0]) used.add(KITC.idx.brk[0].f);
+    const pc = {}; for (const f of used) { const it = KITC.by[f]; if (it) pc[it.src] = (pc[it.src] || 0) + 1; }
+    S.packs = Object.keys(pc).sort((a, b) => pc[b] - pc[a]); S.kit = S.packs.slice(0, 3).map((q) => PACK_SHORT[q] || q).join('+') + (S.packs.length > 3 ? '+' + (S.packs.length - 3) : ''); S.used = [...used];
+    return S.used;
   }
 
   /* ---------- эффект-цепочки по жанру: ревер (размер/затухание), дилей (в долях), сайдчейн, грязь ---------- */
@@ -9429,7 +9465,7 @@ function toast(msg) {
     S.dens = clampv(.5 + (g === 'jump' ? .22 : 0) + (P.fast ? .3 : 0) - (P.soft ? .25 : 0) - (P.slow ? .15 : 0) + (R() - .5) * .3, .12, 1);
     S.heavy = !!P.b808; S.dark = !!P.dark; S.soft = !!P.soft;
     pickInst(R, S, P, g); S.fx = pickFx(R, P, g); S.dirt = Math.max(.2, S.dirt + S.fx.dirt);
-    S.packs = pickPacks(R, P, g); S.kit = S.packs.map((p) => PACK_SHORT[p] || p).join('+');
+    S.pal = pickPalette(R, S, P, g); S.rotKS = R() < .65; S.regL = wpick(R, [[0, 6], [-12, 1.8], [12, 1.6]]); S.regC = wpick(R, [[0, 6], [-12, 1.5], [12, 2]]); S.regA = wpick(R, [[0, 6], [-12, 1.8], [12, 1.8]]); S.regP = wpick(R, [[0, 6], [-12, 3]]); S.bassLow = R() < .5; S.lay1 = { kick: R() < .55, snare: R() < .5, hat: R() < .45 }; S.packs = []; S.kit = '';
     S.b8 = wpick(R, g === 'jump' ? [['synth', 4], ['layer', 2], ['sample', 1]] : P.b808 ? [['synth', 1.2], ['sample', 3], ['layer', 3]] : g === 'drill' ? [['synth', 2], ['sample', 4], ['layer', 2]] : [['synth', 2.5], ['sample', 4], ['layer', 2.5]]);
     S.form = makeForm(R, S);
     return S;
@@ -9496,6 +9532,9 @@ function toast(msg) {
   }
 
   /* ---------- партитура: события для барабанов / 808 / инструментов ---------- */
+  function regShift(ty, m, off) {   /* регистр живых инструментов по треку: сдвиг на октаву, только если нота остаётся в диапазоне зон инструмента (так достижимы все зоны lib) */
+    const p = PRE[ty]; if (!off || !p || p.eng !== 'lib' || !LIB.idx || !LIB.idx.inst[p.lib]) return m; const Z = LIB.idx.inst[p.lib].zones, mm = m + off; return mm >= Z[0].root - 4 && mm <= Z[Z.length - 1].root + 5 ? mm : m;
+  }
   function compose(S) {
     const R = mkR(S.seed * 104729 + 5), spb = S.spb, sd = spb / 16, g = S.genre, E = { drums: [], bass: [], inst: [], fx: [], secs: [], bl: [] }, F = S.form;
     const swingOff = (st) => (st % 2 ? S.swing * sd : 0), stepT = (bar, st) => bar * spb + st * sd + swingOff(st);
@@ -9510,22 +9549,22 @@ function toast(msg) {
       const nextHook = F[si + 1] && F[si + 1].name === 'hook'; let prevL = null;
       for (let j = 0; j < sec.bars; j++) {
         const bar = bar0 + j, last = j === sec.bars - 1, first = j === 0, chordRoot = prog[j % 4], K = (j % 2 === 0 || R() < .4) ? ds.a : ds.b;
-        const d0 = E.drums.length; const sk = hook ? (sec.big ? 3 : 1) : isBrk ? 2 : 0, kicks = [], dv = (t, id, v, r, p, k) => E.drums.push({ t, id, v, r: r || 1, p: p || 0, k: k == null ? sk : k });   /* sk — слот сэмпла по секции: куплет / хук / брейк / 2-й хук */
+        const d0 = E.drums.length; const sk = hook ? (sec.big ? 3 : 1) : isBrk ? 2 : 0, kicks = [], dv = (t, id, v, r, p, k) => { const ev = { t, id, v, r: r || 1, p: p || 0, k: k == null ? sk : k, b: bar, hk: hook ? 1 : 0 }; E.drums.push(ev); return ev; };   /* sk — слот сэмпла по секции: куплет / хук / брейк / 2-й хук */
         /* --- барабаны --- */
         const dt = sec.drums, hasKick = dt === 'full' || dt === 'light' || dt === 'light2' || dt === 'kick';
         if (hasKick) (dt === 'kick' ? [0] : K).forEach((st) => { if (last && nextHook && st >= 14) return; kicks.push(st); dv(stepT(bar, st), 'kick', st === 0 ? 1 : .8 + R() * .15, 1, 0); });
         const sn = (g === 'jump' || g === 'break') ? [4, 12] : g === 'lofi' ? ((S.seed >> 2) % 3 === 0 ? [8] : [4, 12]) : g === 'phonk' && R() < .5 ? [4, 12] : [8];
         if (dt === 'full' || dt === 'light' || dt === 'light2') {
           sn.forEach((st) => { const t = stepT(bar, st) + S.lay; if (dt === 'full') { if (R() < (hook ? .3 : .15)) dv(t - .016, 'clap', .3, 1.04, -.15); dv(t, 'snare', .85); dv(t + .004, 'clap', .75, 1, .1); } else dv(t, ((si + (S.seed % 2)) % 2 === 0 || R() < .2) ? 'clap' : 'snare', .85); });
-          if (g === 'drill' && j % 2 === 1 && dt !== 'light') dv(stepT(bar, pickR(R, [11, 14, 15])), 'snare', .6);
-          if (g === 'plugg' && R() < .25) dv(stepT(bar, 15), 'snare', .4); if (R() < (dt === 'full' ? .35 : .15)) dv(stepT(bar, pickR(R, [3, 5, 13])), 'snare', .3);
+          if (g === 'drill' && j % 2 === 1 && dt !== 'light') dv(stepT(bar, pickR(R, [11, 14, 15])), 'snare', .6, 1, 0, (sk + 1) % 4);
+          if (g === 'plugg' && R() < .25) dv(stepT(bar, 15), 'snare', .4, 1, 0, (sk + 2) % 4); if (R() < (dt === 'full' ? .35 : .15)) dv(stepT(bar, pickR(R, [3, 5, 13])), 'snare', .3, 1, 0, (sk + 2) % 4);
         }
         if (dt !== 'none') {
           const rich = dt === 'full' || dt === 'light2', hb = rich ? ds.hb : 4;
           const hts = rich ? hatBar(R, g, hb, ds.rollP * (dt === 'light2' ? .8 : 1)) : hatBar(R, g, 4, dt === 'light' ? .25 : 0), hv = dt === 'hats' ? .6 : dt === 'kick' ? .5 : 1, useB = (j % 4 === 3 && R() < .5);
-          hts.forEach(([p32, v, r], hi) => { const st = p32 / 2, isInt = Math.abs(st - Math.round(st)) < .01, t = bar * spb + p32 * sd / 2 + (isInt ? swingOff(Math.round(st)) : 0); if (hi % 2 === 1 && dt === 'hats' && R() < .35) return; { const roll = r !== 1, jt = (R() - .5) * (g === 'lofi' ? .008 : .003); dv(t + jt, useB ? 'hat2' : 'hat', v * hv * (.85 + R() * .3), r * (1 + (R() - .5) * (roll ? .02 : .06)), (R() - .5) * .5, roll ? (sk + 2) % 4 : (hi % 3 === 2 && R() < .5) ? (sk + 1) % 4 : sk); } });
+          hts.forEach(([p32, v, r], hi) => { const st = p32 / 2, isInt = Math.abs(st - Math.round(st)) < .01, t = bar * spb + p32 * sd / 2 + (isInt ? swingOff(Math.round(st)) : 0); if (hi % 2 === 1 && dt === 'hats' && R() < .35) return; { const roll = r !== 1, jt = (R() - .5) * (g === 'lofi' ? .008 : .003); dv(t + jt, useB ? 'hat2' : 'hat', v * hv * (.85 + R() * .3), r * (1 + (R() - .5) * (roll ? .02 : .06)), (R() - .5) * .5, roll ? (sk + 2) % 4 : (hi % 3 === 2 && R() < .5) ? (sk + 1) % 4 : sk).h = hi; } });
           if (rich && R() < (hook ? .6 : .35)) dv(stepT(bar, pickR(R, [6, 14])), 'ohat', .5, 1, .3);
-          if (rich) { const np = dt === 'full' ? 1 + (R() < .5 ? 1 : 0) : (R() < .6 ? 1 : 0); for (let q = 0; q < np; q++) if (R() < .75) dv(stepT(bar, pickR(R, [3, 7, 11, 13, 15, 2, 10])), R() < .5 ? 'perc' : 'perc2', .45 + R() * .2, .9 + R() * .3, (R() - .5) * .8); }
+          if (rich) { const np = dt === 'full' ? 1 + (R() < .5 ? 1 : 0) : (R() < .6 ? 1 : 0); for (let q = 0; q < np; q++) if (R() < .75) dv(stepT(bar, pickR(R, [3, 7, 11, 13, 15, 2, 10])), R() < .5 ? 'perc' : 'perc2', .45 + R() * .2, .9 + R() * .3, (R() - .5) * .8).h = q + (j >> 1); }
         }
         if (g === 'jump' && (dt === 'full' || dt === 'light2' || dt === 'light')) [2, 6, 10, 14].forEach((st) => dv(stepT(bar, st), 'ohat', .5, 1, .15));   /* оффбит-хэт джампа */
         if (S.brk && g === 'break' && (dt === 'full' || dt === 'light2' || dt === 'light')) {   /* нарезка брейка: куски оригинала по порядку + пересборка (повтор, кик/снейр/хэт-куски, реверс, половинки) */
@@ -9535,22 +9574,22 @@ function toast(msg) {
             if (R() < .06 && i > 0) ev.rev = true; if (R() < .08) ev.half = 1; E.drums.push(ev); prev = ev.sl; }
         }
         if (g === 'break' && S.brk) for (let q = d0; q < E.drums.length; q++) { const ev = E.drums[q]; if (ev.id === 'snare' || ev.id === 'clap') ev.v *= .6; else if (ev.id === 'kick') ev.v *= .62; }   /* брейк уже содержит кик/снейр: наши — подкладка */
-        if (first && (hook || (nm === 'verse' && si > 1)) && dt !== 'none') dv(bar * spb, 'crash', hook ? .8 : .45);
-        if (nm === 'outro' && last) dv(bar * spb, 'crash', .75);
+        if (first && (hook || (nm === 'verse' && si > 1)) && dt !== 'none') dv(bar * spb, 'crash', hook ? .8 : .45, 1, 0, (sk + si) % 4);
+        if (nm === 'outro' && last) dv(bar * spb, 'crash', .75, 1, 0, (sk + 2) % 4);
         /* филлы: последняя доля последнего такта секции */
         if (last && dt !== 'none' && nm !== 'outro') {
           let kind = nextHook ? pickR(R, ['roll32', 'roll16', 'tom']) : pickR(R, ['roll16', 'tom', 'snap', 'none']), idn = pickR(R, ['snare', 'clap']); if (S.brk && g !== 'break' && R() < .55) kind = 'bfill'; if (g === 'jump' && R() < .75) kind = 'kroll';
-          if (kind === 'kroll') [10, 11, 13, 14, 15].forEach((st, q) => dv(stepT(bar, st), 'kick', .8 + .03 * q, 1 + .035 * q, 0)); else if (kind === 'bfill') [12, 13, 14, 15].forEach((st, q) => E.drums.push({ t: stepT(bar, st), id: 'brk', role: q % 2 ? 's' : 'h', v: .8, half: 1, rev: q === 3 && R() < .3 })); else if (kind === 'roll32') for (let q = 0; q < 8; q++) dv(bar * spb + 12 * sd + q * sd / 2, idn, .4 + .5 * q / 7, 1 + .12 * q / 7);
-          else if (kind === 'roll16') for (let q = 0; q < 4; q++) dv(stepT(bar, 12 + q), idn, .5 + .12 * q, 1 + .05 * q);
-          else if (kind === 'tom') for (let q = 0; q < 4; q++) dv(stepT(bar, 12 + q), 'perc2', .7, 1.35 - .12 * q, (q - 1.5) * .3);
-          else if (kind === 'snap') { dv(stepT(bar, 14), 'snare', .7); dv(stepT(bar, 15), 'clap', .6); }
+          if (kind === 'kroll') [10, 11, 13, 14, 15].forEach((st, q) => dv(stepT(bar, st), 'kick', .8 + .03 * q, 1 + .035 * q, 0)); else if (kind === 'bfill') [12, 13, 14, 15].forEach((st, q) => E.drums.push({ t: stepT(bar, st), id: 'brk', role: q % 2 ? 's' : 'h', v: .8, half: 1, rev: q === 3 && R() < .3 })); else if (kind === 'roll32') for (let q = 0; q < 8; q++) dv(bar * spb + 12 * sd + q * sd / 2, idn, .4 + .5 * q / 7, 1 + .12 * q / 7, 0, (sk + 1) % 4);
+          else if (kind === 'roll16') for (let q = 0; q < 4; q++) dv(stepT(bar, 12 + q), idn, .5 + .12 * q, 1 + .05 * q, 0, (sk + 1) % 4);
+          else if (kind === 'tom') for (let q = 0; q < 4; q++) dv(stepT(bar, 12 + q), 'perc2', .7, 1.35 - .12 * q, (q - 1.5) * .3, (sk + 3) % 4);
+          else if (kind === 'snap') { dv(stepT(bar, 14), 'snare', .7, 1, 0, (sk + 1) % 4); dv(stepT(bar, 15), 'clap', .6, 1, 0, (sk + 1) % 4); }
         }
         /* --- мелодия лида --- */
         const occ = new Array(16).fill(0), phr = PH[sec.mel] || PH.A, ph = phr[Math.floor(j / 4) % phr.length];
         if (sec.lead && ph && !(sec.mel === 'F' && j >= 2 && nm !== 'outro')) {
           const lo = hook ? 62 : 55, hi = hook ? 86 : 79, sh = hook ? 7 : 0, lp = hook ? S.leadH : isBrk ? S.leadB : S.lead, PR = pre(lp);
           ph.filter((n) => n.b === j % 4).forEach((n) => {
-            let m = deg2m(S, chordRoot + n.rel + sh); while (m > hi) m -= 12; while (m < lo) m += 12; m = snapP(S, m); if (PR.oct) m = Math.min(96, m + PR.oct);
+            let m = deg2m(S, chordRoot + n.rel + sh); while (m > hi) m -= 12; while (m < lo) m += 12; m = snapP(S, m); if (PR.oct) m = Math.min(96, m + PR.oct); m = regShift(lp, m, S.regL);
             for (let q = n.s; q < Math.min(16, n.s + n.d); q++) occ[q] = 1;
             const ab = bar * 16 + n.s, g0 = (prevL && ab - prevL.e >= 0 && ab - prevL.e <= 1) ? clampv(prevL.m - m, -7, 7) : 0; prevL = { m, e: ab + n.d };   /* портаменто между легато-нотами, живой тайминг и дрейф высоты */
             E.inst.push({ t: Math.max(0, stepT(bar, n.s) + (R() - .5) * .012), d: n.d * sd * (PR.leg || 1), m, v: n.v * (hook ? 1 : .85), vel: n.v, g0, dc: (R() - .5) * 14, ty: lp, p: hook ? 0 : -.08, send: .3 * (PR.snd || 1) });
@@ -9561,19 +9600,19 @@ function toast(msg) {
           const ons = new Array(16).fill(0); if (ph && sec.lead) ph.filter((n) => n.b === j % 4).forEach((n) => { ons[n.s] = 1; });
           let cand = [2, 6, 10, 14].filter((s) => !ons[s] && !ons[s - 1] && !ons[s + 1]); if (!cand.length) cand = [2, 6, 10, 14].filter((s) => !ons[s]);
           const cn = (isBrk ? cand.slice(0, 2) : cand.filter((_, i) => (i + j) % 2 === 0)).slice(0, 2);
-          cn.forEach((s, k) => { const tn = [0, 2, 4, 7]; let m = deg2m(S, chordRoot + tn[(k + j) % 4] + 7); while (m > 91) m -= 12; while (m < 72) m += 12; m = snapP(S, m); if (pre(S.counter).oct) m = Math.min(100, m + pre(S.counter).oct); E.inst.push({ t: stepT(bar, s), d: 2 * sd * (pre(S.counter).leg || 1), m, v: .6, vel: .6, dc: (R() - .5) * 14, ty: S.counter, p: .35 * (j % 2 ? 1 : -1), send: .5 * (pre(S.counter).snd || 1) }); });
+          cn.forEach((s, k) => { const tn = [0, 2, 4, 7]; let m = deg2m(S, chordRoot + tn[(k + j) % 4] + 7); while (m > 91) m -= 12; while (m < 72) m += 12; m = snapP(S, m); if (pre(S.counter).oct) m = Math.min(100, m + pre(S.counter).oct); m = regShift(S.counter, m, S.regC); E.inst.push({ t: stepT(bar, s), d: 2 * sd * (pre(S.counter).leg || 1), m, v: .6, vel: .6, dc: (R() - .5) * 14, ty: S.counter, p: .35 * (j % 2 ? 1 : -1), send: .5 * (pre(S.counter).snd || 1) }); });
         }
         /* --- арпеджио --- */
         if (sec.arp) {
           const step = sec.arp === 16 ? 1 : 2, pk = (S.seed >> 3) % 3, pat = pk === 0 ? [0, 1, 2, 1] : pk === 1 ? [0, 2, 1, 2] : [2, 1, 0, 1];
-          for (let s = 0; s < 16; s += step) { const tone = [0, 2, 4][pat[(s / step) % 4]]; let m = deg2m(S, chordRoot + tone + 7); while (m > 84) m -= 12; while (m < 64) m += 12; E.inst.push({ t: stepT(bar, s), d: step * sd * .9, m, v: .34 + (s % 4 === 0 ? .1 : 0), ty: S.arp, p: (s % 8 < 4 ? -.3 : .3), send: .2 * (pre(S.arp).snd || 1) }); }
+          for (let s = 0; s < 16; s += step) { const tone = [0, 2, 4][pat[(s / step) % 4]]; let m = deg2m(S, chordRoot + tone + 7); while (m > 84) m -= 12; while (m < 64) m += 12; m = regShift(S.arp, m, S.regA); E.inst.push({ t: stepT(bar, s), d: step * sd * .9, m, v: .34 + (s % 4 === 0 ? .1 : 0), ty: S.arp, p: (s % 8 < 4 ? -.3 : .3), send: .2 * (pre(S.arp).snd || 1) }); }
         }
         /* --- пэд: аккорд на такт --- */
-        if (sec.pad) [0, 2, 4].concat(hook || isBrk ? [6] : []).forEach((c, k) => { let m = deg2m(S, chordRoot + c); while (m > 64) m -= 12; while (m < 48) m += 12; E.inst.push({ t: bar * spb, d: spb * .98, m, v: .5, ty: S.pad, p: (k - 1.5) * .25, send: .5 * (pre(S.pad).snd || 1) }); });
+        if (sec.pad) [0, 2, 4].concat(hook || isBrk ? [6] : []).forEach((c, k) => { let m = deg2m(S, chordRoot + c); while (m > 64) m -= 12; while (m < 48) m += 12; m = regShift(S.pad, m, S.regP); E.inst.push({ t: bar * spb, d: spb * .98, m, v: .5, ty: S.pad, p: (k - 1.5) * .25, send: .5 * (pre(S.pad).snd || 1) }); });
         /* --- 808 --- */
         if (sec.b808) {
           let rootm = deg2m(S, chordRoot) - 24; while (rootm > 42) rootm -= 12; while (rootm < 30) rootm += 12; const v8 = sec.v808, five = rootm + (S.scale[4] || 7), oct = rootm + 12;
-          const gl = (t, d, m, v, leg, glt) => { E.bass.push({ t, d, m, v, leg: !!leg, gl: glt || .06, alt: v8 >= 2 ? 1 : 0 }); if (S.bassL && v8 >= 2) E.bl.push({ t, d, m: m + 12, v }); };
+          const gl = (t, d, m, v, leg, glt) => { E.bass.push({ t, d, m, v, leg: !!leg, gl: glt || .06, alt: v8 >= 2 ? 1 : 0, sg: si }); if (S.bassL && v8 >= 2) E.bl.push({ t, d, m: m + (S.bassLow ? 0 : 12), v }); };
           if (g === 'jump' && v8 !== 4) [2, 6, 10, 14].forEach((st, k) => gl(stepT(bar, st), 3 * sd, (k % 2 && v8 >= 2) ? rootm + 12 : rootm, .9, false, .03));   /* оффбит-бас */
           else if (v8 === 4) gl(bar * spb, spb * .98, rootm, .8, j > 0);
           else if (v8 === 0 || v8 === 1) { const ks = kicks.length ? kicks : [0]; ks.forEach((st, k) => { const nx = ks[k + 1] != null ? ks[k + 1] : 16, lenS = Math.min(nx - st, v8 === 1 ? 4 : 6); const m = (v8 === 1 && k === ks.length - 1 && ks.length > 2 && R() < .6) ? five - 12 : rootm; gl(stepT(bar, st), lenS * sd * .95, m, st === 0 ? 1 : .85, v8 === 1 && k > 0 && R() < .35, .05); }); }
@@ -9812,49 +9851,54 @@ function toast(msg) {
     const drive = 1.5 + (S.heavy ? .8 : 0), nrm = 1 / sat(drive); let pos = 0, fcur = 0, cur = null;
     ev.sort((a, b) => a.t - b.t);
     for (let n = 0; n < ev.length; n++) {
-      const e = ev[n], nx = ev[n + 1], sm = smp[e.alt ? 1 : 0] || smp[0]; if (!sm) continue;
+      const e = ev[n], nx = ev[n + 1], sm = (e.f && CURKIT && CURKIT.by[e.f]) || smp[e.alt ? 1 : 0] || smp[0]; if (!sm) continue;
       const i0 = Math.floor(e.t * SR); let end = Math.floor((e.t + e.d) * SR); if (nx) end = Math.min(end, Math.floor(nx.t * SR)); const len = end - i0; if (len <= 0) continue;
       const hz = sm.hz || 40; let tgt = mtof(e.m); while (tgt / hz > 1.75) tgt /= 2; while (tgt / hz < .6) tgt *= 2;
       const retrig = !(e.leg && fcur > 0 && cur === sm); if (retrig) { pos = 0; fcur = tgt; } cur = sm;
       const gc = Math.exp(-1 / (SR * (e.gl || .06) / 3)), relN = Math.floor(.014 * SR), pcm = sm.pcm, PL = pcm.length - 2;
       for (let i = 0; i < len; i++) {
         fcur = tgt + (fcur - tgt) * gc; pos += fcur / hz; const k = pos | 0; if (k >= PL) break; const y = pcm[k] + (pcm[k + 1] - pcm[k]) * (pos - k);
-        let env = i < 48 ? i / 48 : 1; if (len - i < relN) env *= (len - i) / relN; const j = i0 + i; if (j < out.length) out[j] += sat(y * drive) * nrm * env * e.v * gain;
+        let env = i < 48 ? i / 48 : 1; if (len - i < relN) env *= (len - i) / relN; const j = i0 + i; if (j < out.length) out[j] += sat(y * drive) * nrm * env * e.v * gain * (sm.g || 1);
       }
     }
   }
 
-  /* ---------- набор ударных из smp/: ленивая загрузка только нужных файлов, кэш с вытеснением ---------- */
-  const KITC = { idx: null, pcm: new Map(), peak: 0 }, KIT_MAX = 44;   /* кэш: не больше 44 буферов (моно, ~100–500 КБ каждый) */
+  /* ---------- набор ударных из smp/: индекс с признаками, ленивая загрузка только нужных файлов, LRU по байтам ---------- */
+  const KITC = { idx: null, by: {}, pcm: new Map(), bytes: 0, peakBytes: 0, peak: 0 }, KIT_MAX_MB = 12;   /* кэш декодированных буферов ≤ 12 МБ */
   const smpBase = () => (location.protocol === 'file:' && window.TSAndroid ? 'https://appassets.androidplatform.net/smp/' : 'smp/');
-  const SLOTS = { kick: [0, 1, 0, 1], snare: [0, 1, 2, 1], clap: [0, 1, 2, 1], hat: [0, 1, 2, 1], ohat: [0, 1, 0, 1], perc: [0, 1, 2, 3], crash: [0, 1, 0, 1] }, NDIS = { kick: 2, snare: 3, clap: 3, hat: 3, ohat: 2, perc: 4, crash: 2, '808': 2 };
-  const LENMAX = { kick: 1.1, snare: 1.0, clap: .8, hat: .35, ohat: 1.2, perc: .9, crash: 3.2, '808': 3.3 };
-  async function loadKit(S, R) {
-    if (!KITC.idx) { const r = await fetch(smpBase() + 'index.json'); if (!r.ok) throw new Error('нет банка ударных'); KITC.idx = await r.json(); }
-    const ix = KITC.idx, packs = S.packs, pick = {};
-    const items = (c, pk) => (ix[c] || []).filter((it) => it.src === pk && (it.len == null || it.len <= LENMAX[c]));
-    for (const c of Object.keys(NDIS)) {
-      const L = [];
-      for (let i = 0; i < NDIS[c]; i++) {   /* i-й сэмпл — из i-го пака; если в нём нет такой категории — из следующего по порядку, затем из «безопасных» трэп-паков */
-        const order = (c === '808' && packs.includes('free808') ? ['free808'] : []).concat(packs.slice(i % packs.length)).concat(packs.slice(0, i % packs.length)).concat(['trap', 'tsk', 'aplus', 'supreme', 'tsai', 'trippy', 'tidalcycles_uzu-drumkit', 'Boochi44_free-drum-samples', 'free808', 'hard', 'dnb']);
-        let it = null; for (const pk of order) { const cand = items(c, pk).filter((x) => !L.includes(x)); if (cand.length) { it = cand[Math.floor(R() * cand.length)]; break; } }
-        if (it) L.push(it);
-      }
-      pick[c] = L;
+  const LENMAX = { kick: 1.1, snare: 1.0, clap: .8, hat: .35, ohat: 1.2, perc: .9, crash: 3.2, '808': 3.3, brk: 4 };   /* буфер обрезаем до этой длины при декодировании */
+  const FEATK = ['pk', 'rm', 'dc', 'ct', 'lo', 'br', 'tn', 'g'];
+  async function smpInit() {
+    if (KITC.idx) return; const r = await fetch(smpBase() + 'index.json'); if (!r.ok) throw new Error('нет банка ударных'); const ix = await r.json();
+    if (!(ix.kick && ix.kick[0] && ix.kick[0].ct != null)) {   /* старый APK без признаков: берём их из main (кэш в localStorage), иначе работаем без них */
+      let fm = null; try { fm = JSON.parse(localStorage.getItem('ts_smpfeat') || 'null'); } catch (e) { }
+      if (!fm) { const ac = new AbortController(), to = setTimeout(() => ac.abort(), 4500); try { const rr = await fetch('https://raw.githubusercontent.com/houlashdw/track-studio/main/app/smp/index.json', { signal: ac.signal }); const rx = await rr.json(); fm = {}; for (const c of Object.keys(rx)) if (c !== '_credits') for (const it of rx[c]) if (it.ct != null) fm[it.f] = FEATK.map((k) => it[k]); try { localStorage.setItem('ts_smpfeat', JSON.stringify(fm)); } catch (e) { } } catch (e) { fm = null; } clearTimeout(to); }
+      if (fm) for (const c of Object.keys(ix)) if (c !== '_credits') for (const it of ix[c]) { const a = fm[it.f]; if (a) FEATK.forEach((k, i) => { it[k] = a[i]; }); }
     }
-    if (S.b8 === 'synth') pick['808'] = []; pick.brk = S.brk ? (ix.brk || []).slice(0, 1) : [];
-    const need = []; for (const c of Object.keys(pick)) for (const it of pick[c]) if (!need.includes(it.f)) need.push(it.f);
-    const ac = new OfflineAudioContext(1, 1, SR), load = async (f) => { if (KITC.pcm.has(f)) { const v = KITC.pcm.get(f); KITC.pcm.delete(f); KITC.pcm.set(f, v); return; }
-      try { const b = await (await fetch(smpBase() + f)).arrayBuffer(), a = await ac.decodeAudioData(b); KITC.pcm.set(f, a.getChannelData(0).slice()); } catch (e) { KITC.pcm.set(f, null); } };
-    for (let i = 0; i < need.length; i += 8) await Promise.all(need.slice(i, i + 8).map(load));   /* порциями по 8: пик памяти ниже */
-    const wrap = (it) => { const pcm = it && KITC.pcm.get(it.f); if (!pcm) return null; const o = { pcm, hz: it.hz, f: it.f }; return o; };
-    const kit = { packs, slots: {}, k808: [] };
-    for (const c of Object.keys(SLOTS)) { const L = pick[c].map(wrap).filter(Boolean); kit.slots[c] = L.length ? SLOTS[c].map((k) => L[k % L.length]) : null; }
-    kit.k808 = (pick['808'] || []).map(wrap).filter(Boolean); kit.brk = pick.brk.length && KITC.pcm.get(pick.brk[0].f) ? mkBrk(KITC.pcm.get(pick.brk[0].f)) : null;
-    const k = kit.slots; if (!k.kick || !k.snare || !k.hat) throw new Error('не загрузились ударные');
-    for (const o of k.kick) if (o.hz && o.rate == null) { const m = 69 + 12 * Math.log2(o.hz / 440); let d = (((S.root - m) % 12) + 12) % 12; if (d > 6) d -= 12; o.rate = Math.pow(2, clampv(d, -4, 4) / 12); }
-    kit.files = need.filter((f) => KITC.pcm.get(f)); kit.nBuf = kit.files.length; kit.mb = kit.files.reduce((a, f) => a + KITC.pcm.get(f).length * 4, 0) / 1048576;
-    while (KITC.pcm.size > KIT_MAX) { const k0 = KITC.pcm.keys().next().value; if (need.includes(k0)) break; KITC.pcm.delete(k0); }   /* вытесняем самые старые, не из текущего трека */
+    KITC.by = {};
+    for (const c of Object.keys(ix)) { if (c === '_credits') continue; const L = ix[c];
+      const rk = (key) => { const o = L.slice().sort((a, b) => (a[key] || 0) - (b[key] || 0)); o.forEach((it, i) => { it['p' + (key === 'ct' ? 'c' : 'd')] = L.length > 1 ? i / (L.length - 1) : .5; }); };
+      rk('ct'); rk('dc'); for (const it of L) { it.c = c; KITC.by[it.f] = it; } }
+    KITC.idx = ix;
+  }
+  async function loadKit(S) {
+    const need = new Map(), add = (f) => { if (f && KITC.by[f]) need.set(f, KITC.by[f]); };
+    for (const f of S.used) add(f); const ix = KITC.idx;
+    const ac = new OfflineAudioContext(1, 1, SR), load = async (f) => {
+      if (KITC.pcm.has(f)) { const v = KITC.pcm.get(f); KITC.pcm.delete(f); KITC.pcm.set(f, v); return; }
+      try { const b = await (await fetch(smpBase() + f)).arrayBuffer(), a = await ac.decodeAudioData(b), c = KITC.by[f].c, cap = Math.floor(LENMAX[c] * SR), d = a.getChannelData(0), x = d.length > cap ? d.slice(0, cap) : d.slice(); KITC.pcm.set(f, x); KITC.bytes += x.length * 4; } catch (e) { KITC.pcm.set(f, null); } };
+    let est = 0; for (const [f, it] of need) if (!KITC.pcm.has(f)) est += Math.min(it.len == null ? 1 : it.len, LENMAX[it.c]) * SR * 4;
+    const evict = (lim) => { for (const k0 of [...KITC.pcm.keys()]) { if (KITC.bytes <= lim) break; if (need.has(k0)) continue; const v = KITC.pcm.get(k0); KITC.pcm.delete(k0); if (v) KITC.bytes -= v.length * 4; } };
+    evict(KIT_MAX_MB * 1048576 - est);   /* место под новые буферы освобождаем ДО загрузки: пик ≤ лимита */
+    const fl = [...need.keys()]; for (let i = 0; i < fl.length; i += 10) await Promise.all(fl.slice(i, i + 10).map(load));   /* порциями: пик памяти ниже */
+    const by = {}, fb = {}; let mb = 0;
+    for (const [f, it] of need) { const pcm = KITC.pcm.get(f); if (!pcm) continue; by[f] = { pcm, hz: it.hz, f, g: it.g || 1 }; mb += pcm.length * 4; if (!fb[it.c]) fb[it.c] = by[f]; }
+    const kit = { by, fb, slots: {}, k808: [], packs: S.packs }; if (!fb.kick || !fb.snare || !fb.hat) throw new Error('не загрузились ударные');
+    if (S.b8 !== 'synth') kit.k808 = S.pal['808'].map((it) => by[it.f]).filter(Boolean);
+    if (S.kitPerc && by[S.kitPerc.f]) kit.slots.perc = [by[S.kitPerc.f]]; kit.brk = S.brk && ix.brk && ix.brk[0] && by[ix.brk[0].f] ? mkBrk(by[ix.brk[0].f].pcm) : null;
+    kit.files = Object.keys(by); kit.nBuf = kit.files.length; kit.mb = mb / 1048576;
+    KITC.peakBytes = Math.max(KITC.peakBytes, KITC.bytes);
+    evict(KIT_MAX_MB * 1048576);
     KITC.peak = Math.max(KITC.peak, KITC.pcm.size);
     return kit;
   }
@@ -9869,12 +9913,12 @@ function toast(msg) {
     const rate = clampv(S.brkRate || 1, .75, 1.5), len = Math.floor(SL * (e.half ? .5 : 1)), n = Math.floor(len / rate), i0 = Math.floor(e.t * SR), N = L.length, base = idx * SL, g = .8 * e.v, fo = Math.min(160, n >> 2), rev = !!e.rev;
     for (let i = 0; i < n; i++) { const j = i0 + i; if (j >= N) break; const x = i * rate, k = x | 0, fr = x - k, q = rev ? base + len - 1 - k : base + k, a = pcm[q] || 0, b = pcm[rev ? q - 1 : q + 1] || 0; const sv = (a + (b - a) * fr) * Math.min(1, i / 64, (n - i) / fo) * g; L[j] += sv; R[j] += sv; }
   }
-  const cacheStats = () => { let b = 0; for (const v of KITC.pcm.values()) if (v) b += v.length * 4; return { n: KITC.pcm.size, mb: +(b / 1048576).toFixed(2), peakN: KITC.peak }; };
+  const cacheStats = () => { let b = 0; for (const v of KITC.pcm.values()) if (v) b += v.length * 4; return { n: KITC.pcm.size, mb: +(b / 1048576).toFixed(2), peakN: KITC.peak, peakMB: +(KITC.peakBytes / 1048576).toFixed(2) }; };
 
   /* ---------- микс ---------- */
-  function addHit(L, R, pcm, t, v, rate, pan) {
-    const i0 = Math.floor(t * SR), n = Math.floor(pcm.length / rate), gl = v * Math.cos((pan + 1) * Math.PI / 4), gr = v * Math.sin((pan + 1) * Math.PI / 4), tail = 96, N = L.length;
-    for (let i = 0; i < n; i++) { const j = i0 + i; if (j >= N) break; const x = i * rate, k = x | 0, fr = x - k, a = pcm[k], b = k + 1 < pcm.length ? pcm[k + 1] : 0; let s = a + (b - a) * fr; if (n - i < tail) s *= (n - i) / tail; L[j] += s * gl; R[j] += s * gr; }
+  function addHit(L, R, pcm, t, v, rate, pan, lp, cap) {   /* lp — коэффициент однополюсного ФНЧ (вариация тембра), cap — макс. длина в отсчётах (слои короткие) */
+    const i0 = Math.floor(t * SR), n = Math.min(Math.floor(pcm.length / rate), cap || 1e9), gl = v * Math.cos((pan + 1) * Math.PI / 4), gr = v * Math.sin((pan + 1) * Math.PI / 4), tail = 96, N = L.length; let z = 0;
+    for (let i = 0; i < n; i++) { const j = i0 + i; if (j >= N) break; const x = i * rate, k = x | 0, fr = x - k, a = pcm[k], b = k + 1 < pcm.length ? pcm[k + 1] : 0; let s = a + (b - a) * fr; if (lp) { z += lp * (s - z); s = z; } if (n - i < tail) s *= (n - i) / tail; L[j] += s * gl; R[j] += s * gr; }
   }
   function addMono(L, R, x, t, pan, snd, sL, wid) {   /* wid — мс: эффект Хааса (задержка одного канала) для ширины */
     const i0 = Math.floor(t * SR), N = L.length, gl = Math.cos((pan + 1) * Math.PI / 4), gr = Math.sin((pan + 1) * Math.PI / 4), n = Math.min(x.length, N - i0), dl = wid ? Math.floor(wid * .001 * SR) : 0, dL = pan >= 0 ? dl : 0, dR = pan >= 0 ? 0 : dl;
@@ -9978,15 +10022,16 @@ function toast(msg) {
   async function generate(prompt, opts) {
     opts = opts || {}; const P = parsePrompt(prompt), prog0 = opts.onProgress || (() => { }), t0 = Date.now(), tm = {}; let tl = t0; const prog = (p, m) => { const n = Date.now(); tm[m] = (tm[m] || 0) + n - tl; tl = n; prog0(p, m); };
     const seed = opts.seed != null ? opts.seed : P.seed != null ? P.seed : freshSeed();
-    await libInit(); const S = plan(P, seed), E = compose(S), R = mkR(seed * 31 + 7); prog(.05, 'Беру ударные…'); await tick();
-    const kit = await loadKit(S, R), N = Math.floor((E.dur + 3.2) * SR); if (!kit.k808.length) S.b8 = 'synth'; CURKIT = kit; await libLoad(S, E);
+    await libInit(); await smpInit(); const S = plan(P, seed), E = compose(S); assign(E, S); prog(.05, 'Беру ударные…'); await tick();
+    const kit = await loadKit(S), N = Math.floor((E.dur + 3.2) * SR); if (!kit.k808.length) S.b8 = 'synth'; CURKIT = kit; await libLoad(S, E);
     const dL = new Float32Array(N), dR = new Float32Array(N), mL = new Float32Array(N), mR = new Float32Array(N), bs = new Float32Array(N), snd = new Float32Array(N);
     prog(.1, 'Барабаны…'); await tick();
     const GAIN = { kick: .95, snare: .8, clap: .7, hat: .38, hat2: .36, ohat: .32, perc: .42, perc2: .42, crash: .5 }, kicks = [];
-    const SL = kit.slots, used = new Set();
-    for (const e of E.drums) { if (e.id === 'brk') { if (kit.brk) { used.add('brk_00.ogg'); renderBrk(e, dL, dR, kit.brk, S); } continue; } const base = e.id === 'hat2' ? 'hat' : e.id === 'perc2' ? 'perc' : e.id, sh = (e.id === 'hat2' || e.id === 'perc2') ? 1 : 0, arr = SL[base] || (e.id === 'ohat' ? SL.hat : e.id === 'crash' ? null : e.id === 'clap' ? SL.perc || SL.snare : SL.perc || SL.hat); if (!arr) continue;
-      const s = arr[(e.k + sh) % arr.length]; if (!s) continue; used.add(s.f); if (e.id === 'kick') kicks.push(e.t);
-      addHit(dL, dR, s.pcm, e.t, (GAIN[e.id] || .4) * e.v, e.r * (s.rate && e.id === 'kick' ? s.rate : 1), e.p || 0); }
+    const used = new Set(), roleOf = (id) => (id === 'hat2' ? 'hat' : id === 'perc2' ? 'perc' : id === 'ohat' || id === 'clap' || id === 'crash' ? id : id);
+    for (const e of E.drums) { if (e.id === 'brk') { if (kit.brk) { used.add('brk_00.ogg'); renderBrk(e, dL, dR, kit.brk, S); } continue; }
+      const s = kit.by[e.f] || kit.fb[roleOf(e.id)] || (e.id === 'ohat' || e.id === 'clap' ? kit.fb.hat : null); if (!s) continue; used.add(s.f); if (e.id === 'kick') kicks.push(e.t);
+      const gn = (GAIN[e.id] || .4) * e.v; addHit(dL, dR, s.pcm, e.t, gn * (e.g || 1), e.r, e.p || 0, e.lp);
+      if (e.ly) { const q = kit.by[e.ly.f]; if (q) { used.add(q.f); addHit(dL, dR, q.pcm, e.t, gn * e.ly.v * (e.ly.g || 1), 1, e.p || 0, e.ly.lp, Math.floor(e.ly.cap * SR)); } } }
     prog(.2, '808…'); await tick(); if (S.b8 !== 'sample') render808(E.bass, bs, S, S.b8 === 'layer' ? .55 : 1); if (S.b8 !== 'synth') renderS808(E.bass, bs, S, kit.k808, S.b8 === 'layer' ? .8 : 1.05);
     const bty = S.bassL ? resolveTy(S.bassL) : null; for (const e of E.bl) { const x = synthNote(bty, mtof(e.m), e.d, e.v * pre(bty).lv, e, e.m); for (let i = 0; i < x.length && Math.floor(e.t * SR) + i < N; i++) bs[Math.floor(e.t * SR) + i] += x[i]; }
     prog(.25, '808 готов');
@@ -10011,9 +10056,9 @@ function toast(msg) {
     const mi = master(L, Rr, S, S.soft ? -11 : -9.5, -.5, E.secs);
     prog(1, 'Готово');
     const inst = { lead: S.lead, hook: S.leadH, brk: S.leadB, counter: S.counter, arp: S.arp, pad: S.pad, bass: S.bassL || '-' }, st = cacheStats(), samples = kit.files.slice();
-    const info = { seed, bpm: S.bpm, key: NOTE[S.root] + ' ' + MODE_RU[S.mode], mode: S.mode, genre: S.genre, userGenre: S.userGenre, lead: S.lead, counter: S.counter, inst, mkind: S.mkind + '/' + S.mkindB, kit: S.kit, packs: S.packs.slice(), b8: S.b8, fx: S.fx.name, duck: +S.fx.duck.toFixed(2),
-      dur: N / SR, secs: E.secs.map((s) => ({ name: s.name, t0: s.t0, t1: s.t1 })), lufs: mi.lufs, peak: mi.peak, secAdj: mi.secAdj, stems, ms: Date.now() - t0, tm, form: S.form.map((f) => f.name + f.bars).join(' '), samples, nBuf: kit.nBuf, bufMB: +kit.mb.toFixed(2), cache: st, usedHits: used.size, lib: LIB.stat, brkOn: !!kit.brk, rtys: Object.keys(rty).map((k) => rty[k]), kitFiles: samples.join(' ') };
-    info.line = 'seed ' + seed + ' · ' + info.key + ' · ' + S.bpm + ' bpm · ' + (S.userGenre ? S.genre : 'свободно, ритм ' + S.genre) + ' · ' + [S.lead, S.leadH !== S.lead ? S.leadH : '', S.counter, S.pad, S.arp].filter(Boolean).join('/') + ' · 808 ' + S.b8 + ' · fx ' + S.fx.name + ' · паки ' + S.kit + ' · ' + kit.nBuf + ' сэмплов' + (LIB.stat && LIB.stat.inst.length ? ' · живые: ' + LIB.stat.inst.join('/') : '');
+    const info = { seed, bpm: S.bpm, key: NOTE[S.root] + ' ' + MODE_RU[S.mode], mode: S.mode, genre: S.genre, userGenre: S.userGenre, lead: S.lead, counter: S.counter, inst, mkind: S.mkind + '/' + S.mkindB, kit: S.kit, packs: S.packs.slice(), nPacks: S.packs.length, wild: +S.wild.toFixed(2), b8: S.b8, fx: S.fx.name, duck: +S.fx.duck.toFixed(2),
+      dur: N / SR, secs: E.secs.map((s) => ({ name: s.name, t0: s.t0, t1: s.t1 })), lufs: mi.lufs, peak: mi.peak, secAdj: mi.secAdj, stems, ms: Date.now() - t0, tm, form: S.form.map((f) => f.name + f.bars).join(' '), samples, nBuf: kit.nBuf, bufMB: +kit.mb.toFixed(2), cache: st, usedHits: used.size, nUsed: used.size, lib: LIB.stat, brkOn: !!kit.brk, rtys: Object.keys(rty).map((k) => rty[k]), kitFiles: samples.join(' ') };
+    info.line = 'seed ' + seed + ' · ' + info.key + ' · ' + S.bpm + ' bpm · ' + (S.userGenre ? S.genre : 'свободно, ритм ' + S.genre) + ' · ' + [S.lead, S.leadH !== S.lead ? S.leadH : '', S.counter, S.pad, S.arp].filter(Boolean).join('/') + ' · 808 ' + S.b8 + ' · fx ' + S.fx.name + ' · паки ' + S.kit + ' (' + S.packs.length + ') · ' + kit.nBuf + ' сэмплов' + (LIB.stat && LIB.stat.inst.length ? ' · живые: ' + LIB.stat.inst.join('/') : '');
     window.TSL.lastInfo = info;
     return { L, R: Rr, sr: SR, info };
   }
@@ -10027,7 +10072,7 @@ function toast(msg) {
     for (let i = 0, k = 0; i < L.length; i += 1152, k++) { const e = Math.min(L.length, i + 1152), m = enc.encodeBuffer(cv(L, i, e), cv(R, i, e)); if (m.length) parts.push(m); if (k % 400 === 0) { if (onP) onP(i / L.length); await tick(); } }
     const f = enc.flush(); if (f.length) parts.push(f); return new Blob(parts, { type: 'audio/mpeg' });
   }
-  window.TSL = { parsePrompt, plan, compose, generate, wavBlob, mp3Blob, lufs, SR, cacheStats, PRE, synthNote, ALLP, libInit, libLoad, LIB, vLib, resolveTy, lastInfo: null };
+  window.TSL = { smpInit, assign, KITC, pickZone, parsePrompt, plan, compose, generate, wavBlob, mp3Blob, lufs, SR, cacheStats, PRE, synthNote, ALLP, libInit, libLoad, LIB, vLib, resolveTy, lastInfo: null };
 })();
 
 </script>
