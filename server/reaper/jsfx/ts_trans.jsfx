@@ -11,7 +11,7 @@ as = 1 - exp(-1/(0.020*srate)); rs = 1 - exp(-1/(0.200*srate));
 m = max(abs(spl0), abs(spl1));
 ef += (m > ef ? af : rf) * (m - ef);
 es += (m > es ? as : rs) * (m - es);
-d = 20*log10((ef + 1e-6) / (es + 1e-6)); d = max(-12, min(12, d));
+d = 20*log10((ef + 0.000001) / (es + 0.000001)); d = max(-12, min(12, d));
 gdb = d > 0 ? slider1 * d / 12 : slider2 * (-d) / 12;
 gt = 10 ^ (gdb / 20); gs += 0.01 * (gt - gs);
 spl0 *= gs; spl1 *= gs;

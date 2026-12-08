@@ -10046,17 +10046,19 @@ function toast(msg) {
     }
   }
   /* v7: пост-«присутствие» (полка +дБ 3,2 кГц) по типам, доля параллельного «яркого эксайтера» (HP 2,5 кГц → насыщение → HP 4,5 кГц), нижний сплит (низ остаётся сухим и плотным) */
-  const PRES = { soft: 3.5, hard: 4.5, tube: 3, fold: 4.5, crush: 2.5, crushn: 2.5, gcrush: 2.5, dmp3: 1.2, tape: 2.5, tapep: 3, fuzz: 5, sat: 2.5, ringb: 2.5, amp: 5.5, ring: 2.5, mbh: 3, mbl: 2.5 };
-  const EXC = { soft: 1, hard: .8, tube: 1, fold: .7, crush: .4, crushn: .4, gcrush: .4, dmp3: 0, tape: .5, tapep: .8, fuzz: .6, sat: 0, ringb: .4, amp: 1, ring: .8, mbh: .8, mbl: 1 };
+  const bodyRms = (x) => { const k = 1 - Math.exp(-TAU * 1500 / SR); let z = 0, a = 0, c = 0; for (let i = 0; i < x.length; i++) { z += k * (x[i] - z); if (i % 3 === 0) { a += z * z; c++; } } return Math.sqrt(a / Math.max(1, c)); };   /* уровень «тела» (<1,5 кГц, однополюсный) */
+  const HFK = { hyperpop: .35, dnb: .7, jump: .72, experimental: .72, rage: .85, cinematic: .8, drill: .9, darkphonk: 1.15, lofi: 1.1, plugg: .9, glitchcore: .85, ambient: 1 };   /* v7: профильный множитель присутствия/эксайтера (чтобы и без того яркие профили не резало) */
+  const PRES = { soft: 3.5, hard: 4.5, tube: 3, fold: 4.5, crush: 4, crushn: 4, gcrush: 4, dmp3: 1.5, tape: 2.5, tapep: 3, fuzz: 5, sat: 2.5, ringb: 2.5, amp: 7, ring: 2.5, mbh: 3, mbl: 2.5 };
+  const EXC = { soft: 1, hard: .8, tube: 1, fold: .7, crush: .7, crushn: .7, gcrush: .7, dmp3: 0, tape: .5, tapep: .8, fuzz: .6, sat: 0, ringb: .4, amp: 1, ring: .8, mbh: .8, mbl: 1 };
   const NOSPLIT = new Set(['tape', 'tapep', 'ring', 'ringb', 'mbl', 'mbh', 'sat']);
   function distMatch(type, a, l, r, mix, ph, o) {   /* искажение на месте (стерео или моно, r=null); mix — параллельное смешивание. v7: низ (<split) сухой; после — присутствие и параллельный эксайтер; уровень сопоставлен по RMS «тела» (<1,5 кГц), а не полного спектра — иначе добавленные верха «съедаются» */
     if (!(a > .02) || !type) return; o = o || {}; const two = r && r !== l, rl = rmsOf(l), rr = two ? rmsOf(r) : rl, e = (rl + rr) / 2; if (e < 1e-5) return;
-    const ref = e * 2.6, mx = mix == null ? 1 : mix, bw = (o.bright || 1) * BRW, sp = NOSPLIT.has(type) ? 0 : (o.split || 150), pg = .8 * (PRES[type] || 3) * (.55 + .6 * Math.min(a, 1)) * bw * (o.pres == null ? 1 : o.pres), ex = (EXC[type] || 0) * (o.exc == null ? 1 : o.exc) * bw, body = biq('lp', 1500, .7071, 0);
+    const ref = e * 2.6, mx = mix == null ? 1 : mix, bw = (o.bright || 1) * BRW, sp = NOSPLIT.has(type) ? 0 : (o.split || 150), pg = .8 * (PRES[type] || 3) * (.55 + .6 * Math.min(a, 1)) * bw * (o.pres == null ? 1 : o.pres), ex = (EXC[type] || 0) * (o.exc == null ? 1 : o.exc) * bw;
     const chan = (X, phh) => {
       const w = X.slice(); distCh(type, a, w, ref, phh, o.t0 || 0); let out = w;
       if (sp > 0) { out = runBq(w, biq('hp', sp, .7071, 0)); const dl = runBq(X, biq('lp', sp, .7071, 0)); for (let i = 0; i < out.length; i++) out[i] += dl[i]; }
       if (pg > .2) runBq(out, biq('hs', 3200, .7071, pg), out);
-      const bd = rmsOf(runBq(X, body)), bw2 = rmsOf(runBq(out, body)), k = clampv(bd / (bw2 + 1e-9), .3, 3);
+      const bd = bodyRms(X), bw2 = bodyRms(out), k = clampv(bd / (bw2 + 1e-9), .3, 3);
       for (let i = 0; i < out.length; i++) out[i] *= k;
       if (ex > .05) {   /* параллельный эксайтер: верхи сухого сигнала → насыщение → только новые верха */
         const hp = runBq(X, biq('hp', 2500, .7071, 0)), eb = rmsOf(hp); if (eb > 1e-6) { const gx = (1.6 + 3.5 * a) / (eb * 2.6), y = new Float32Array(hp.length); for (let i = 0; i < y.length; i++) y[i] = sat(hp[i] * gx);
@@ -10171,9 +10173,9 @@ function toast(msg) {
   }
   /* --- профили: какие искажения, сколько, какой цвет шин/мастера и какие события-эффекты --- */
   const PDIST = {
-    darkphonk: { t: [['tape', 2.5], ['tapep', 2], ['tube', 2], ['fold', 1], ['mbl', 1.2], ['amp', 1], ['fuzz', .8]], a: .72, bd: ['tape', .3], b8: ['tube', .35], mc: ['tape', .32], xf: { revtail: .6, freeze: .4, gate: .3 }, mod: { flg: .15, phs: .25, apan: .15, fmt: .15 } },
+    darkphonk: { t: [['tape', 2.5], ['tapep', 2], ['tube', 2], ['fold', 1], ['mbl', 1.2], ['amp', .5], ['fuzz', .8]], a: .72, bd: ['tape', .3], b8: ['tube', .35], mc: ['tape', .32], xf: { revtail: .6, freeze: .4, gate: .3 }, mod: { flg: .15, phs: .25, apan: .15, fmt: .15 } },
     glitchcore: { t: [['crush', 2.5], ['gcrush', 2.5], ['crushn', 1], ['fold', 2], ['hard', 1.5], ['ringb', 1.5], ['ring', .5]], a: .78, bd: ['crush', .22], b8: ['fold', .2], mc: ['crush', .3], xf: { gate: 1, freeze: 1, revtail: .4 }, mod: { flg: .3, phs: .2, apan: .5, fmt: .4 } },
-    hyperpop: { t: [['soft', 2], ['sat', 2], ['tube', 1], ['mbh', 2], ['ringb', 1], ['fold', 1]], a: .44, bd: ['soft', .15], b8: ['soft', .2], mc: ['soft', .2], xf: { revtail: 1, gate: .5, freeze: .4 }, mod: { flg: .45, phs: .45, apan: .45, fmt: .3 } },
+    hyperpop: { t: [['soft', 2], ['sat', 2], ['tube', 1], ['mbh', 2], ['ringb', 1], ['fold', 1]], a: .34, bd: ['soft', .15], b8: ['soft', .2], mc: ['soft', .2], xf: { revtail: 1, gate: .5, freeze: .4 }, mod: { flg: .45, phs: .45, apan: .45, fmt: .3 } },
     rage: { t: [['fuzz', 3], ['hard', 2.5], ['amp', 1.5], ['fold', 2], ['tube', 1.5], ['sat', 1], ['mbh', 1]], a: .86, bd: ['hard', .2], b8: ['hard', .35], mc: ['hard', .25], xf: { gate: .5, revtail: .4, freeze: .2 }, mod: { flg: .2, phs: .2, apan: .2, fmt: .1 } },
     plugg: { t: [['soft', 2], ['sat', 1.5], ['tape', 1.5], ['tapep', 1], ['mbh', 1.5], ['ringb', .4]], a: .4, bd: ['tape', .12], b8: ['soft', .2], mc: ['tape', .15], xf: { revtail: 1, gate: .3, freeze: .3 }, mod: { flg: .3, phs: .4, apan: .4, fmt: .2 } },
     lofi: { t: [['tape', 3], ['tapep', 2], ['dmp3', 1.5], ['soft', 2], ['crushn', 1]], a: .42, bd: ['tape', .25], b8: ['tape', .2], mc: ['cass', .4], xf: { revtail: .4, freeze: .5, gate: .1, sweep: .6 }, mod: { flg: .1, phs: .35, apan: .3, fmt: .2 } },
@@ -10192,7 +10194,7 @@ function toast(msg) {
   function evoInit(S, P, ev) {
     ev = ev || {}; const seed = S.seed, cfg = distCfg(S.prof);
     let dkp = 1; if (P.clean) dkp = .08; else { if (P.dirty) dkp *= 1.9; if (P.crush) dkp *= 1.6; if (P.fuzz) dkp *= 1.5; } if (P.soft) dkp *= .7; if (P.dark) dkp *= 1.1;
-    const cm = !!P.crush && !P.clean, R5 = mkR(seed * 53 + 7); S.cm = cm; S.brw = P.bright && !P.clean ? 1.7 : 1; BRW = S.brw; DSPB = S.spb / 4;
+    const cm = !!P.crush && !P.clean, R5 = mkR(seed * 53 + 7); S.cm = cm; S.clean = !!P.clean; S.bw1 = !!P.bright && !P.clean; S.brw = (P.bright && !P.clean ? 1.7 : 1) * (HFK[S.prof.id] || 1); BRW = S.brw; DSPB = S.spb / 4;
     const dk = clampv(cfg.a * dkp, 0, 1); S.dkp = dkp; S.dk = dk;
     const tw = (role) => cfg.t.concat(cm ? [['crush', 1], ['crushn', 1], ['gcrush', 1]] : []).map(([t, w]) => [t, w * (cm && CRUSHT.has(t) ? 8 : 1) * (P.glitchc && t === 'gcrush' ? 6 : 1) * (P.fuzz && t === 'fuzz' ? 10 : 1) * (P.bright && (t === 'sat' || t === 'amp' || t === 'ringb' || t === 'tapep') ? 2 : 1) * (P.lofiw && (t === 'tape' || t === 'tapep' || t === 'dmp3') ? 3 : 1) * (P.dirty && (t === 'fold' || t === 'hard' || t === 'fuzz') ? 1.5 : 1)]);
     const dopt = (role, mul) => ({ w: tw(role), a: clampv(dk * mul, 0, 1), cm }), satK = P.clean ? .5 : P.dirty ? 1.25 : 1;
@@ -10510,7 +10512,7 @@ function toast(msg) {
     for (let i = 0; i < N; i++) { const a = sat(L[i] * drive) / nd, b = sat(R[i] * drive) / nd; if ((i & 1) === 0) { hL = Math.round(a * q) / q; hR = Math.round(b * q) / q; } l1 += lk * (hL - l1); l2 += lk * (l1 - l2); r1 += lk * (hR - r1); r2 += lk * (r1 - r2); L[i] = a * (1 - cm) + l2 * cm; R[i] = b * (1 - cm) + r2 * cm; }
     if (S.mcol) { const c = S.mcol; if (c[0] === 'cass') { distMatch('tape', c[1], L, R, .85, .4); if (!S.noise) addHiss(L, R, -46, S.seed); } else distMatch(c[0], c[1], L, R, .8, .2, { split: 110, pres: .8, exc: .8 }); }   /* v6: цвет мастера по профилю (до замера громкости) */
     if (S.noise) addHiss(L, R, -34, S.seed);
-    if (S.prof.bright || S.brw > 1) { const q = biq('hs', 5500, .7071, (S.prof.bright || 0) + (S.brw > 1 ? 2.2 : 0)); runBq(L, q, L); runBq(R, q, R); }   /* цвет мастера профиля: яркость */
+    if (S.prof.bright || S.bw1 || !S.clean) { const q = biq('hs', 5500, .7071, (S.prof.bright || 0) + (S.bw1 ? 2.2 : 0) + (S.clean ? 0 : 3.2 * S.dk * clampv(HFK[S.prof.id] || 1, .3, 1.3))); runBq(L, q, L); runBq(R, q, R); }   /* цвет мастера профиля: яркость */
     let env = 0; const thr = .3, at = Math.exp(-1 / (SR * .008)), rl = Math.exp(-1 / (SR * .12));   /* компрессор 3:1 */
     for (let i = 0; i < N; i++) { const a = Math.max(Math.abs(L[i]), Math.abs(R[i])); env = a > env ? at * env + (1 - at) * a : rl * env + (1 - rl) * a; if (env > thr) { const gn = Math.pow(env / thr, 1 / 3 - 1); L[i] *= gn; R[i] *= gn; } }
     if (secs) info0.secAdj = secShape(L, R, secs, secs.map((c) => c.db), .85, 5).map((a) => +a.toFixed(1));
@@ -10575,7 +10577,7 @@ function toast(msg) {
     const st = cacheStats(), samples = kit.files.slice();
     const info = { instM, spec: S.spec, evo: Object.assign({ n: S.evo.gen }, S.evo), dist: { types: S.distTypes, crushBits: S.crushBits, brw: S.brw, drums: S.bd, b808: S.b8d, master: S.mcol, dk: +S.dk.toFixed(2), noise: S.noise, sweep: S.sweepOn, xfx: E.fx.map((x) => x.k).filter((k) => k === 'gate' || k === 'revtail' || k === 'freeze') }, seed, profile: S.prof.ru, pid: S.prof.id, accent: S.accent, nLayers: S.nLayers, scache: { hit: SC.hit, miss: SC.miss, mb: +(SC.bytes / 1048576).toFixed(1) }, stab: S.stab, tex: { bed: S.tex.bed, n: ntex }, bpm: S.bpm, key: NOTE[S.root] + ' ' + MODE_RU[S.mode], mode: S.mode, genre: S.genre, userGenre: S.userGenre, lead: S.lead, counter: S.counter, inst, mkind: S.mkind + '/' + S.mkindB, kit: S.kit, packs: S.packs.slice(), nPacks: S.packs.length, wild: +S.wild.toFixed(2), b8: S.b8, fx: S.fx.name, duck: +S.fx.duck.toFixed(2),
       dur: N / SR, secs: E.secs.map((s) => ({ name: s.name, t0: s.t0, t1: s.t1 })), lufs: mi.lufs, peak: mi.peak, secAdj: mi.secAdj, stems, ms: Date.now() - t0, tm, form: S.form.map((f) => f.name + f.bars).join(' '), samples, nBuf: kit.nBuf, bufMB: +kit.mb.toFixed(2), cache: st, usedHits: used.size, nUsed: used.size, lib: LIB.stat, brkOn: !!kit.brk, rtys: Object.keys(rty).map((k) => rty[k]), kitFiles: samples.join(' ') };
-    info.line = 'seed ' + seed + ' · ' + info.key + ' · ' + S.bpm + ' bpm · ' + 'профиль ' + S.prof.ru + (S.accent ? ' (акцент ' + S.accent + ')' : '') + ' · ритм ' + S.genre + ' · ' + [rootOf(S.lead), rootOf(S.leadH) !== rootOf(S.lead) ? rootOf(S.leadH) : '', rootOf(S.counter), rootOf(S.pad), rootOf(S.arp)].filter(Boolean).join('/') + ' · 808 ' + S.b8 + ' · fx ' + S.fx.name + (S.distTypes.length ? ' (' + S.distTypes.map((t) => DT_RU[t] || t).join('/') + ')' : '') + (S.crushBits ? ' · краш ' + (S.crushBits[0] === S.crushBits[1] ? S.crushBits[0] : S.crushBits[0] + '–' + S.crushBits[1]) + ' бит' : '') + (S.brw > 1 ? ' · ярко' : '') + ' · эволюция ' + S.evo.gen + ' · паки ' + S.kit + ' (' + S.packs.length + ') · ' + kit.nBuf + ' сэмплов' + (LIB.stat && LIB.stat.inst.length ? ' · живые: ' + LIB.stat.inst.join('/') : '');
+    info.line = 'seed ' + seed + ' · ' + info.key + ' · ' + S.bpm + ' bpm · ' + 'профиль ' + S.prof.ru + (S.accent ? ' (акцент ' + S.accent + ')' : '') + ' · ритм ' + S.genre + ' · ' + [rootOf(S.lead), rootOf(S.leadH) !== rootOf(S.lead) ? rootOf(S.leadH) : '', rootOf(S.counter), rootOf(S.pad), rootOf(S.arp)].filter(Boolean).join('/') + ' · 808 ' + S.b8 + ' · fx ' + S.fx.name + (S.distTypes.length ? ' (' + S.distTypes.map((t) => DT_RU[t] || t).join('/') + ')' : '') + (S.crushBits ? ' · краш ' + (S.crushBits[0] === S.crushBits[1] ? S.crushBits[0] : S.crushBits[0] + '–' + S.crushBits[1]) + ' бит' : '') + (S.bw1 ? ' · ярко' : '') + ' · эволюция ' + S.evo.gen + ' · паки ' + S.kit + ' (' + S.packs.length + ') · ' + kit.nBuf + ' сэмплов' + (LIB.stat && LIB.stat.inst.length ? ' · живые: ' + LIB.stat.inst.join('/') : '');
     window.TSL.lastInfo = info;
     if (!opts.noStore) { try { poolAdd(S.gene); specSave(seed, P, S.spec); } catch (e) { } }
     return { L, R: Rr, sr: SR, info };

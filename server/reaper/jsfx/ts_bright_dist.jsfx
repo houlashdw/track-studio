@@ -51,7 +51,7 @@ dl = bq_run(cA, 1032, dl); dr = bq_run(cA, 1036, dr);
 slider9 > 0 ? ( dl = bq_run(cB, 1040, dl); dr = bq_run(cB, 1044, dr); );
 eh += 0.002 * ((hiL*hiL + hiR*hiR) - eh);
 ed += 0.002 * ((dl*dl + dr*dr) - ed);
-mk = ed > 1e-9 ? min(sqrt(eh / ed), 3) : 1;
+mk = ed > 0.000000001 ? min(sqrt(eh / ed), 3) : 1;
 mk < mks ? ( mks = mk; ) : ( mks += 0.0005 * (mk - mks); );
 dl *= mks * trim; dr *= mks * trim;
 spl0 = lowL + hiL * (1 - mixv) + dl * mixv;
