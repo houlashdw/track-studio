@@ -7,7 +7,7 @@ body.simple [data-tab="fx"], body.simple [data-tab="teach"], body.simple #lyrWra
 </style></head><body>
 <title>Трек Студия</title>
 <!-- TS-OTA -->
-<meta name="ts-version" content="14">
+<meta name="ts-version" content="15">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
@@ -10786,7 +10786,7 @@ function toast(msg) {
     prog(.62, 'Эффекты…'); await tick(); const ntex = renderTex(E, S, kit, mL, mR, dL, dR);
     const duM = duckCurve(N, kicks, S.fx.duck, .13, .012), duB = duckCurve(N, kicks, .75, .06, .018), duP = duckCurve(N, kicks, clampv(S.fx.duck + .22, .3, .75), .2, .015);   /* пэд приседает глубже (сайдчейн) */
     for (let i = 0; i < N; i++) { mL[i] = mL[i] * duM[i] + pL[i] * duP[i]; mR[i] = mR[i] * duM[i] + pR[i] * duP[i]; bs[i] *= duB[i]; }
-    E.fx.push(...planXfx(E, S)); applyFx(E, [mL, mR, bs], S);
+    E.fx.push(...planXfx(E, S)); applyFx(E, [mL, mR, bs], S); try { window.TSVIZ && TSVIZ.hook(E, S); } catch (e) { }   /* TS-VIZ: события для визуала */
     if (S.bd) distMatch(S.bd[0], S.bd[1], dL, dR, .7, .1, { split: 140, pres: .8, exc: .8 }); if (S.b8d) distMatch(S.b8d[0], S.b8d[1], bs, null, .8, .2, { split: 85, pres: .7, exc: .6 });   /* v6: цвет шин ударных и 808 */
     S.sweepOn = !!(S.xw && S.xw.sweep && mkR(seed * 77 + 1)() < Math.min(.9, S.xw.sweep * .7)); if (S.sweepOn) busSweep(mL, mR, S);
     const rv = reverb(snd, N, S.fx, S.dark || S.vec[DI.warm] > .75); delayFx(dsn, N, S.spb / 4, mL, mR, S.fx.dfb, S.fx.dlv, .5, S.fx.dl[0], S.fx.dl[1]);
@@ -10915,6 +10915,354 @@ function toast(msg) {
 
 </script>
 <!-- TS-LOCAL-END -->
+<!-- TS-VIZ-BEGIN -->
+<style>
+#vizRow{margin-top:6px}
+#vizBox{margin-top:8px}
+#vizCv{display:block;width:100%;max-width:340px;height:auto;aspect-ratio:9/16;margin:0 auto;border-radius:14px;background:#000}
+#vizMsg{font-size:12px;margin:6px 2px 0;min-height:1em}
+</style>
+<script>
+/* ===== Визуал (TS-VIZ): анимация по событиям композиции (TSL.lastEvents), время берём у <audio> (currentTime). Без событий (сервер/чужой mp3) — AnalyserNode с онсетами ===== */
+(function () {
+  'use strict';
+  const W = 720, H = 1280, TAU = Math.PI * 2;
+  const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
+  const r3 = (x) => Math.round(x * 1000) / 1000;
+  const hash = (a, b) => { let h = Math.imul((a | 0) + 0x9e3779b9 | 0, 0x85ebca6b) ^ Math.imul((b | 0) + 0x27d4eb2f | 0, 0xc2b2ae35); h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d); h ^= h >>> 12; return (h >>> 0) / 4294967296; };
+  const lbt = (a, x) => { let lo = 0, hi = a.length; while (lo < hi) { const m = (lo + hi) >> 1; if (a[m][0] < x) lo = m + 1; else hi = m; } return lo; };   /* первый индекс с t >= x */
+  const li = (a, t) => lbt(a, t + 1e-7) - 1;   /* последний индекс с t <= t */
+  const hsl = (h, s, l, a) => 'hsla(' + (((h % 360) + 360) % 360).toFixed(0) + ',' + s + '%,' + l + '%,' + clamp(a == null ? 1 : a, 0, 1).toFixed(3) + ')';
+  const SC = {
+    xerox: { name: 'Ксерокс', bg: '#0b0b0b', ink: '#f2f2f2', lc: '#f2f2f2', hi: '#ff2d4f', a1: '#18f0ff', a2: '#ff2d4f', ring: '#ff2d4f', mode: 'ring', grain: .16, sh: 1, lines: 1 },
+    neon: { name: 'Неон-сетка', bg: '#07020f', ink: '#ffd23f', lc: '#2ef2ff', hi: '#ff6ad5', a1: '#2ef2ff', a2: '#ff6ad5', ring: '#ffd23f', mode: 'grid', grain: 0, sh: .9 },
+    fog: { name: 'Туман', bg: '#081013', ink: '#cfe6ea', lc: '#cfe6ea', hi: '#ffffff', a1: '#7fe0d0', a2: '#c8a8ff', ring: '#cfe6ea', mode: 'fog', grain: 0, sh: .55 },
+    pastel: { name: 'Пастель', bg: '#f6e8ff', ink: '#6b3cff', lc: '#6b3cff', hi: '#ff5fbf', a1: '#ff7fd0', a2: '#6fe3ff', ring: '#6b3cff', mode: 'bubble', grain: 0, sh: .8 },
+    tunnel: { name: 'Туннель', bg: '#030305', ink: '#ffffff', lc: '#ffffff', hi: '#ffb000', a1: '#ffb000', a2: '#00ffa3', ring: '#ffffff', mode: 'tunnel', grain: 0, sh: 1.1, lines: 1 }
+  };
+  const SCENE_OF = { glitchcore: 'xerox', rage: 'xerox', cinematic: 'neon', plugg: 'neon', experimental: 'neon', darkphonk: 'fog', lofi: 'fog', ambient: 'fog', hyperpop: 'pastel', jump: 'tunnel', dnb: 'tunnel', drill: 'tunnel' };
+  const SKEYS = Object.keys(SC);
+  const DUR = { stutter: .25, chop: .2, gap: .25, tape: .5, gate: .3, freeze: .4, revtail: .6, crush: .3 };
+  const PIX = { freeze: 1, tape: 1, crush: 1 };
+  const EMPTY = { sections: [], kick: [], snare: [], hat: [], perc: [], b808: [], lead: [], arp: [], stab: [], pad: [], fx: [], palette: { hue: 200, grain: null, glitch: 0, crush: 0, profile: '' } };
+  const VZ = { ev: null, live: false, forced: null, open: false, cv: null, g: null, off: null, og: null, sm: null, sg: null, noise: null, pat: null, scan: null, an: null, ctx: null, src: null, dest: null, routed: false, fq: null, last: 0, lt: -9, lk: -9, ls: -9, eb: 0, eh: 0, es: 0, lh: -9, rec: null, raf: 0, ms: 0 };
+
+  /* ---------- событийный экспорт: вызывается из generate() после планирования эффектов ---------- */
+  function hook(E, S) {
+    const K = [], Sn = [], Hh = [], Pc = [], B = [], L = [], A = [], St = [], Pd = new Map(), FX = [], SEC = [];
+    for (const e of E.drums) { const p = [r3(e.t), r3(clamp(e.v * (e.g || 1), 0, 1.5))]; if (e.id === 'kick') K.push(p); else if (e.id === 'snare') Sn.push(p); else if (e.id === 'hat' || e.id === 'hat2' || e.id === 'ohat') Hh.push(p); else Pc.push(p); }
+    for (const e of E.bass.concat(E.bl || [])) B.push([r3(e.t), r3(e.d), e.m, r3(e.v)]);
+    for (const e of E.inst) {
+      if (e.ty === S.pad) { const k = e.t.toFixed(3); if (!Pd.has(k)) Pd.set(k, [r3(e.t), r3(e.d), []]); Pd.get(k)[2].push(e.m); }
+      else if (e.ty === S.arp) A.push([r3(e.t), r3(e.d), e.m, r3(e.v)]);
+      else if (e.ty === S.stab) St.push([r3(e.t), r3(e.d), e.m, r3(e.v)]);
+      else L.push([r3(e.t), r3(e.d), e.m, r3(e.v)]);
+    }
+    for (const f of E.fx.concat(E.tex || [])) FX.push({ t: r3(f.t), type: f.k === 'tapestop' ? 'tape' : f.k === 'rev' ? 'revtail' : f.k });
+    for (const s of E.secs) SEC.push({ name: s.name, t0: r3(s.t0), t1: r3(s.t1) });
+    const byT = (a) => a.sort((x, y) => x[0] - y[0]);
+    const hue = Math.round((S.root || 0) * 30 + ((S.seed * 47) % 360)) % 360;
+    window.TSL.lastEvents = { seed: S.seed, bpm: r3(S.bpm), dur: r3(E.dur), sections: SEC, kick: byT(K), snare: byT(Sn), hat: byT(Hh), perc: byT(Pc), b808: byT(B), lead: byT(L), arp: byT(A), stab: byT(St), pad: [...Pd.values()].sort((x, y) => x[0] - y[0]), fx: FX.sort((x, y) => x.t - y.t), palette: { hue, grain: (S.tex && S.tex.bed) || null, glitch: clamp(S.prof.glitch || 0, 0, 1), crush: S.crushBits ? 1 : 0, profile: S.prof.id } };
+  }
+
+  /* ---------- состояние секции: calm 0.35 / hook 1 / break 0.5, плавный переход 1,1 с ---------- */
+  const isHook = (n) => /hook|хук|chorus|припев/i.test(n || '');
+  const isBrk = (n) => /brk|break|брейк|bridge|интро|intro|outro/i.test(n || '');
+  function secState(ev, t) {
+    const S = ev.sections || []; let i = -1; for (let k = 0; k < S.length; k++) if (S[k].t0 <= t) i = k;
+    const cur = S[Math.max(0, i)], prv = S[Math.max(0, i - 1)];
+    const lev = (s) => (s ? (isHook(s.name) ? 1 : isBrk(s.name) ? .5 : .35) : .5);
+    const mx = cur ? clamp((t - cur.t0) / 1.1, 0, 1) : 1, sm = mx * mx * (3 - 2 * mx);
+    const I = lev(prv) + (lev(cur) - lev(prv)) * sm;
+    return { I, dh: (I - .5) * 50 };
+  }
+  function fxState(ev, t) {   /* самый сильный активный fx-эффект: тип и огибающая 1 → 0 */
+    let type = null, a = 0;
+    for (const f of ev.fx) { if (f.t > t) break; const d = DUR[f.type] || .3, age = t - f.t; if (age < d) { const v = 1 - age / d; if (v > a) { a = v; type = f.type; } } }
+    return { type, a };
+  }
+  function blobFill(g, x, y, r, h, a) { const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, hsl(h, 60, 50, a)); gr.addColorStop(1, hsl(h, 60, 40, 0)); g.fillStyle = gr; g.fillRect(0, 0, W, H); }
+
+  /* ---------- фон сцен ---------- */
+  function padField(g, ev, t, hu) {   /* медленное цветовое поле: пэд, кроссфейд 0,6 с */
+    const i = li(ev.pad, t); if (i < 0) return; const p = ev.pad[i]; if (!p[2].length) return;
+    blobFill(g, W * .5, H * .5, W * 1.1, hu + (Math.min.apply(null, p[2]) % 12) * 30 + 20, .24 * clamp((t - p[0]) / .6, 0, 1));
+  }
+  function bgXerox(g, t, P) {   /* ксерокс: зерно и редкие белые полосы-сбои */
+    if (!VZ.pat) VZ.pat = g.createPattern(VZ.noise, 'repeat');
+    g.globalAlpha = P.grain; g.fillStyle = VZ.pat; g.save(); g.translate(hash(Math.floor(t * 20), 1) * 128, hash(Math.floor(t * 20), 2) * 128); g.fillRect(-128, -128, W + 256, H + 256); g.restore();
+    const q = Math.floor(t * 6); g.fillStyle = P.ink;
+    for (let k = 0; k < 2; k++) { if (hash(q, k + 40) < .5) continue; g.globalAlpha = .5; g.fillRect(0, hash(q, k) * H, W, 2 + hash(q, k + 9) * 6); }
+    g.globalAlpha = 1;
+  }
+  function bgGrid(g, t, P, hu, I) {   /* неон-сетка: солнце и перспективная решётка, скорость растёт с секцией */
+    const hz = H * .56, sp = t * (.6 + .6 * I), cx = W / 2;
+    const sg = g.createLinearGradient(0, hz - 300, 0, hz); sg.addColorStop(0, P.a2); sg.addColorStop(1, P.a1);
+    g.globalAlpha = .85; g.fillStyle = sg; g.beginPath(); g.arc(cx, hz - 170, 200, 0, TAU); g.fill();
+    g.globalAlpha = 1; g.fillStyle = P.bg; for (let k = 0; k < 5; k++) g.fillRect(cx - 220, hz - 120 + k * 12 + k * k * 5, 440, 3 + k * 2);
+    g.strokeStyle = P.a1; g.lineWidth = 2; g.globalAlpha = .55; g.beginPath();
+    for (let i = 0; i < 14; i++) { const z = (i / 14 + sp * .35) % 1, y = hz + (H - hz) * z * z; g.moveTo(0, y); g.lineTo(W, y); }
+    for (let j = -9; j <= 9; j++) { g.moveTo(cx + j * 8, hz); g.lineTo(cx + j * W * .2, H); }
+    g.stroke(); g.globalAlpha = 1;
+  }
+  function bgFog(g, t, hu) {   /* туман: пять дрейфующих пятен */
+    for (let i = 0; i < 5; i++) {
+      const x = W * (.5 + .34 * Math.sin(t * .07 + i * 1.7)), y = H * (.32 + .42 * Math.sin(t * .05 + i * 2.3 + 1)), r = W * (.6 + .15 * Math.sin(t * .09 + i));
+      blobFill(g, x, y, r, hu + i * 18, .3);
+    }
+  }
+  function bgBubble(g, t, hu) {   /* пастель: пузыри всплывают */
+    for (let i = 0; i < 24; i++) {
+      const sp = 30 + hash(i, 5) * 60, u = (t * sp / (H + 200) + hash(i, 6)) % 1, y = H + 100 - u * (H + 200), x = W * hash(i, 9) + Math.sin(t * .6 + i) * 18, r = 10 + hash(i, 4) * 44;
+      g.fillStyle = hsl(hu + hash(i, 8) * 120 - 40, 80, 76, .4); g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill();
+    }
+  }
+  function bgTunnel(g, t, ev, hu, I) {   /* туннель: кик толкает глубину вперёд (камера) */
+    let push = 0; const K = ev.kick, ki = li(K, t);
+    for (let j = ki; j >= 0 && j > ki - 4; j--) push += K[j][1] * Math.exp(-(t - K[j][0]) * 5);
+    const z = t * (.4 + .3 * I) + push * .07;
+    g.lineJoin = 'round';
+    for (let i = 0; i < 16; i++) {
+      const u = (i / 16 + z) % 1, R = 14 + 980 * Math.pow(u, 3), rot = t * .15 + i * .09;
+      g.globalAlpha = clamp(u * 1.2, 0, 1); g.strokeStyle = hsl(hu + i * 10, 100, 60); g.lineWidth = 1 + 7 * u; g.beginPath();
+      for (let k = 0; k <= 6; k++) { const an = rot + k * TAU / 6, x = W * .5 + Math.cos(an) * R, y = H * .52 + Math.sin(an) * R * 1.35; if (k) g.lineTo(x, y); else g.moveTo(x, y); }
+      g.stroke();
+    }
+    g.globalAlpha = 1;
+  }
+
+  /* ---------- события ---------- */
+  function hats(g, ev, t, P) {   /* хэты: искры разлетаются от центра */
+    const Hh = ev.hat; let i = lbt(Hh, t - .4); g.fillStyle = P.ink;
+    for (; i < Hh.length && Hh[i][0] <= t; i++) {
+      const age = t - Hh[i][0], a0 = clamp(1 - age / .4, 0, 1) * clamp(Hh[i][1] * 1.5, 0, 1);
+      for (let j = 0; j < 3; j++) {
+        const ang = hash(i, j) * TAU, sp = 260 + hash(i, j + 9) * 700, x = W * .5 + Math.cos(ang) * sp * age, y = H * .52 + Math.sin(ang) * sp * age;
+        g.globalAlpha = a0; g.fillRect(x, y, 2 + 3 * hash(i, j + 3), 2 + 3 * hash(i, j + 4));
+      }
+    }
+    g.globalAlpha = 1;
+  }
+  function leads(g, ev, t, P, I) {   /* лиды: x = время (лента к плейхеду), y = высота ноты */
+    const pps = W * .34, px = W * .5, L = ev.lead; let i = lbt(L, t - 1.5), x0 = null, y0 = null;
+    g.lineCap = 'round'; g.lineJoin = 'round';
+    for (; i < L.length && L[i][0] < t + 2.2; i++) {
+      const n = L[i], x = px + (n[0] - t) * pps, w = Math.max(5, n[1] * pps), y = H * .2 + (1 - clamp((n[2] - 48) / 30, 0, 1)) * H * .46, end = n[0] + n[1];
+      g.globalAlpha = end < t ? .22 : 1; g.fillStyle = n[0] <= t && t < end ? P.hi : P.lc; g.fillRect(x, y - 3, w, 6);
+      if (x0 !== null) { g.globalAlpha = .7; g.strokeStyle = P.lc; g.lineWidth = 2 + 2 * I; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x, y); g.stroke(); }
+      x0 = x; y0 = y;
+    }
+    g.globalAlpha = .25; g.fillStyle = P.lc; g.fillRect(px, 0, 2, H); g.globalAlpha = 1;
+  }
+  function arps(g, ev, t, P, hu) {   /* арпеджио: точки по орбите, радиус от высоты */
+    const A = ev.arp; for (let i = lbt(A, t - .6); i < A.length && A[i][0] <= t; i++) {
+      const n = A[i], age = t - n[0], a = 1 - age / .5; if (a <= 0) continue;
+      const ang = age * 5 + i * .7, R = W * (.18 + .22 * clamp((n[2] - 55) / 22, 0, 1));
+      g.globalAlpha = a; g.fillStyle = hsl(hu + 60, 100, 70); g.beginPath(); g.arc(W * .5 + Math.cos(ang) * R, H * .45 + Math.sin(ang) * R * .8, 3 + 6 * clamp(n[3], 0, 1), 0, TAU); g.fill();
+    }
+    g.globalAlpha = 1;
+  }
+  function bass(g, ev, t, P, hu) {   /* 808: масса, размер от высоты ноты и velocity, волны от удара */
+    const B = ev.b808, i = li(B, t); if (i < 0) return; const n = B[i], age = t - n[0]; if (age > 1.4) return;
+    const nrm = clamp((n[2] - 28) / 36, 0, 1), v = clamp(n[3], .2, 1.2), y = H * (.86 - .08 * nrm), R = W * (.42 - .2 * nrm) * (.55 + .45 * v) * (1 + .18 * Math.exp(-age * 7));
+    const gr = g.createRadialGradient(W / 2, y, 0, W / 2, y, R); gr.addColorStop(0, hsl(hu + 10, 100, 58, .85)); gr.addColorStop(.7, hsl(hu + 30, 100, 40, .35)); gr.addColorStop(1, hsl(hu, 100, 30, 0));
+    g.fillStyle = gr; g.beginPath(); g.arc(W / 2, y, R, 0, TAU); g.fill();
+    g.strokeStyle = P.ink; g.lineWidth = 3;
+    for (let k = 0; k < 3; k++) { const rr = R * .6 + age * (480 + 160 * k) - k * 90; if (rr <= 0 || rr > W * 1.2) continue; g.globalAlpha = clamp((1 - age / 1.1) * .5 * v, 0, 1) * (1 - k * .25); g.beginPath(); g.arc(W / 2, y, rr, 0, TAU); g.stroke(); }
+    g.globalAlpha = 1;
+  }
+  function kicks(g, ev, t, P, I) {   /* кик: ударная волна-кольцо и вспышка */
+    const K = ev.kick, i = li(K, t); let amp = 0;
+    for (let j = i; j >= 0 && j > i - 3; j--) {
+      const age = t - K[j][0]; if (age > .9) break; const v = K[j][1], e = Math.exp(-age * 7); amp = Math.max(amp, v * e);
+      g.globalAlpha = clamp(v * (1 - age / .9), 0, 1); g.strokeStyle = P.ring; g.lineWidth = 2 + 12 * e; g.beginPath(); g.arc(W * .5, H * .52, 40 + age * 820, 0, TAU); g.stroke();
+    }
+    g.globalAlpha = 1;
+    if (amp > .01) { g.globalCompositeOperation = 'lighter'; g.fillStyle = 'rgba(255,255,255,' + (.3 * P.sh * amp * (.6 + .6 * I)).toFixed(3) + ')'; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'source-over'; }
+    return amp;
+  }
+  function snare(g, ev, t, P) {   /* снейр: горизонтальные вспышки-полосы */
+    const S = ev.snare, i = li(S, t); if (i < 0) return 0;
+    const a = S[i][1] * Math.exp(-(t - S[i][0]) * 16);
+    if (a > .03) {
+      g.globalCompositeOperation = 'lighter'; g.fillStyle = P.a2; const q = Math.floor(t * 40);
+      for (let k = 0; k < 6; k++) { g.globalAlpha = clamp(a * .7, 0, 1); g.fillRect(0, hash(q, k) * H, W, 3 + hash(k, q + 3) * 22); }
+      g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+    }
+    return a;
+  }
+  function spectrum(g, P) {   /* запасной режим без событий: полоски спектра внизу */
+    const f = VZ.fq, n = 56, bw = W / n; g.globalAlpha = .45; g.fillStyle = P.a1;
+    for (let k = 0; k < n; k++) { const v = f[k * 2 + 1] / 255; g.fillRect(k * bw + 1, H - 12 - v * H * .22, bw - 2, v * H * .22); }
+    g.globalAlpha = 1;
+  }
+  function post(g, t, fx, sA, I) {   /* глитч: пикселизация, реверс-смаз, сдвиг полос и RGB-призрак */
+    const k = Math.max(fx.a * (.5 + .5 * I), sA * 1.6); if (k < .04) return;
+    const og = VZ.og, off = VZ.off;
+    og.globalCompositeOperation = 'source-over'; og.globalAlpha = 1; og.clearRect(0, 0, W, H); og.drawImage(VZ.cv, 0, 0);
+    if (fx.type && PIX[fx.type] && fx.a > .15) {
+      VZ.sg.clearRect(0, 0, VZ.sm.width, VZ.sm.height); VZ.sg.drawImage(off, 0, 0, VZ.sm.width, VZ.sm.height);
+      g.imageSmoothingEnabled = false; g.drawImage(VZ.sm, 0, 0, W, H); g.imageSmoothingEnabled = true;
+    } else if (fx.type === 'revtail') {
+      g.globalCompositeOperation = 'lighter'; g.globalAlpha = .4 * fx.a; g.save(); g.translate(0, H); g.scale(1, -.45); g.drawImage(off, 0, 0); g.restore(); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+    }
+    const q = Math.floor(t * 16), n = 4 + Math.floor(hash(q, 11) * 6);
+    for (let j = 0; j < n; j++) { const y = hash(q, j) * H, hh = 8 + hash(j + 5, q + 1) * 70, dx = (hash(j + 7, q) - .5) * 170 * k; g.drawImage(off, 0, y, W, hh, dx, y, W, hh); }
+    g.globalCompositeOperation = 'lighter'; g.globalAlpha = .3 * k; g.drawImage(off, 10 * k, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+  }
+
+  /* ---------- кадр: порядок слоёв — фон, пэд, сцена, хэты, лид, арп, 808, кик, снейр, спектр, сканлайны, глитч ---------- */
+  function frame(g, ev, t) {
+    const pal = ev.palette || EMPTY.palette, sn = VZ.forced || SCENE_OF[pal.profile] || 'tunnel', P = SC[sn];
+    const st = secState(ev, t), hu = (pal.hue || 0) + st.dh, I = st.I;
+    g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.imageSmoothingEnabled = true;
+    g.fillStyle = P.bg; g.fillRect(0, 0, W, H);
+    padField(g, ev, t, hu);
+    if (P.mode === 'ring') bgXerox(g, t, P); else if (P.mode === 'grid') bgGrid(g, t, P, hu, I); else if (P.mode === 'fog') bgFog(g, t, hu); else if (P.mode === 'bubble') bgBubble(g, t, hu); else bgTunnel(g, t, ev, hu, I);
+    hats(g, ev, t, P); leads(g, ev, t, P, I); arps(g, ev, t, P, hu); bass(g, ev, t, P, hu);
+    kicks(g, ev, t, P, I); const sA = snare(g, ev, t, P);
+    if (ev.live && VZ.fq) spectrum(g, P);
+    if (P.lines) { g.globalAlpha = 1; g.fillStyle = VZ.scan; g.fillRect(0, 0, W, H); }
+    post(g, t, fxState(ev, t), sA, I);
+  }
+
+  /* ---------- холст и текстуры ---------- */
+  function mkCanvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
+  function ensureCanvas() {
+    if (!VZ.cv) VZ.cv = mkCanvas(W, H);
+    if (!VZ.g) VZ.g = VZ.cv.getContext('2d');
+    if (VZ.off) return;
+    VZ.off = mkCanvas(W, H); VZ.og = VZ.off.getContext('2d'); VZ.sm = mkCanvas(90, 160); VZ.sg = VZ.sm.getContext('2d');
+    const nz = mkCanvas(128, 128), n = nz.getContext('2d'), id = n.createImageData(128, 128);
+    for (let y = 0; y < 128; y++) for (let x = 0; x < 128; x++) { const v = hash(x, y) < .5 ? 255 : 0, o = (y * 128 + x) * 4; id.data[o] = id.data[o + 1] = id.data[o + 2] = v; id.data[o + 3] = 255; }
+    n.putImageData(id, 0, 0); VZ.noise = nz;
+    const sc = mkCanvas(4, 4), s = sc.getContext('2d'); s.fillStyle = 'rgba(0,0,0,.35)'; s.fillRect(0, 0, 4, 2); VZ.scan = VZ.g.createPattern(sc, 'repeat');
+  }
+
+  /* ---------- запасной режим: онсеты с AnalyserNode (кик/снейр/хэт) ---------- */
+  function audioCtx() { if (!VZ.ctx) VZ.ctx = new (window.AudioContext || window.webkitAudioContext)(); return VZ.ctx; }
+  function mediaSrc() { if (!VZ.src) { const ctx = audioCtx(); VZ.src = ctx.createMediaElementSource(au); VZ.src.connect(ctx.destination); } return VZ.src; }
+  function analyser() {
+    if (!VZ.an) { VZ.an = audioCtx().createAnalyser(); VZ.an.fftSize = 512; VZ.an.smoothingTimeConstant = .6; mediaSrc().connect(VZ.an); VZ.fq = new Uint8Array(VZ.an.frequencyBinCount); }
+    return VZ.an;
+  }
+  function liveEv() { return { live: true, sections: [], kick: [], snare: [], hat: [], perc: [], b808: [], lead: [], arp: [], stab: [], pad: [], fx: [], palette: { hue: 200, grain: null, glitch: 0, crush: 0, profile: '' } }; }
+  function analyse(t) {
+    const ev = VZ.ev; if (!ev || !VZ.an) return;
+    if (Math.abs(t - VZ.lt) > .6) { ev.kick.length = ev.snare.length = ev.hat.length = 0; VZ.eb = VZ.eh = 0; VZ.lk = VZ.ls = VZ.lh = -9; }
+    VZ.lt = t; const f = VZ.fq; VZ.an.getByteFrequencyData(f);
+    let b = 0, s = 0, h = 0; for (let i = 1; i < 4; i++) b += f[i]; for (let i = 40; i < 100; i++) s += f[i]; for (let i = 120; i < 200; i++) h += f[i]; b /= 3; s /= 60; h /= 80;
+    if (b > VZ.eb * 1.35 + 12 && t - VZ.lk > .2) { ev.kick.push([r3(t), clamp(b / 255, .3, 1)]); VZ.lk = t; }
+    if (s > VZ.es * 1.5 + 6 && t - VZ.ls > .12) { ev.snare.push([r3(t), clamp(s / 255, .3, 1)]); VZ.ls = t; }
+    if (h > VZ.eh * 1.5 + 6 && t - VZ.lh > .08) { ev.hat.push([r3(t), clamp(h / 255, .2, 1)]); VZ.lh = t; }
+    VZ.eb = VZ.eb * .92 + b * .08; VZ.eh = VZ.eh * .92 + h * .08; VZ.es = (VZ.es || 0) * .92 + s * .08;
+  }
+
+  /* ---------- вывод кадра и цикл ---------- */
+  function paint(t) {
+    ensureCanvas(); const t0 = performance.now();
+    if (VZ.live && VZ.an) analyse(t);
+    frame(VZ.g, VZ.ev || EMPTY, t); VZ.ms = performance.now() - t0;
+  }
+  function loop(now) {
+    VZ.raf = 0; if (!VZ.open || !au || au.paused || au.ended) return;
+    if (now - VZ.last >= 31) { VZ.last = now; paint(au.currentTime); }   /* ~30 fps: батарея */
+    VZ.raf = requestAnimationFrame(loop);
+  }
+
+  /* ---------- видео: MediaRecorder на canvas.captureStream(30) + звук через MediaStreamDestination, в реальном времени ---------- */
+  function pickMime() {
+    const M = window.MediaRecorder; if (!M || !VZ.cv || !VZ.cv.captureStream || !M.isTypeSupported) return null;
+    for (const [m, e] of [['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'mp4'], ['video/webm;codecs=vp9,opus', 'webm'], ['video/webm;codecs=vp8,opus', 'webm'], ['video/webm', 'webm']]) if (M.isTypeSupported(m)) return { m, e };
+    return null;
+  }
+  function setMsg(s) { const m = document.getElementById('vizMsg'); if (m) m.textContent = s; }
+  async function shareVideo(blob, ext) {
+    const name = 'track_video_' + (VZ.ev && VZ.ev.seed != null ? VZ.ev.seed : 'x') + '.' + ext, A = window.TSAndroid;
+    try {
+      if (A && A.finishKeep && A.shareKept) {
+        const id = A.begin(name, blob.type || 'video/' + ext), CH = 393216;
+        for (let o = 0; o < blob.size; o += CH) { const b = new Uint8Array(await blob.slice(o, o + CH).arrayBuffer()); let t = ''; for (let i = 0; i < b.length; i += 32768) t += String.fromCharCode.apply(null, b.subarray(i, i + 32768)); if (!A.chunk(id, btoa(t))) throw new Error('не записалось'); }
+        const r = A.finishKeep(id); if (/^error/.test(r)) throw new Error(r);
+        if (!A.shareKept('Поделиться видео')) throw new Error('нечего отправлять');
+        setMsg('Видео сохранено в Загрузки/TrackStudio.'); return;
+      }
+      const f = new File([blob], name, { type: blob.type });
+      if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: name }); setMsg('Видео готово.'); return; }
+      const u = URL.createObjectURL(blob), a = document.createElement('a'); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000);
+      setMsg('Видео сохранено: ' + name + '.');
+    } catch (e) { if (!(e && e.name === 'AbortError')) setMsg('Видео не отправлено: ' + ((e && e.message) || e)); }
+  }
+  async function record() {
+    if (VZ.rec) { VZ.rec.stop(); return; }
+    const mt = pickMime(); if (!mt || !au.src) { setMsg('Видео недоступно: в этом браузере нет MediaRecorder.'); return; }
+    try {
+      const ctx = audioCtx(); if (ctx.state === 'suspended') await ctx.resume();
+      const src = mediaSrc(); if (!VZ.dest) VZ.dest = ctx.createMediaStreamDestination(); if (!VZ.routed) { src.connect(VZ.dest); VZ.routed = true; }
+      const stream = new MediaStream([...VZ.cv.captureStream(30).getVideoTracks(), ...VZ.dest.stream.getAudioTracks()]);
+      const chunks = [], rec = new MediaRecorder(stream, { mimeType: mt.m, videoBitsPerSecond: 3000000, audioBitsPerSecond: 160000 });
+      rec.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
+      const done = new Promise((ok) => { rec.onstop = ok; });
+      VZ.rec = rec; VZ.open = true; au.pause(); au.currentTime = 0; rec.start(1000);
+      const tick = setInterval(() => setMsg('Запись: ' + au.currentTime.toFixed(0) + ' / ' + (au.duration || 0).toFixed(0) + ' с (в реальном времени)'), 500);
+      const endH = () => { if (VZ.rec) VZ.rec.stop(); }; au.addEventListener('ended', endH, { once: true });
+      await au.play(); await done;
+      clearInterval(tick); au.removeEventListener('ended', endH); VZ.rec = null; au.pause(); updateRecBtn();
+      await shareVideo(new Blob(chunks, { type: mt.m.split(';')[0] }), mt.e);
+    } catch (e) { VZ.rec = null; updateRecBtn(); setMsg('Не вышло записать видео: ' + ((e && e.message) || e)); }
+  }
+
+  /* ---------- выбор трека: события только для локального трека текущего сида; для остальных — онсеты ---------- */
+  let au = null, row = null, box = null, btnOpen = null, btnScene = null, btnRec = null;
+  function updateRecBtn() { if (btnRec) btnRec.textContent = VZ.rec ? 'Стоп' : 'Видео'; }
+  function sceneName() { return SC[VZ.forced || SCENE_OF[(VZ.ev && VZ.ev.palette && VZ.ev.palette.profile) || ''] || 'tunnel'].name; }
+  function chooseTrack() {
+    const local = typeof CLOUD !== 'undefined' && CLOUD.local && window.TSL && TSL.lastEvents && TSL.lastEvents.seed === CLOUD.seed;
+    VZ.live = !local; VZ.ev = local ? TSL.lastEvents : liveEv(); VZ.lt = -9; VZ.lk = VZ.ls = VZ.lh = -9; VZ.eb = VZ.eh = VZ.es = 0;
+    if (btnScene) btnScene.textContent = 'Сцена: ' + sceneName();
+  }
+  function startLoop() { if (!VZ.raf && VZ.open) VZ.raf = requestAnimationFrame(loop); }
+  function setOpen(on) {
+    VZ.open = on; box.hidden = !on; btnOpen.textContent = on ? 'Скрыть визуал' : 'Визуал';
+    if (!on) { if (VZ.rec) VZ.rec.stop(); return; }
+    ensureCanvas(); chooseTrack(); setMsg('');
+    if (VZ.live) { try { analyser(); if (VZ.ctx && VZ.ctx.state === 'suspended') VZ.ctx.resume(); } catch (e) { setMsg('Звук не подключился, визуал без онсетов.'); } }
+    if (!pickMime()) { btnRec.hidden = true; setMsg('Видео недоступно: в этом браузере нет MediaRecorder.'); } else btnRec.hidden = false;
+    paint(au.currentTime || 0); startLoop();
+  }
+
+  function init() {
+    au = document.getElementById('cloudAudio'); if (!au) return;
+    row = document.createElement('div'); row.id = 'vizRow'; row.className = 'nrow'; row.hidden = true;
+    row.innerHTML = '<button type="button" class="ghost" id="vizBtn">Визуал</button>';
+    box = document.createElement('div'); box.id = 'vizBox'; box.hidden = true;
+    box.innerHTML = '<canvas id="vizCv" width="720" height="1280" aria-label="Визуал"></canvas><div class="nrow"><button type="button" class="ghost" id="vizScene">Сцена</button><button type="button" class="ghost" id="vizRec">Видео</button><button type="button" class="ghost" id="vizClose">Скрыть</button></div><p class="hint" id="vizMsg" aria-live="polite"></p>';
+    au.insertAdjacentElement('afterend', row); row.insertAdjacentElement('afterend', box);
+    btnOpen = document.getElementById('vizBtn'); btnScene = document.getElementById('vizScene'); btnRec = document.getElementById('vizRec');
+    VZ.cv = document.getElementById('vizCv'); VZ.g = VZ.cv.getContext('2d'); ensureCanvas();
+    btnOpen.onclick = () => setOpen(!VZ.open);
+    document.getElementById('vizClose').onclick = () => setOpen(false);
+    btnScene.onclick = () => { const k = VZ.forced ? SKEYS.indexOf(VZ.forced) + 1 : 0; VZ.forced = k >= SKEYS.length ? null : SKEYS[k]; btnScene.textContent = 'Сцена: ' + (VZ.forced ? SC[VZ.forced].name : sceneName()); if (VZ.open) paint(au.currentTime || 0); };
+    btnRec.onclick = () => record();
+    new MutationObserver(() => { row.hidden = !au.getAttribute('src'); if (VZ.open) { chooseTrack(); paint(au.currentTime || 0); } }).observe(au, { attributes: true, attributeFilter: ['src'] });
+    au.addEventListener('play', () => { if (VZ.open) startLoop(); });
+    ['pause', 'seeked', 'ended'].forEach((ev) => au.addEventListener(ev, () => { if (ev === 'pause' && VZ.rec) { VZ.rec.stop(); return; } if (VZ.open) paint(au.currentTime || 0); }));
+    updateRecBtn(); if (!pickMime()) btnRec.hidden = true;
+  }
+  setTimeout(init, 0);
+
+  /* публичный API: тесты и отладка */
+  window.TSVIZ = {
+    hook, scenes: SKEYS, sceneOf: (ev) => SCENE_OF[(ev && ev.palette && ev.palette.profile) || ''] || 'tunnel',
+    setEvents(ev, scene) { ensureCanvas(); VZ.ev = ev || EMPTY; VZ.live = false; VZ.forced = scene || null; },
+    drawAt(t) { ensureCanvas(); const t0 = performance.now(); frame(VZ.g, VZ.ev || EMPTY, t); return performance.now() - t0; },
+    snap() { return VZ.cv.toDataURL('image/png'); },
+    canRecord: () => !!pickMime()
+  };
+})();
+</script>
+<!-- TS-VIZ-END -->
+
 <div id="tsVer" style="position:fixed;right:6px;bottom:2px;font:10px sans-serif;color:#888;opacity:.55;pointer-events:none;z-index:2"></div>
 <script>
 (function(){var m=document.querySelector('meta[name="ts-version"]');var v=m?m.content:'?';var e=document.getElementById('tsVer');if(e)e.textContent='v'+v;
