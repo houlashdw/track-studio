@@ -147,7 +147,7 @@ local function build_reverb(rev, kind)
       if fx then setn(rev, fx, 'Replace', .45); setn(rev, fx, 'Brightness', .55); setn(rev, fx, 'Detune', .3); setn(rev, fx, 'Bigness', .6); setn(rev, fx, 'Dry/Wet', 1.0) end
     end
   end)
-  if kind ~= 'rea' and fx and ok then reaper.SetMediaTrackInfo_Value(rev, 'D_VOL', db(({hall = 0, room = 3, plate = 6, galactic = 2})[kind] or 0))   -- выравнивание уровней вариантов (замер fxtest); fxrec('REVERB', kind, 'ok'); return end
+  if kind ~= 'rea' and fx and ok then reaper.SetMediaTrackInfo_Value(rev, 'D_VOL', db(({hall = 0, room = 3, plate = 6, galactic = 2})[kind] or 0)); fxrec('REVERB', kind, 'ok'); return end   -- уровни вариантов выровнены по замеру fxtest
   if kind ~= 'rea' then
     fxrec('REVERB', kind, ok and 'нет плагина → ReaVerbate' or ('ошибка:' .. tostring(err)))
     while fx and reaper.TrackFX_GetCount(rev) > 0 do reaper.TrackFX_Delete(rev, 0) end   -- убрать недонастроенный плагин
