@@ -1,0 +1,47 @@
+name: plugprobe
+# разведка плагинов для Reaper: JSFX из комплекта, релизы свободных плагинов (лицензии, файлы, sha256), проверка сканирования
+on: { workflow_dispatch: {} }
+permissions: { contents: read }
+jobs:
+  p:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env: { GH_TOKEN: '${{ github.token }}' }
+    steps:
+      - uses: actions/checkout@v4
+      - name: Reaper
+        run: |
+          sudo apt-get -qq update && (sudo apt-get -qq install -y xvfb ffmpeg libgtk-3-0 libasound2t64 >/dev/null || sudo apt-get -qq install -y xvfb ffmpeg libgtk-3-0 libasound2 >/dev/null)
+          U=$(curl -sL https://www.reaper.fm/download.php | grep -oE 'files/[0-9.x]+/reaper[0-9a-z_]+_linux_x86_64\.tar\.xz' | head -1); echo "архив: $U"
+          curl -sL "https://www.reaper.fm/$U" -o /tmp/r.tar.xz && mkdir -p /tmp/rp && tar xf /tmp/r.tar.xz -C /tmp/rp
+          D=$(dirname "$(find /tmp/rp -name install-reaper.sh | head -1)"); sudo "$D/install-reaper.sh" --install /opt --quiet || true
+          mkdir -p ~/.config/REAPER && printf '[REAPER]\nsplashwnd=0\nverchk=0\n' > ~/.config/REAPER/reaper.ini
+      - name: Релизы
+        run: |
+          for r in michaelwillis/dragonfly-reverb Chowdhury-DSP/CHOWTapeModel Chowdhury-DSP/ChowCentaur Chowdhury-DSP/BYOD Chowdhury-DSP/ChowMultiTool baconpaul/airwin2rack surge-synthesizer/surge zamaudio/zam-plugins x42/x42-plugins tiagolr/gate12 tiagolr/filtr tiagolr/time12 ; do
+            echo "=== $r"; gh api repos/$r --jq '"licence: "+(.license.spdx_id//"?")' 2>&1 | head -1
+            gh api repos/$r/releases --jq '.[0:2][]|"  "+.tag_name+" ("+.published_at+")", (.assets[]|"    "+.name+" "+(.size/1e6|floor|tostring)+"M "+.browser_download_url)' 2>&1 | head -40
+          done
+      - name: apt
+        run: |
+          for p in lsp-plugins-vst lsp-plugins-vst3 lsp-plugins-clap zam-plugins dpf-plugins-vst calf-plugins distrho-plugin-ports-vst x42-plugins surge-xt chowdsp byod; do echo "--- $p: $(apt-cache policy $p 2>/dev/null | sed -n 2,3p | tr '\n' ' ')"; done
+          apt-cache search -n 'vst|clap' | head -60
+      - name: Reaper обход
+        run: |
+          mkdir -p ~/.config/REAPER
+          cat > /tmp/probe.lua <<'LUA'
+          local f = io.open('/tmp/probe.log','w')
+          f:write('resource: '..reaper.GetResourcePath()..'\nver: '..reaper.GetAppVersion()..'\n')
+          local i = 0
+          while true do local ok, nm, id = reaper.EnumInstalledFX(i); if not ok then break end; f:write('FX '..nm..' | '..tostring(id)..'\n'); i = i + 1 end
+          f:write('total '..i..'\n'); f:close()
+          reaper.Main_OnCommand(40004,0)
+          LUA
+          sed -i 's/^ *//' /tmp/probe.lua
+          timeout 90 xvfb-run -a /opt/REAPER/reaper -nosplash -newinst /tmp/probe.lua >/dev/null 2>&1 || true
+          sleep 2; grep -E 'resource|ver:|total' /tmp/probe.log; grep -c '^FX JS' /tmp/probe.log; grep '^FX JS' /tmp/probe.log | grep -iE 'dist|crush|sat|clip|fuzz|bit|sample|chorus|flang|phas|delay|filter|wide|stereo|tube|tape|exciter|shaper|transient|tremolo|ring|reverb|comb|decimat|lofi|warm|overdrive|dynamic|limiter|gate|vinyl|noise|pitch|freq' | head -120
+          R=$(grep resource /tmp/probe.log | cut -d' ' -f2); echo "--- Effects:"; ls "$R/Effects" | head -50
+          grep -E '^FX (VST|CLAP|LV2)' /tmp/probe.log | head
+          ls ~/.config/REAPER; cat ~/.config/REAPER/reaper.ini | head -30
+      - uses: actions/upload-artifact@v4
+        with: { name: probe, path: /tmp/probe.log }
