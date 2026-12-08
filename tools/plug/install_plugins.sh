@@ -23,6 +23,7 @@ A=https://github.com/baconpaul/airwin2rack/releases/download/DAWPlugin
 if get airwindows-2026-12-06.zip $A/AirwindowsConsolidated-2026-12-06-d5f0b93-Linux.zip 0c139844cdae89a614e27dca6fd573a33f8c91bbc3829ad775e968530177f203; then
   rm -rf "$CACHE/aw" && mkdir "$CACHE/aw" && (cd "$CACHE/aw" && unzip -q "$CACHE/airwindows-2026-12-06.zip") && put "$CACHE/aw" && echo "PLUG: Airwindows Consolidated d5f0b93 (MIT/GPL-3.0) установлен"
 fi
+$SUDO apt-get update -qq >/dev/null 2>&1
 if $SUDO apt-get install -y -qq lsp-plugins-clap >/dev/null 2>&1; then echo "PLUG: LSP Plugins CLAP (LGPL-3.0+) из apt: $(dpkg -s lsp-plugins-clap | grep ^Version)"; else echo "PLUG: lsp-plugins-clap из apt не встал (LSP-модуляторы заменятся JSFX)"; fi
 # прогрев скана Reaper: кэш VST3/CLAP строится один раз, рендеры потом стартуют быстро
 if [ -x /opt/REAPER/reaper ] && command -v xvfb-run >/dev/null; then

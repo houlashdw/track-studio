@@ -490,12 +490,14 @@ def pick_vocal(seed, lang, genre='auto', hint='', text=''):
 _SRV = os.path.dirname(os.path.abspath(__file__))
 mix_image = (
     modal.Image.debian_slim(python_version='3.11')
-    .apt_install('curl', 'xz-utils', 'xvfb', 'ffmpeg', 'libsndfile1', 'libgtk-3-0', 'libasound2', 'procps', 'rubberband-cli')
+    .apt_install('curl', 'xz-utils', 'xvfb', 'ffmpeg', 'libsndfile1', 'libgtk-3-0', 'libasound2', 'procps', 'rubberband-cli', 'unzip')
     .pip_install('numpy<2', 'scipy', 'soundfile', 'librosa==0.10.2.post1', 'fastapi[standard]', 'google-genai')
     .run_commands(
         "U=$(curl -sL https://www.reaper.fm/download.php | grep -oE 'files/[0-9.x]+/reaper[0-9a-z_]+_linux_x86_64\\.tar\\.xz' | head -1); echo \"Reaper: $U\"; "
         "curl -sL \"https://www.reaper.fm/$U\" -o /tmp/r.tar.xz && mkdir -p /tmp/rp && tar xf /tmp/r.tar.xz -C /tmp/rp && "
         "D=$(dirname $(find /tmp/rp -name install-reaper.sh | head -1)) && $D/install-reaper.sh --install /opt --quiet && test -x /opt/REAPER/reaper && rm -rf /tmp/rp /tmp/r.tar.xz")
+    .add_local_file(os.path.join(_SRV, '..', 'tools', 'plug', 'install_plugins.sh'), '/tmp/install_plugins.sh', copy=True)
+    .run_commands('bash /tmp/install_plugins.sh')   # свободные VST3/CLAP для Reaper (Dragonfly, Airwindows, LSP) — каталог FX; без них build.lua берёт запасные JSFX
     .add_local_dir(os.path.join(_SRV, 'daw'), '/app/daw', ignore=['__pycache__']).add_local_dir(os.path.join(_SRV, 'reaper'), '/app/reaper')
     .add_local_dir(os.path.join(_SRV, '..', 'app', 'smp'), '/app/smp')
 )
