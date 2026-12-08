@@ -16,32 +16,60 @@ jobs:
           curl -sL "https://www.reaper.fm/$U" -o /tmp/r.tar.xz && mkdir -p /tmp/rp && tar xf /tmp/r.tar.xz -C /tmp/rp
           D=$(dirname "$(find /tmp/rp -name install-reaper.sh | head -1)"); sudo "$D/install-reaper.sh" --install /opt --quiet || true
           mkdir -p ~/.config/REAPER && printf '[REAPER]\nsplashwnd=0\nverchk=0\n' > ~/.config/REAPER/reaper.ini
-      - name: Релизы
+      - name: Установка плагинов (проба)
         run: |
-          for r in michaelwillis/dragonfly-reverb Chowdhury-DSP/CHOWTapeModel Chowdhury-DSP/ChowCentaur Chowdhury-DSP/BYOD Chowdhury-DSP/ChowMultiTool baconpaul/airwin2rack surge-synthesizer/surge zamaudio/zam-plugins x42/x42-plugins tiagolr/gate12 tiagolr/filtr tiagolr/time12 ; do
-            echo "=== $r"; gh api repos/$r --jq '"licence: "+(.license.spdx_id//"?")' 2>&1 | head -1
-            gh api repos/$r/releases --jq '.[0:2][]|"  "+.tag_name+" ("+.published_at+")", (.assets[]|"    "+.name+" "+(.size/1e6|floor|tostring)+"M "+.browser_download_url)' 2>&1 | head -40
-          done
-      - name: apt
-        run: |
-          for p in lsp-plugins-vst lsp-plugins-vst3 lsp-plugins-clap zam-plugins dpf-plugins-vst calf-plugins distrho-plugin-ports-vst x42-plugins surge-xt chowdsp byod; do echo "--- $p: $(apt-cache policy $p 2>/dev/null | sed -n 2,3p | tr '\n' ' ')"; done
-          apt-cache search -n 'vst|clap' | head -60
+          sudo apt-get -qq install -y lsp-plugins-vst lsp-plugins-clap zam-plugins >/dev/null 2>&1 || echo "apt: не встало"
+          dpkg -L lsp-plugins-vst lsp-plugins-clap 2>/dev/null | grep -E '\.(so|clap)$' | head -5; dpkg -L lsp-plugins-vst | grep -c '\.so'
+          mkdir -p ~/.vst3 ~/.clap ~/.vst /tmp/dl && cd /tmp/dl
+          B=https://github.com/michaelwillis/dragonfly-reverb/releases/download/3.2.10
+          curl -sL $B/dragonfly-reverb-3.2.10-linux-x86_64.tar.xz -o df.tar.xz && sha256sum df.tar.xz && mkdir df && tar xf df.tar.xz -C df && find df -maxdepth 3 | head -30
+          curl -sL https://github.com/michaelwillis/dragonfly-reverb/raw/master/LICENSE -o df.lic; head -3 df.lic
+          A=https://github.com/baconpaul/airwin2rack/releases/download/DAWPlugin
+          curl -sL $A/AirwindowsConsolidated-2026-12-06-d5f0b93-Linux.zip -o aw.zip && sha256sum aw.zip && curl -sL $A/artifact_sha256sum.txt | grep Linux; mkdir aw && cd aw && unzip -q ../aw.zip && find . -maxdepth 3 | head -20; cd ..
+          Z=https://github.com/zamaudio/zam-plugins/releases/download/4.5
+          curl -sL $Z/zam-plugins-4.5-linux-x86_64.tar.xz -o zam.tar.xz && sha256sum zam.tar.xz && mkdir zam && tar xf zam.tar.xz -C zam && find zam -maxdepth 3 | head -30
+          cp -r df/*/*.vst3 ~/.vst3/ 2>/dev/null; find df -name '*.vst3' -o -name '*.clap' | head
+          echo "== install dirs"; find df aw zam -name '*.vst3' -maxdepth 4 | head -20
       - name: Reaper обход
         run: |
+          D=/tmp/dl
+          for d in $(find $D/df $D/aw $D/zam -type d -name '*.vst3' -maxdepth 4); do cp -r "$d" ~/.vst3/; done
+          for f in $(find $D/df $D/aw $D/zam -type f -name '*.clap' -maxdepth 4); do cp "$f" ~/.clap/; done
+          for d in $(find $D/aw -type d -name '*.clap'); do cp -r "$d" ~/.clap/ 2>/dev/null; done
+          ls ~/.vst3 ~/.clap
           mkdir -p ~/.config/REAPER
           cat > /tmp/probe.lua <<'LUA'
           local f = io.open('/tmp/probe.log','w')
-          f:write('resource: '..reaper.GetResourcePath()..'\nver: '..reaper.GetAppVersion()..'\n')
-          local i = 0
-          while true do local ok, nm, id = reaper.EnumInstalledFX(i); if not ok then break end; f:write('FX '..nm..' | '..tostring(id)..'\n'); i = i + 1 end
-          f:write('total '..i..'\n'); f:close()
-          reaper.Main_OnCommand(40004,0)
+          local t0 = reaper.time_precise()
+          local function go()
+            if reaper.time_precise() - t0 < 25 then reaper.defer(go) return end
+            f:write('resource: '..reaper.GetResourcePath()..'\nver: '..reaper.GetAppVersion()..'\n')
+            local i = 0
+            while true do local ok, nm, id = reaper.EnumInstalledFX(i); if not ok then break end; f:write('FX '..nm..' | '..tostring(id)..'\n'); i = i + 1 end
+            f:write('total '..i..'\n')
+            reaper.InsertTrackAtIndex(0,true); local tr = reaper.GetTrack(0,0)
+            for _, nm in ipairs({'Dragonfly Hall Reverb','Dragonfly Plate Reverb','Dragonfly Room Reverb','VST3: Dragonfly Hall Reverb','CLAP: Dragonfly Hall Reverb','Airwindows Consolidated','VST3: Airwindows Consolidated','CLAP: Airwindows Consolidated','ZamAutoSat','ZamTube','ZamGrains','LSP Clipper Stereo','CLAP: Clipper Stereo (LSP)','VST: Clipper Stereo (LSP)'}) do
+              local fx = reaper.TrackFX_AddByName(tr, nm, false, -1)
+              f:write('ADD '..nm..' -> '..fx..'\n')
+              if fx >= 0 then local _, n = reaper.TrackFX_GetFXName(tr, fx, ''); local np = reaper.TrackFX_GetNumParams(tr, fx); local ps = {}
+                for k = 0, math.min(np,40)-1 do local _, pn = reaper.TrackFX_GetParamName(tr, fx, k, ''); ps[#ps+1] = k..':'..pn end
+                f:write('   '..n..' np='..np..' '..table.concat(ps,' | ')..'\n') end
+            end
+            f:close(); reaper.Main_OnCommand(40004,0)
+          end
+          go()
           LUA
           sed -i 's/^ *//' /tmp/probe.lua
-          timeout 90 xvfb-run -a /opt/REAPER/reaper -nosplash -newinst /tmp/probe.lua >/dev/null 2>&1 || true
-          sleep 2; grep -E 'resource|ver:|total' /tmp/probe.log; grep -c '^FX JS' /tmp/probe.log; grep '^FX JS' /tmp/probe.log | grep -iE 'dist|crush|sat|clip|fuzz|bit|sample|chorus|flang|phas|delay|filter|wide|stereo|tube|tape|exciter|shaper|transient|tremolo|ring|reverb|comb|decimat|lofi|warm|overdrive|dynamic|limiter|gate|vinyl|noise|pitch|freq' | head -120
-          R=$(grep resource /tmp/probe.log | cut -d' ' -f2); echo "--- Effects:"; ls "$R/Effects" | head -50
-          grep -E '^FX (VST|CLAP|LV2)' /tmp/probe.log | head
-          ls ~/.config/REAPER; cat ~/.config/REAPER/reaper.ini | head -30
-      - uses: actions/upload-artifact@v4
-        with: { name: probe, path: /tmp/probe.log }
+          timeout 120 xvfb-run -a /opt/REAPER/reaper -nosplash -newinst /tmp/probe.lua >/dev/null 2>&1 || true
+          sleep 2
+          echo "---- ВСЕ JSFX"; grep '^FX JS' /tmp/probe.log | sed 's/^FX JS: //' | grep -viE 'midi|meter|video' | cut -c1-70 | paste -sd';'
+          echo "---- не-JS"; grep -E '^FX' /tmp/probe.log | grep -v '^FX JS' | cut -c1-120 | head -150
+          echo "---- ADD"; grep -A1 '^ADD' /tmp/probe.log | cut -c1-1500
+          grep -E '^total' /tmp/probe.log
+          R=$(grep resource /tmp/probe.log | cut -d' ' -f2); ls $R | head -40
+      - name: Параметры JSFX
+        run: |
+          R=~/.config/REAPER/Effects; [ -d "$R" ] || R=/opt/REAPER/InstallData/Effects; echo $R
+          for f in loser/Saturation loser/waveShapingDstr sstillwell/eventhorizon sstillwell/badbussmojo waveshapers/graphdist Liteon/waveshapermulti utility/dither_psycho sstillwell/exciter loser/Exciter guitar/chorus guitar/flanger guitar/phaser delay/delay_lowres Liteon/ringmodulator Liteon/moog24db sstillwell/stereowidth loser/StereoField remaincalm_org/tonegate sstillwell/delay_pong; do echo "## $f"; grep -E '^(desc|slider[0-9]+):' "$R/$f" 2>/dev/null | cut -c1-110 | head -14; done
+          find "$R" -iname '*crush*' -o -iname '*decim*' -o -iname '*distort*' -o -iname '*lofi*' -o -iname '*sample*rate*' | head
+          ls "$R"
