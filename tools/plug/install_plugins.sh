@@ -8,8 +8,8 @@ CACHE=${TS_PLUG_CACHE:-/tmp/ts_plug}; mkdir -p "$CACHE" ~/.vst3 ~/.clap
 SUDO=""; [ "$(id -u)" != 0 ] && SUDO="sudo"
 get() {   # имя url sha256
   local f="$CACHE/$1"
-  if [ ! -f "$f" ] || ! echo "$3  $f" | sha256sum -c -s 2>/dev/null; then curl -fsSL --retry 3 "$2" -o "$f" || { echo "PLUG: не скачался $1"; return 1; }; fi
-  echo "$3  $f" | sha256sum -c -s 2>/dev/null || { echo "PLUG: sha256 не сошёлся для $1: получен $(sha256sum "$f" | cut -c1-64), ждали $3, размер $(stat -c %s "$f") (пропускаю)"; rm -f "$f"; return 1; }
+  if [ ! -f "$f" ] || ! echo "$3  $f" | sha256sum -c --status 2>/dev/null; then curl -fsSL --retry 3 "$2" -o "$f" || { echo "PLUG: не скачался $1"; return 1; }; fi
+  echo "$3  $f" | sha256sum -c --status 2>/dev/null || { echo "PLUG: sha256 не сошёлся для $1: получен $(sha256sum "$f" | cut -c1-64), ждали $3, размер $(stat -c %s "$f") (пропускаю)"; rm -f "$f"; return 1; }
 }
 put() {   # распаковать каталог $1 в ~/.vst3 и ~/.clap
   find "$1" -maxdepth 4 -type d -name '*.vst3' -exec cp -r {} ~/.vst3/ \;
