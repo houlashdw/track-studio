@@ -33,9 +33,8 @@ jobs:
       - name: Reaper обход
         run: |
           D=/tmp/dl
-          for d in $(find $D/df $D/aw $D/zam -type d -name '*.vst3' -maxdepth 4); do cp -r "$d" ~/.vst3/; done
-          for f in $(find $D/df $D/aw $D/zam -type f -name '*.clap' -maxdepth 4); do cp "$f" ~/.clap/; done
-          for d in $(find $D/aw -type d -name '*.clap'); do cp -r "$d" ~/.clap/ 2>/dev/null; done
+          find $D/df $D/aw $D/zam -maxdepth 4 -type d -name '*.vst3' -exec cp -r {} ~/.vst3/ \;
+          find $D/df $D/aw $D/zam -maxdepth 4 -name '*.clap' -exec cp -r {} ~/.clap/ \;
           ls ~/.vst3 ~/.clap
           mkdir -p ~/.config/REAPER
           cat > /tmp/probe.lua <<'LUA'
