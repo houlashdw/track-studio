@@ -40,19 +40,37 @@ jobs:
           cat > /tmp/probe.lua <<'LUA'
           local f = io.open('/tmp/probe.log','w')
           local t0 = reaper.time_precise()
+          local function rng(tr, fx, k)
+            local _, a = reaper.TrackFX_FormatParamValueNormalized(tr, fx, k, 0, '')
+            local _, b = reaper.TrackFX_FormatParamValueNormalized(tr, fx, k, 1, '')
+            return a..'..'..b
+          end
+          local function dump(tr, fx, maxp)
+            local np = reaper.TrackFX_GetNumParams(tr, fx); local ps = {}
+            for k = 0, math.min(np, maxp or 60) - 1 do local _, pn = reaper.TrackFX_GetParamName(tr, fx, k, ''); ps[#ps+1] = k..':'..pn..'['..rng(tr, fx, k)..']' end
+            return table.concat(ps, ' | ')
+          end
           local function go()
             if reaper.time_precise() - t0 < 25 then reaper.defer(go) return end
-            f:write('resource: '..reaper.GetResourcePath()..'\nver: '..reaper.GetAppVersion()..'\n')
-            local i = 0
-            while true do local ok, nm, id = reaper.EnumInstalledFX(i); if not ok then break end; f:write('FX '..nm..' | '..tostring(id)..'\n'); i = i + 1 end
-            f:write('total '..i..'\n')
             reaper.InsertTrackAtIndex(0,true); local tr = reaper.GetTrack(0,0)
-            for _, nm in ipairs({'Dragonfly Hall Reverb','Dragonfly Plate Reverb','Dragonfly Room Reverb','VST3: Dragonfly Hall Reverb','CLAP: Dragonfly Hall Reverb','Airwindows Consolidated','VST3: Airwindows Consolidated','CLAP: Airwindows Consolidated','ZamAutoSat','ZamTube','ZamGrains','LSP Clipper Stereo','CLAP: Clipper Stereo (LSP)','VST: Clipper Stereo (LSP)'}) do
-              local fx = reaper.TrackFX_AddByName(tr, nm, false, -1)
-              f:write('ADD '..nm..' -> '..fx..'\n')
-              if fx >= 0 then local _, n = reaper.TrackFX_GetFXName(tr, fx, ''); local np = reaper.TrackFX_GetNumParams(tr, fx); local ps = {}
-                for k = 0, math.min(np,40)-1 do local _, pn = reaper.TrackFX_GetParamName(tr, fx, k, ''); ps[#ps+1] = k..':'..pn end
-                f:write('   '..n..' np='..np..' '..table.concat(ps,' | ')..'\n') end
+            local i = 0; local names = {}
+            while true do local ok, nm, id = reaper.EnumInstalledFX(i); if not ok then break end; names[#names+1] = nm; i = i + 1 end
+            f:write('total '..i..'\n')
+            for _, nm in ipairs(names) do if nm:find('LSP') and nm:find('CLAP') and not nm:find('Mono') and not nm:find('LeftRight') and not nm:find('MidSide') then f:write('LSPNAME '..nm..'\n') end end
+            local want = {'Chorus Stereo','Flanger Stereo','Phaser','Clipper Stereo','Beat Breather Stereo','Filter Stereo','Artistic Delay Stereo','Trigger','Oscillator','Loudness Compensator Stereo','Slap','Crossover Stereo','Mastering','Sidechain Limiter','Parametric Equalizer x8 Stereo'}
+            for _, w in ipairs(want) do for _, nm in ipairs(names) do
+              if nm:find('LSP CLAP') and nm:find(w, 1, true) and not nm:find('Mono') and not nm:find('LeftRight') and not nm:find('MidSide') then
+                local fx = reaper.TrackFX_AddByName(tr, nm, false, -1); f:write('LSP '..nm..' -> '..fx..'\n'); if fx >= 0 then f:write('    '..dump(tr, fx, 70)..'\n') end; break end end end
+            for _, nm in ipairs({'ZamTube','ZamEcho','ZamDelay','ZamNoise','ZaMaximX2','ZamGrains'}) do
+              local fx = reaper.TrackFX_AddByName(tr, nm, false, -1); f:write('ZAM '..nm..' -> '..fx..'\n'); if fx >= 0 then f:write('    '..dump(tr, fx)..'\n') end end
+            local fx = reaper.TrackFX_AddByName(tr, 'Airwindows Consolidated', false, -1); f:write('AW -> '..fx..'\n')
+            if fx >= 0 then
+              f:write('    '..dump(tr, fx)..'\n')
+              local _, mn, mx, stp = reaper.TrackFX_GetParameterStepSizes(tr, fx, 0); f:write('    step0 '..tostring(mn)..' '..tostring(mx)..' '..tostring(stp)..'\n')
+              local last, out = '', {}
+              for k = 0, 600 do local x = k / 600; local _, s = reaper.TrackFX_FormatParamValueNormalized(tr, fx, 0, x, ''); if s ~= last then out[#out+1] = string.format('%.4f=%s', x, s); last = s end end
+              f:write('    P0 '..#out..': '..table.concat(out, '; '):sub(1, 6000)..'\n')
+              local _, v = reaper.TrackFX_GetFormattedParamValue(tr, fx, 0, ''); f:write('    cur0 '..v..'\n')
             end
             f:close(); reaper.Main_OnCommand(40004,0)
           end
@@ -61,11 +79,7 @@ jobs:
           sed -i 's/^ *//' /tmp/probe.lua
           timeout 120 xvfb-run -a /opt/REAPER/reaper -nosplash -newinst /tmp/probe.lua >/dev/null 2>&1 || true
           sleep 2
-          echo "---- ВСЕ JSFX"; grep '^FX JS' /tmp/probe.log | sed 's/^FX JS: //' | grep -viE 'midi|meter|video' | cut -c1-70 | paste -sd';'
-          echo "---- не-JS"; grep -E '^FX' /tmp/probe.log | grep -v '^FX JS' | cut -c1-120 | head -150
-          echo "---- ADD"; grep -A1 '^ADD' /tmp/probe.log | cut -c1-1500
-          grep -E '^total' /tmp/probe.log
-          R=$(grep resource /tmp/probe.log | cut -d' ' -f2); ls $R | head -40
+          echo "---- LSP/ZAM/AW"; grep -E '^(LSP|ZAM|AW|total|    )' /tmp/probe.log | cut -c1-7000
       - name: Параметры JSFX
         run: |
           R=~/.config/REAPER/Effects; [ -d "$R" ] || R=/opt/REAPER/InstallData/Effects; echo $R
