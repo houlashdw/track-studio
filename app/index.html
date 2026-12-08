@@ -213,7 +213,7 @@ body.clean #make{margin:0;font:600 16px var(--f-body);border-radius:12px;min-hei
 .tgl i::after{content:"";position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;background:var(--mut);transition:transform .15s,background .15s}
 .tgl input:checked+i{background:var(--acc);border-color:var(--acc)}
 .tgl input:checked+i::after{transform:translateX(18px);background:var(--acc-ink)}
-#langRow,#dirtRow{display:flex;flex-direction:column;gap:8px}
+#langRow,#dirtLocRow{display:flex;flex-direction:column;gap:8px}
 .nlab{font-size:13px;color:var(--mut)}
 .nseg{margin:0}
 #result{display:flex;flex-direction:column;gap:12px;margin-top:2px}
@@ -223,7 +223,7 @@ body.clean #make{margin:0;font:600 16px var(--f-body);border-radius:12px;min-hei
 #cover,#coverImg{width:100%;max-width:360px;aspect-ratio:1/1;border-radius:6px;align-self:center;background:#000}#coverImg{object-fit:cover}
 .nrow{display:flex;gap:8px;flex-wrap:wrap}.nrow button{flex:1}
 .seg2{grid-template-columns:repeat(2,1fr)}
-body:not(.localmode) #dirtRow{display:none}
+body:not(.localmode) #dirtLocRow{display:none}
 body.localmode #langRow,body.localmode #lyrWrap,body.localmode #newOpts .tgl,body.localmode #cloudKey{display:none!important}
 #localInfo{font-size:12px;color:var(--mut);margin:0;word-break:break-word}
 </style>
@@ -588,7 +588,7 @@ const VOICE_PACK = { rows: 320, ids: ["af_heart", "jf_alpha", "af_sky", "af_jess
       <div id="newOpts">
         <div class="seg3 nseg seg2" id="modeLoc" role="group" aria-label="Где собирать трек"><button type="button" data-v="local" class="on">Локально</button><button type="button" data-v="server">Сервер (с голосом)</button></div>
         <p class="hint" id="locHint" hidden>Локально: без интернета, только инструментал, без голоса. Голос — в режиме «Сервер» (нужен включённый сервер).</p>
-        <div id="dirtRow"><span class="nlab">Грязь</span><div class="seg3 nseg" id="dirtSeg" role="group" aria-label="Грязь и искажения (локально)"><button type="button" data-v="clean">Чисто</button><button type="button" data-v="norm" class="on">Норм</button><button type="button" data-v="hard">Жёстко</button></div></div>
+        <div id="dirtLocRow"><span class="nlab">Грязь</span><div class="seg3 nseg" id="dirtLoc" role="group" aria-label="Грязь и искажения (локально)"><button type="button" data-v="clean">Чисто</button><button type="button" data-v="norm" class="on">Норм</button><button type="button" data-v="hard">Жёстко</button></div></div>
         <label class="tgl" for="instrOn"><input type="checkbox" id="instrOn"><i></i><span>Только инструментал</span></label>
         <div id="langRow"><span class="nlab">Язык голоса</span><div class="seg3 nseg" id="cloudLangSeg"><button type="button" data-v="auto" class="on">Авто</button><button type="button" data-v="ja">日本語</button><button type="button" data-v="en">English</button></div></div>
       </div>
@@ -10049,9 +10049,10 @@ function toast(msg) {
   }
   /* v7: пост-«присутствие» (полка +дБ 3,2 кГц) по типам, доля параллельного «яркого эксайтера» (HP 2,5 кГц → насыщение → HP 4,5 кГц), нижний сплит (низ остаётся сухим и плотным) */
   const hp2 = (x, f) => { const k = 1 - Math.exp(-TAU * f / SR), n = x.length, y = new Float32Array(n); let z1 = 0, z2 = 0; for (let i = 0; i < n; i++) { const v = x[i]; z1 += k * (v - z1); const u = v - z1; z2 += k * (u - z2); y[i] = u - z2; } return y; };   /* дешёвый ФВЧ: два однополюсных (12 дБ/окт) */
+  let EXB = new Float32Array(1 << 17);
   const bodyRms = (x) => { const k = 1 - Math.exp(-TAU * 1500 * 4 / SR); let z = 0, a = 0, c = 0; for (let i = 0; i < x.length; i += 4) { z += k * (x[i] - z); a += z * z; c++; } return Math.sqrt(a / Math.max(1, c)); };   /* уровень «тела» (<1,5 кГц), счёт через 4 отсчёта */
-  const HFK = { hyperpop: .35, dnb: .7, jump: .72, experimental: .72, rage: .85, cinematic: .8, drill: .9, darkphonk: 1.15, lofi: 1.1, plugg: .9, glitchcore: .85, ambient: 1 };   /* v7: профильный множитель присутствия/эксайтера (чтобы и без того яркие профили не резало) */
-  const PRES = { soft: 3.5, hard: 4.5, tube: 3, fold: 4.5, crush: 4, crushn: 4, gcrush: 4, dmp3: 1.5, tape: 2.5, tapep: 3, fuzz: 5, sat: 2.5, ringb: 2.5, amp: 7, ring: 2.5, mbh: 3, mbl: 2.5 };
+  const HFK = { hyperpop: .35, dnb: .7, jump: .72, experimental: .72, rage: .85, cinematic: .8, drill: .9, darkphonk: 1.55, lofi: 1.35, plugg: 1.1, glitchcore: .85, ambient: 1.2 };   /* v7: профильный множитель присутствия/эксайтера (чтобы и без того яркие профили не резало) */
+  const PRES = { soft: 3.5, hard: 4.5, tube: 3, fold: 4.5, crush: 4, crushn: 4, gcrush: 4, dmp3: 1.5, tape: 3.5, tapep: 4, fuzz: 5, sat: 2.5, ringb: 2.5, amp: 7, ring: 2.5, mbh: 3, mbl: 2.5 };
   const EXC = { soft: 1, hard: .8, tube: 1, fold: .7, crush: .7, crushn: .7, gcrush: .7, dmp3: 0, tape: .5, tapep: .8, fuzz: .6, sat: 0, ringb: .4, amp: 1, ring: .8, mbh: .8, mbl: 1 };
   const NOSPLIT = new Set(['tape', 'tapep', 'ring', 'ringb', 'mbl', 'mbh', 'sat']);
   function distMatch(type, a, l, r, mix, ph, o) {   /* искажение на месте (стерео или моно, r=null); mix — параллельное смешивание. v7: низ (<split) сухой; после — присутствие и параллельный эксайтер; уровень сопоставлен по RMS «тела» (<1,5 кГц), а не полного спектра — иначе добавленные верха «съедаются» */
@@ -10059,17 +10060,20 @@ function toast(msg) {
     const ref = e * 2.6, mx = mix == null ? 1 : mix, bw = (o.bright || 1) * BRW, sp = NOSPLIT.has(type) ? 0 : (o.split || 150), pg = .8 * (PRES[type] || 3) * (.55 + .6 * Math.min(a, 1)) * bw * (o.pres == null ? 1 : o.pres), ex = (EXC[type] || 0) * (o.exc == null ? 1 : o.exc) * bw;
     const chan = (X, phh) => {
       const w = X.slice(); distCh(type, a, w, ref, phh, o.t0 || 0); let out = w;
-      if (sp > 0) { out = hp2(w, sp); const hx = hp2(X, sp); for (let i = 0; i < out.length; i++) out[i] += X[i] - hx[i]; }
+      if (sp > 0) { const ks = 1 - Math.exp(-TAU * sp / SR); let w1 = 0, w2 = 0, x1 = 0, x2 = 0; for (let i = 0; i < out.length; i++) { const v = out[i], xv = X[i]; w1 += ks * (v - w1); const u = v - w1; w2 += ks * (u - w2); x1 += ks * (xv - x1); const u2 = xv - x1; x2 += ks * (u2 - x2); out[i] = (u - w2) + (xv - (u2 - x2)); } }   /* сухой низ: ФВЧ (12 дБ/окт) мокрого + дополнение ФВЧ сухого, один проход */
       if (pg > .2) runBq(out, biq('hs', 3200, .7071, pg), out);
       const bd = bodyRms(X), bw2 = bodyRms(out), k = clampv(bd / (bw2 + 1e-9), .3, 3);
       for (let i = 0; i < out.length; i++) out[i] *= k;
-      if (ex > .05) {   /* параллельный эксайтер: верхи сухого сигнала → насыщение → только новые верха */
-        const hp = hp2(X, 2500), eb = rmsOf(hp); if (eb > 1e-6) { const gx = (1.6 + 3.5 * a) / (eb * 2.6), y = new Float32Array(hp.length); for (let i = 0; i < y.length; i++) y[i] = sat(hp[i] * gx);
-          const y2 = hp2(y, 4500); y.set(y2); const ey = rmsOf(y) + 1e-9, kk = eb * (.24 + .42 * a) * ex / ey; for (let i = 0; i < out.length; i++) out[i] += y[i] * kk; }
-      }
       return out;
     };
-    const wl = chan(l, ph || 0), wr = two ? chan(r, (ph || 0) + .31) : null, ew = (rmsOf(wl) + (wr ? rmsOf(wr) : rmsOf(wl))) / 2, lim = e * 1.7 / (ew + 1e-9), lk = lim < 1 ? lim : 1;   /* общий рост уровня ограничен +4,6 дБ */
+    const wl = chan(l, ph || 0), wr = two ? chan(r, (ph || 0) + .31) : null;
+    if (ex > .05 && !o.light) {   /* параллельный эксайтер (один на обе стороны, из середины): верхи сухого → насыщение → только новые верха; три прохода в общем буфере */
+      const n = l.length, sc = EXB.length >= n ? EXB : (EXB = new Float32Array(n + 4096)), k1 = 1 - Math.exp(-TAU * 2500 / SR), k2 = 1 - Math.exp(-TAU * 4500 / SR); let z1 = 0, z2 = 0, e2 = 0;
+      for (let i = 0; i < n; i++) { const v = two ? (l[i] + r[i]) * .5 : l[i]; z1 += k1 * (v - z1); const u = v - z1; z2 += k1 * (u - z2); const h = u - z2; sc[i] = h; e2 += h * h; }
+      const eb = Math.sqrt(e2 / n); if (eb > 1e-6) { const gx = (1.6 + 3.5 * a) / (eb * 2.6); let y1 = 0, y2 = 0, q2 = 0; for (let i = 0; i < n; i++) { const y = sat(sc[i] * gx); y1 += k2 * (y - y1); const u = y - y1; y2 += k2 * (u - y2); const h = u - y2; sc[i] = h; q2 += h * h; }
+        const ey = Math.sqrt(q2 / n) + 1e-9, kk = eb * (.24 + .42 * a) * ex / ey; for (let i = 0; i < n; i++) { const v = sc[i] * kk; wl[i] += v; if (wr) wr[i] += v; } }
+    }
+    const ew = (rmsOf(wl) + (wr ? rmsOf(wr) : rmsOf(wl))) / 2, lim = e * 1.7 / (ew + 1e-9), lk = lim < 1 ? lim : 1;   /* общий рост уровня ограничен +4,6 дБ */
     for (let i = 0; i < l.length; i++) l[i] = l[i] * (1 - mx) + wl[i] * lk * mx; if (wr) for (let i = 0; i < r.length; i++) r[i] = r[i] * (1 - mx) + wr[i] * lk * mx;
   }
   function flangerFx(l, r, c) {   /* c = [частота ЛФО Гц, глубина мс, обратная связь, микс] */
@@ -10248,7 +10252,7 @@ function toast(msg) {
         a1 += k * (l[i] - a1); a2 += k * (a1 - a2); l[i] = a2; b1 += k * (r[i] - b1); b2 += k * (b1 - b2); r[i] = b2; }
     }
     if (fx.tilt) { const q = biq('hs', 3200, .7071, fx.tilt); l = runBq(l, q); r = runBq(r, q); }
-    if (fx.dist) distMatch(fx.dist[0], fx.dist[1], l, r, fx.dist[2], p.dph || 0);   /* v6→v7: искажение ПОСЛЕ фильтра/тона (иначе ФНЧ режет созданные гармоники); внутри — присутствие и эксайтер */
+    if (fx.dist) distMatch(fx.dist[0], fx.dist[1], l, r, fx.dist[2], p.dph || 0, { light: p.role === 'P' });   /* v6→v7: искажение ПОСЛЕ фильтра/тона (иначе ФНЧ режет созданные гармоники); внутри — присутствие и эксайтер */
     if (fx.ens) {   /* ансамбль/хорус: две модулируемые линии задержки (L и R с разной фазой) из mid → декорреляция = стерео-ширина; задержка обновляется раз в 8 отсчётов */
       const [rate, depth, mix, base] = fx.ens, D0 = base * .001 * SR, Dm = depth * .001 * SR, md = new Float32Array(n + 2), lo = new Float32Array(n), ro = new Float32Array(n), a0 = 1 - mix * .6;
       for (let i = 0; i < n; i++) md[i] = (l[i] + r[i]) * .5;
@@ -10641,7 +10645,7 @@ function toast(msg) {
     setBusy(true); const rr = $('#rateRow'); if (rr) rr.hidden = true; $('#shareBtn').disabled = true; $('#cloudSave').disabled = true; $('#localWav').hidden = true; $('#localInfo').hidden = true;
     msg.textContent = pre + 'Собираю локально…';
     try {
-      const dv = ls('ts_dirt', 'norm'), dw = dv === 'clean' ? ' clean' : dv === 'hard' ? ' distort dirty crunch' : '';   /* v7: чипы «Грязь» просто добавляют слова к подсказке (норм = по профилю) */
+      const dv = ls('ts_ldirt', 'norm'), dw = dv === 'clean' ? ' clean' : dv === 'hard' ? ' distort dirty crunch' : '';   /* v7: чипы «Грязь» просто добавляют слова к подсказке (норм = по профилю) */
       const r = await TSL.generate(prompt + dw, { onProgress: (p, m) => { if (tok === LM.tok) msg.textContent = pre + 'Локально: ' + String(m).replace('…', '') + ' ' + Math.round(p * 100) + '%'; } });
       if (tok !== LM.tok) return;
       const wav = TSL.wavBlob(r.L, r.R); if (CLOUD.url) URL.revokeObjectURL(CLOUD.url); CLOUD.url = URL.createObjectURL(wav); LM.wav = wav;
@@ -10677,7 +10681,7 @@ function toast(msg) {
   }, true);
   setTimeout(() => {
     document.querySelectorAll('#modeLoc button').forEach((b) => { b.onclick = () => { LM.mode = b.dataset.v; ss('ts_mode', LM.mode); applyMode(); }; });
-    document.querySelectorAll('#dirtSeg button').forEach((b) => { b.classList.toggle('on', b.dataset.v === ls('ts_dirt', 'norm')); b.onclick = () => { ss('ts_dirt', b.dataset.v); document.querySelectorAll('#dirtSeg button').forEach((x) => x.classList.toggle('on', x === b)); }; });
+    document.querySelectorAll('#dirtLoc button').forEach((b) => { b.classList.toggle('on', b.dataset.v === ls('ts_ldirt', 'norm')); b.onclick = () => { ss('ts_ldirt', b.dataset.v); document.querySelectorAll('#dirtLoc button').forEach((x) => x.classList.toggle('on', x === b)); }; });
     applyMode();
   }, 0);
   window.TSLM = LM;

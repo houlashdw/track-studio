@@ -101,6 +101,6 @@ with sync_playwright() as p:
     chk('в строке указаны типы и биты', 'бит' in r['crush']['line'] and 'краш' in r['crush']['line'], r['crush']['line'][-160:])
     chk('«чисто»: нет искажений на инструментах/шинах', not r['clean']['d']['types'], r['clean']['d']['types'])
     chk('fuzz-подсказка даёт фузз и «ярко»', 'fuzz' in r['fuzz']['d']['types'] and r['fuzz']['d']['brw'] > 1 and ' · ярко' in r['fuzz']['line'], (r['fuzz']['d']['types'], r['fuzz']['d']['brw']))
-    pg.evaluate("()=>{document.querySelectorAll('#dirtSeg button')[2].click()}"); chk('чип «Жёстко» пишет ts_dirt=hard и подсвечен', pg.evaluate("()=>localStorage.getItem('ts_dirt')==='hard'&&document.querySelectorAll('#dirtSeg button')[2].classList.contains('on')"))
+    pg.evaluate("()=>{document.querySelectorAll('#dirtLoc button')[2].click()}"); chk('чип «Жёстко» пишет ts_ldirt=hard и подсвечен', pg.evaluate("()=>localStorage.getItem('ts_ldirt')==='hard'&&document.querySelectorAll('#dirtLoc button')[2].classList.contains('on')"))
     print('  строка:', info[:300]); c.close(); b.close()
 print('\nИТОГ:', 'всё в норме' if ok else 'есть замечания'); sys.exit(0 if ok else 1)

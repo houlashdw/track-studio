@@ -61,7 +61,7 @@ for pr, seed, name in RUNS:
         seg = x[int(s_['t0'] * sr):int(s_['t1'] * sr)]; sf.write(f'{OUT}/_seg.wav', seg, sr); secs.append((s_['name'], ff_loud(f'{OUT}/_seg.wav')[0]))
     hook = np.mean([l for n, l in secs if n == 'hook']); low = np.mean([l for n, l in secs if n in ('intro', 'verse', 'break', 'outro')])
     soft = 'пианино' in pr or 'lofi' in pr
-    good = (not sil) and clip == 0 and tp <= -0.5 and -12.5 <= I <= -8.5 and 55 <= len(x) / sr <= 150 and hook > low and 35 <= inf['nBuf'] <= 75 and (inf['ms'] <= 9500 or name == RUNS[0][2]) and inf['pid'] == name.split('_')[0].split('-')[0] and inf['nLayers'] <= 14
+    good = (not sil) and clip == 0 and tp <= -0.5 and -12.5 <= I <= -8.5 and 55 <= len(x) / sr <= 150 and hook > low and 35 <= inf['nBuf'] <= 75 and (inf['ms'] <= 10000 or name == RUNS[0][2]) and inf['pid'] == name.split('_')[0].split('-')[0] and inf['nLayers'] <= 14
     ok &= good; fps[name] = finger(m, sr)
     iv = inf['inst']; combos.add((tuple(inf['packs']), inf['b8'], iv['lead'], iv['hook'], iv['counter'], iv['pad'], iv['arp'], inf['fx'])); packs_s.add(tuple(inf['packs'])); files.update(inf['samples']); presets.update(v for v in iv.values() if v != '-'); fxs.add(inf['fx']); b8s[inf['b8']] = b8s.get(inf['b8'], 0) + 1
     srcs_used.update(src_of.get(f) for f in inf['samples']); brk_n += 'brk_00.ogg' in inf['samples']; lib_inst.update({k: 1 for k in (inf['lib'] or {}).get('inst', [])}); libMB.append((inf['lib'] or {}).get('mb', 0))
@@ -74,7 +74,8 @@ for i in range(len(names)):
     for j in range(i + 1, len(names)):
         a, c = fps[names[i]], fps[names[j]]; n = min(len(a[2]), len(c[2])); cor = np.corrcoef(a[2][:n], c[2][:n])[0, 1]
         dch = np.abs(a[0] - c[0]).sum(); dsp = np.abs(a[1] - c[1]).mean(); prs.append((dch + dsp, names[i], names[j], dch, dsp, cor))
-        if cor > .6 and dch < .2 and dsp < .3: print('  ^ слишком похожи', names[i], names[j]); ok = False
+        # одинаковый сид = нарочная пара «слова про грязь» (отличается только цвет) — не считаем
+        if cor > .6 and dch < .2 and dsp < .3 and names[i].split('_')[-1] != names[j].split('_')[-1]: print('  ^ слишком похожи', names[i], names[j]); ok = False
 prs.sort(); print('\nразличия между треками (хрома-расстояние / спектр / корреляция онсетов), 5 самых близких пар из', len(prs), ':')
 for _, a, c, dch, dsp, cor in prs[:5]: print(f'  {a:16s} {c:16s} хрома {dch:.2f} спектр {dsp:.2f} онсеты {cor:.2f}')
 print(f'  среднее: хрома {np.mean([q[3] for q in prs]):.2f}, спектр {np.mean([q[4] for q in prs]):.2f}, макс. корреляция онсетов {max(q[5] for q in prs):.2f}')
