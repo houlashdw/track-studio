@@ -656,7 +656,12 @@ def build(pack_dir, genre, seed, smp, out_wav, drums='kit', vox=None, voxvol=0.0
     info = dict(mel_gen=list(CTX.get('mel_log') or []), drums=drums, genre=genre, A=A['id'], B=B['id'], mels=[m_['id'] for m_ in MEL], bpm=bpm, key=A['key'] + ' ' + A['mode'], shift=shift, swing=round(sw / S16, 2), form=struct, kit={c: kit[c]['f'] for c in kit}, bassloop=use_bassloop, fx_events=fxev, dev=dict(dev, publish_safe=psafe, publish_safe_src=psf, **({'publish_safe_fallback': True} if psf == 'publish_safe_fallback' else {})), pool=len(pool), loops_in_genre=len(L), recent_avoided=sorted(b_ for b_ in {base(A)} | {base(m_) for m_ in MEL} if b_ in rec_b),
                 prompt_match=dict(pm, A_feat={k_: round(v_, 3) for k_, v_ in (fts.get(A['id']) or {}).items()}, A_mode=A['mode'], A_key=A['key'], A_tag_score=round(tag_score(tags, fts.get(A['id']), stt), 2) if stt else None,
                                   drums_dens=pm['dens'], lvl_adj=adj, effects=[e_ for e_ in (('bpm x%.2f' % pm['bpm_mul']) if pm['bpm_mul'] != 1 else '', ('loops by tags: ' + '/'.join(tags)) if tags else '', ('mode pref ' + pm['mode']) if pm['mode'] else '', ('drum density ' + pm['dens']) if pm['dens'] else '', ('levels ' + str(adj)) if adj else '') if e_]))
-    return dict(genre=genre, bpm=bpm, total=total, out=out_wav, tracks=tracks, info=info,
+    try:   # TS_FX_OFF=1 — без каталога (стоковая цепочка, для сравнения); каталог FX Reaper: план по сиду/жанру/подсказке (см. fxplan.py); в info — fx_chain
+        import fxplan
+        if os.environ.get('TS_FX_OFF'): raise RuntimeError('TS_FX_OFF')
+        FXP = fxplan.plan(genre, seed, pm.get('text', ''), tags, bpm, bool(vox)); info['fx_chain'] = fxplan.summary(FXP)
+    except Exception as e: FXP = None; info['fx_chain'] = dict(error=str(e)[:120])
+    return dict(genre=genre, bpm=bpm, total=total, out=out_wav, tracks=tracks, info=info, fx=FXP,
                 drive=R.choice([.2, .3, .45, .6]) if genre not in ('rage', 'phonk') else R.choice([.6, .7, .85]), loud={'rage': -7, 'phonk': -7, 'drill': -8}.get(genre, -9), vox=bool(vox), q=round(60 / bpm, 5),
                 sections=[(x['name'], x['bars']) for x in FM])
 

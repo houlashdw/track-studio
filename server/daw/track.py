@@ -18,12 +18,36 @@ def wav_dur(path):
     except Exception: return 0.0
 
 
+def install_jsfx():
+    """свои JSFX (server/reaper/jsfx/*.jsfx, MIT) → <ресурсы Reaper>/Effects/ts/ — build.lua грузит их как «JS: ts/ts_…»"""
+    src = os.path.join(os.path.dirname(BUILD), 'jsfx'); dst = os.path.expanduser('~/.config/REAPER/Effects/ts')
+    if not os.path.isdir(src): return
+    os.makedirs(dst, exist_ok=True)
+    for f in os.listdir(src):
+        if f.endswith('.jsfx'): shutil.copy(os.path.join(src, f), os.path.join(dst, f[:-5]))   # у JSFX в Reaper нет расширения
+
+
+def fx_report(log):
+    """что реально загрузилось в Reaper: строки «FXCHAIN дорожка тип статус» из лога build.lua → info.json"""
+    out = dict(ok=[], fallback=[], missing=[])
+    if not os.path.exists(log): return out
+    for ln in open(log, errors='replace'):
+        if not ln.startswith('FXCHAIN'): continue
+        p = ln.rstrip('\n').split(' ', 3)
+        if len(p) < 4: continue
+        rec = '%s/%s:%s' % (p[1], p[2], p[3])
+        (out['ok'] if p[3].startswith('ok') else out['fallback'] if p[3].startswith('fallback') else out['missing']).append(rec)
+    out['no_plugin'] = sorted(set(l.split("НЕТ ПЛАГИНА", 1)[1].strip() for l in open(log, errors='replace') if "НЕТ ПЛАГИНА" in l))
+    return out
+
+
 def reaper_render(lua, wav, log, mg=0.0, nomaster=False, timeout=200, _try=0, expect=None):
     """headless-рендер проекта build.lua: ждём строку «РЕНДЕР ГОТОВ» в логе, потом глушим Reaper.
     expect — плановая длина (с): недорендеренный/короткий файл (таймаут под нагрузкой, обрыв) не принимаем — один повтор с большим таймаутом, затем ошибка"""
     for f in (wav, log):
         if os.path.exists(f): os.remove(f)
     os.makedirs(os.path.expanduser('~/.config/REAPER'), exist_ok=True)
+    install_jsfx()
     ini = os.path.expanduser('~/.config/REAPER/reaper.ini')
     if not os.path.exists(ini): open(ini, 'w').write('[REAPER]\nsplashwnd=0\nverchk=0\n')
     env = dict(os.environ, TS_PROJ=lua, TS_LOG=log, TS_MGAIN=str(mg))
@@ -236,7 +260,7 @@ def make_track(pack_dir, genre, seed, work, sing, smp, drums='kit', target=-9.0,
     if instrumental:   # без голоса: бит (с поправкой секций) -> тот же мастер
         R = project(pack_dir, genre, seed, smp, W('mix.wav'), W('mix.lua'), drums, None, 0.0, None, SG, 0, 0.0, lofi=VS.get('lofi', False)); reaper_render(W('mix.lua'), W('mix.wav'), W('mix.log'), expect=R['total'])
         master_chain(W, R, bpm, target, tick); dchk = check_final(W, R, bpm, target, tick, log, lambda: reaper_render(W('mix.lua'), W('mix.wav'), W('mix.log'), expect=R['total']))
-        info = dict(R['info'], genre=R.get('genre', genre), sec_before=lv0, sec_gain=[round(g, 1) for g in SG], instrumental=True, loud=round(lufs(W('mix.mp3')), 1), dur_check=dchk, t=T)
+        info = dict(R['info'], genre=R.get('genre', genre), sec_before=lv0, sec_gain=[round(g, 1) for g in SG], instrumental=True, loud=round(lufs(W('mix.mp3')), 1), dur_check=dchk, fx_loaded=fx_report(W('mix.log')), t=T)
         return open(W('mix.mp3'), 'rb').read(), info
     # 2) голос
     chb = chroma(W('beat.wav')); k, md, ks = key_of(chb); key = '%s %s' % (NOTE[k], md); log('  тональность бита: %s (%.2f)' % (key, ks))
@@ -306,5 +330,5 @@ def make_track(pack_dir, genre, seed, work, sing, smp, drums='kit', target=-9.0,
     # 4) сведение и мастер
     R = project(pack_dir, genre, seed, smp, W('mix.wav'), W('mix.lua'), drums, W('vox.wav'), vv, secgain=SG, xshift=XS, voxdrive=VS['drive'], lofi=VS.get('lofi', False)); reaper_render(W('mix.lua'), W('mix.wav'), W('mix.log'), expect=R['total'])
     master_chain(W, R, bpm, target, tick); dchk = check_final(W, R, bpm, target, tick, log, lambda: reaper_render(W('mix.lua'), W('mix.wav'), W('mix.log'), expect=R['total']))
-    info = dict(R['info'], genre=R.get('genre', genre), sec_before=lv0, sec_gain=[round(g, 1) for g in SG], vox=vinfo, fader=round(vv, 1), loud=round(lufs(W('mix.mp3')), 1), dur_check=dchk, t=T)
+    info = dict(R['info'], genre=R.get('genre', genre), sec_before=lv0, sec_gain=[round(g, 1) for g in SG], vox=vinfo, fader=round(vv, 1), loud=round(lufs(W('mix.mp3')), 1), dur_check=dchk, fx_loaded=fx_report(W('mix.log')), t=T)
     return open(W('mix.mp3'), 'rb').read(), info

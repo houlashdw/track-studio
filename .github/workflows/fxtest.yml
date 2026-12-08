@@ -1,0 +1,31 @@
+name: fxtest
+# проверка каталога FX Reaper на раннере: свои JSFX ts_*, JSFX комплекта, LSP/Dragonfly/Airwindows — загрузка, параметры, уровни
+on: { workflow_dispatch: {} }
+permissions: { contents: read }
+jobs:
+  t:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.11' }
+      - name: Reaper
+        run: |
+          pip install -q numpy soundfile
+          sudo apt-get -qq update && (sudo apt-get -qq install -y xvfb ffmpeg libgtk-3-0 libasound2t64 >/dev/null || sudo apt-get -qq install -y xvfb ffmpeg libgtk-3-0 libasound2 >/dev/null)
+          U=$(curl -sL https://www.reaper.fm/download.php | grep -oE 'files/[0-9.x]+/reaper[0-9a-z_]+_linux_x86_64\.tar\.xz' | head -1)
+          curl -sL "https://www.reaper.fm/$U" -o /tmp/r.tar.xz && mkdir -p /tmp/rp && tar xf /tmp/r.tar.xz -C /tmp/rp
+          D=$(dirname "$(find /tmp/rp -name install-reaper.sh | head -1)"); sudo "$D/install-reaper.sh" --install /opt --quiet || true
+          mkdir -p ~/.config/REAPER && printf '[REAPER]\nsplashwnd=0\nverchk=0\n' > ~/.config/REAPER/reaper.ini
+      - name: Плагины
+        run: bash tools/plug/install_plugins.sh
+      - name: Тест
+        run: |
+          mkdir -p ~/.config/REAPER/Effects/ts /tmp/ft
+          for f in server/reaper/jsfx/*.jsfx; do b=$(basename $f .jsfx); cp $f ~/.config/REAPER/Effects/ts/$b; done
+          ls -la ~/.config/REAPER/Effects/ts
+          python3 tools/plug/fxtest_prep.py /tmp/ft
+          TS_TESTDIR=/tmp/ft TS_WAIT=8 timeout 300 xvfb-run -a /opt/REAPER/reaper -nosplash -newinst tools/plug/fxtest.lua >/dev/null 2>&1 || echo "reaper завершился с кодом $?"
+          cat /tmp/ft/fxtest.log | cut -c1-300
+          python3 tools/plug/fxtest_analyze.py /tmp/ft

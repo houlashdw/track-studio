@@ -1,0 +1,17 @@
+desc:TS Transient Shaper
+// Своя разработка проекта Track Studio (MIT). Усиление/ослабление атаки и сустейна (разница быстрой и медленной огибающей).
+slider1:4<-12,12,0.1>Attack (dB)
+slider2:0<-12,12,0.1>Sustain (dB)
+@init
+ef=0; es=0; gs=1;
+@slider
+af = 1 - exp(-1/(0.001*srate)); rf = 1 - exp(-1/(0.025*srate));
+as = 1 - exp(-1/(0.020*srate)); rs = 1 - exp(-1/(0.200*srate));
+@sample
+m = max(abs(spl0), abs(spl1));
+ef += (m > ef ? af : rf) * (m - ef);
+es += (m > es ? as : rs) * (m - es);
+d = 20*log10((ef + 1e-6) / (es + 1e-6)); d = max(-12, min(12, d));
+gdb = d > 0 ? slider1 * d / 12 : slider2 * (-d) / 12;
+gt = 10 ^ (gdb / 20); gs += 0.01 * (gt - gs);
+spl0 *= gs; spl1 *= gs;

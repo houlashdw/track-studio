@@ -1,0 +1,28 @@
+desc:TS Filter Sweep (tempo-synced SVF)
+// Своя разработка проекта Track Studio (MIT). Фильтр (LP/HP/BP) с ЛФО, синхронным с темпом.
+slider1:0<0,2,1{Lowpass,Highpass,Bandpass}>Type
+slider2:250<40,3000,1>Min freq (Hz)
+slider3:7000<500,16000,1>Max freq (Hz)
+slider4:4<0.5,32,0.5>Period (beats)
+slider5:1.2<0.4,10,0.1>Q
+slider6:100<0,100,1>Mix (%)
+slider7:0<0,3,1{Triangle,Saw down,Saw up,Pulse-ish}>Shape
+@init
+ic1l=0; ic2l=0; ic1r=0; ic2r=0; ii=0;
+@block
+ii = 0;
+@sample
+pos = (beat_position + ii * tempo / (60 * srate)) / slider4; ii += 1;
+ph = pos - floor(pos);
+slider7 == 0 ? ( lf = ph < 0.5 ? ph*2 : 2-ph*2; ) :
+slider7 == 1 ? ( lf = 1 - ph; ) :
+slider7 == 2 ? ( lf = ph; ) : ( lf = ph < 0.5 ? 1 : 0.15; );
+fr = slider2 * (slider3 / slider2) ^ lf;
+gg = tan($pi * min(fr, srate*0.45) / srate); kk = 1 / slider5;
+a1 = 1 / (1 + gg*(gg+kk)); a2 = gg*a1; a3 = gg*a2;
+x = spl0; v3 = x - ic2l; v1 = a1*ic1l + a2*v3; v2 = ic2l + a2*ic1l + a3*v3; ic1l = 2*v1 - ic1l; ic2l = 2*v2 - ic2l;
+yl = slider1 == 0 ? v2 : (slider1 == 1 ? x - kk*v1 - v2 : v1*kk);
+x = spl1; v3 = x - ic2r; v1 = a1*ic1r + a2*v3; v2 = ic2r + a2*ic1r + a3*v3; ic1r = 2*v1 - ic1r; ic2r = 2*v2 - ic2r;
+yr = slider1 == 0 ? v2 : (slider1 == 1 ? x - kk*v1 - v2 : v1*kk);
+mx = slider6/100;
+spl0 = spl0*(1-mx) + yl*mx; spl1 = spl1*(1-mx) + yr*mx;

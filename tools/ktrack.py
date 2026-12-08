@@ -55,6 +55,7 @@ if __name__ == '__main__':
     q = dict(seed=seed, genre=sys.argv[4] if len(sys.argv) > 4 else 'auto', lang='auto')
     if len(sys.argv) > 5 and os.path.exists(sys.argv[5]): q['lyrics'] = open(sys.argv[5]).read()
     if len(sys.argv) > 6 and sys.argv[6].strip(): q['style'] = sys.argv[6].strip()
+    if os.environ.get('MODE') == 'instr': q['instrumental'] = True   # только бит и сведение в Reaper на раннере, без голоса (Kaggle не нужен)
     if os.environ.get('MODE') == 'song':   # целая песня от ACE: без бита и Reaper, 2 дубля с разными сидами одним запуском Kaggle
         g = q['genre']; g = 'rage' if g == 'auto' else g
         cap = g + ' song, female vocal, ' + q.get('style', '') + ', anime vocaloid tint'
@@ -65,9 +66,9 @@ if __name__ == '__main__':
         print('готово song:', len(takes), flush=True); sys.exit(0 if takes else 1)
     work = tempfile.mkdtemp(prefix='trk')
     mp3, info, V, seed = modal_ace.build_track(q, kaggle_lego_many, pack, os.path.join(ROOT, 'app', 'smp'), work, track)
-    open(f'{out}/track_s{seed}.mp3', 'wb').write(mp3)
+    tag = os.environ.get('TS_TAG', ''); open(f'{out}/track_s{seed}{tag}.mp3', 'wb').write(mp3)
     os.makedirs(out + '/st', exist_ok=True)
     for n in ('beat.mp3', 'vox_raw.mp3', 'vox_fx.mp3', 'mix.log'):
-        if os.path.exists(os.path.join(work, n)): shutil.copy(os.path.join(work, n), f'{out}/st/s{seed}_{n}')
-    json.dump(dict(info, voice=V['timbre'], lang=V['lang'], voice_preset=V['preset']), open(f'{out}/st/s{seed}_info.json', 'w'), ensure_ascii=False, indent=1, default=float)
-    print('готово:', f'{out}/track_s{seed}.mp3', flush=True)
+        if os.path.exists(os.path.join(work, n)): shutil.copy(os.path.join(work, n), f'{out}/st/s{seed}{tag}_{n}')
+    json.dump(dict(info, voice=V['timbre'], lang=V['lang'], voice_preset=V['preset']), open(f'{out}/st/s{seed}{tag}_info.json', 'w'), ensure_ascii=False, indent=1, default=float)
+    print('готово:', f'{out}/track_s{seed}{tag}.mp3', flush=True)

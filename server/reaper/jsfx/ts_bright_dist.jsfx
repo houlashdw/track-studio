@@ -1,0 +1,58 @@
+desc:TS Bright Distortion (clean lows, bright highs, level-matched)
+// Своя разработка проекта Track Studio (MIT). Дисторшн только выше кроссовера (низ не размывается), предакцент + пост-пресенс/воздух, параллельный микс, авто-выравнивание уровня.
+slider1:0<0,4,1{Soft tanh,Hard clip,Tube asym,Wavefold,Fuzz}>Mode
+slider2:14<0,40,0.1>Drive (dB)
+slider3:160<40,2500,1>Keep-low below (Hz)
+slider4:3<-6,12,0.1>Pre-emphasis (dB @2k+)
+slider5:4<-6,12,0.1>Presence post (dB @3.5k)
+slider6:3<-6,12,0.1>Air post (dB @9k+)
+slider7:70<0,100,1>Mix (%)
+slider8:0<-12,12,0.1>Level trim (dB)
+slider9:0<0,12,0.1>Extra bite (dB, 5k peak)
+
+@init
+function tnh(x) local(e) ( e = exp(2*max(-20,min(20,x))); (e-1)/(e+1); );
+function bq_set(cf, ty, fr, gn, qq) local(w,cs,sn,al,amp,b0,b1,b2,a0,a1,a2,sq) (
+  w = 2*$pi*fr/srate; cs = cos(w); sn = sin(w); amp = 10^(gn/40); al = sn/(2*qq);
+  ty == 0 ? ( b0=1+al*amp; b1=-2*cs; b2=1-al*amp; a0=1+al/amp; a1=-2*cs; a2=1-al/amp; ) :
+  ty == 1 ? ( sq=2*sqrt(amp)*al; b0=amp*((amp+1)+(amp-1)*cs+sq); b1=-2*amp*((amp-1)+(amp+1)*cs); b2=amp*((amp+1)+(amp-1)*cs-sq); a0=(amp+1)-(amp-1)*cs+sq; a1=2*((amp-1)-(amp+1)*cs); a2=(amp+1)-(amp-1)*cs-sq; ) :
+  ( b0=(1-cs)/2; b1=1-cs; b2=(1-cs)/2; a0=1+al; a1=-2*cs; a2=1-al; );
+  cf[0]=b0/a0; cf[1]=b1/a0; cf[2]=b2/a0; cf[3]=a1/a0; cf[4]=a2/a0;
+);
+function bq_run(cf, st, x) local(y) (
+  y = cf[0]*x + cf[1]*st[0] + cf[2]*st[1] - cf[3]*st[2] - cf[4]*st[3];
+  st[1]=st[0]; st[0]=x; st[3]=st[2]; st[2]=y; y;
+);
+function shape(x, m) local(y) (
+  m == 0 ? ( y = tnh(x); ) :
+  m == 1 ? ( y = max(-0.8, min(0.8, x)) * 1.25; ) :
+  m == 2 ? ( y = (x > 0 ? tnh(x*1.4) : tnh(x*0.7)*1.2) - 0.08; ) :
+  m == 3 ? ( y = sin(x * 1.4); ) :
+           ( y = tnh(x * 3) * 0.8 + tnh(x*0.5)*0.3; );
+  y;
+);
+cL=0; cP=8; cA=16; cB=24; cE=32; mks=1; eh=0; ed=0;
+@slider
+g = 10^(slider2/20); mixv = slider7/100; trim = 10^(slider8/20); mode = slider1;
+bq_set(cL, 2, slider3, 0, 0.707);
+bq_set(cE, 1, 2000, slider4, 0.7);
+bq_set(cP, 0, 3500, slider5, 0.8);
+bq_set(cA, 1, 9000, slider6, 0.7);
+bq_set(cB, 0, 5200, slider9, 1.2);
+@sample
+xl = spl0; xr = spl1;
+lowL = bq_run(cL, 1000, xl); lowR = bq_run(cL, 1004, xr);
+lowL = bq_run(cL, 1008, lowL); lowR = bq_run(cL, 1012, lowR);
+hiL = xl - lowL; hiR = xr - lowR;
+pl = bq_run(cE, 1016, hiL); pr = bq_run(cE, 1020, hiR);
+dl = shape(pl * g, mode); dr = shape(pr * g, mode);
+dl = bq_run(cP, 1024, dl); dr = bq_run(cP, 1028, dr);
+dl = bq_run(cA, 1032, dl); dr = bq_run(cA, 1036, dr);
+slider9 > 0 ? ( dl = bq_run(cB, 1040, dl); dr = bq_run(cB, 1044, dr); );
+eh += 0.002 * ((hiL*hiL + hiR*hiR) - eh);
+ed += 0.002 * ((dl*dl + dr*dr) - ed);
+mk = ed > 1e-9 ? min(sqrt(eh / ed), 3) : 1;
+mk < mks ? ( mks = mk; ) : ( mks += 0.0005 * (mk - mks); );
+dl *= mks * trim; dr *= mks * trim;
+spl0 = lowL + hiL * (1 - mixv) + dl * mixv;
+spl1 = lowR + hiR * (1 - mixv) + dr * mixv;

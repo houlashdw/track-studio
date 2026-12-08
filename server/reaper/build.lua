@@ -39,6 +39,121 @@ local function addfx(tr, nm)
     for i = 0, math.min(n, 40) - 1 do local _, p = reaper.TrackFX_GetParamName(tr, fx, i, ''); t[#t + 1] = p end; L('параметры', nm, ':', table.concat(t, ' | ')) end
   return fx
 end
+-- ===== каталог FX (план от fxplan.py в P.fx): свои JSFX ts_*, JSFX комплекта Reaper, свободные VST3/CLAP. Всё в pcall: нет плагина → запасной JSFX или пропуск, рендер не падает =====
+local FX = P.fx or {}
+local FXLOG = {}
+local function fxrec(trn, id, status) L('FXCHAIN', trn, id, status) end
+local function addany(tr, names)   -- первое найденное имя из списка
+  for _, n in ipairs(names) do local fx = reaper.TrackFX_AddByName(tr, n, false, -1); if fx >= 0 then return fx, n end end
+  return nil
+end
+local function pidx_x(tr, fx, name)   -- точное совпадение имени параметра (без регистра), потом по вхождению
+  local n = reaper.TrackFX_GetNumParams(tr, fx); local lo = name:lower()
+  for i = 0, n - 1 do local _, nm = reaper.TrackFX_GetParamName(tr, fx, i, ''); if nm:lower() == lo then return i end end
+  for i = 0, n - 1 do local _, nm = reaper.TrackFX_GetParamName(tr, fx, i, ''); if nm:lower():find(lo, 1, true) then return i end end
+  return nil
+end
+local function setvx(tr, fx, name, target)   -- как setv, но по точному имени
+  local i = pidx_x(tr, fx, name); if not i then L('  нет параметра', name); return end
+  local function val(x) local _, s = reaper.TrackFX_FormatParamValueNormalized(tr, fx, i, x, ''); local v = tonumber((s:gsub(',', '.')):match('[-+]?%d*%.?%d+')); if s:lower():find('inf') then v = (s:find('-') and -1e9 or 1e9) end; return v, s end
+  local a, b = 0.0, 1.0; local va, vb = val(a), val(b)
+  if not va or not vb then L('  не число', name); return end
+  local up = vb > va
+  for _ = 1, 40 do local m = (a + b) / 2; local vm = val(m); if not vm then break end; if (vm < target) == up then a = m else b = m end end
+  reaper.TrackFX_SetParamNormalized(tr, fx, i, (a + b) / 2)
+  local _, s = reaper.TrackFX_GetFormattedParamValue(tr, fx, i, ''); L('  ', name, '=', s)
+end
+local function setn(tr, fx, name, x)   -- нормализованное значение 0..1 по имени
+  local i = pidx_x(tr, fx, name); if i then reaper.TrackFX_SetParamNormalized(tr, fx, i, x) else L('  нет параметра', name) end
+end
+local JSN = {
+  tsdist = {'JS: ts/ts_bright_dist', 'JS:ts/ts_bright_dist', 'JS: TS Bright Distortion'}, tscrush = {'JS: ts/ts_crush', 'JS:ts/ts_crush', 'JS: TS Crush'},
+  tssweep = {'JS: ts/ts_sweep', 'JS:ts/ts_sweep', 'JS: TS Filter Sweep'}, tstrans = {'JS: ts/ts_trans', 'JS:ts/ts_trans', 'JS: TS Transient Shaper'},
+}
+local function sp(tr, fx, i, v) reaper.TrackFX_SetParam(tr, fx, i, v) end
+local H = {}   -- обработчики элементов плана: возвращают строку статуса
+function H.tsdist(tr, it)
+  local fx, nm = addany(tr, JSN.tsdist)
+  if not fx then local f2 = addfx(tr, 'JS: Saturation'); if f2 then setv(tr, f2, 'Amount', math.min(100, (it.drive or 10) * 3)); return 'fallback:Saturation' end; return 'нет' end
+  sp(tr, fx, 0, it.mode); sp(tr, fx, 1, it.drive); sp(tr, fx, 2, it.low); sp(tr, fx, 3, it.pre); sp(tr, fx, 4, it.pres); sp(tr, fx, 5, it.air); sp(tr, fx, 6, it.mix); sp(tr, fx, 7, it.trim or 0); sp(tr, fx, 8, it.bite or 0)
+  return 'ok:' .. nm
+end
+function H.tscrush(tr, it)
+  local fx, nm = addany(tr, JSN.tscrush)
+  if not fx then local f2 = addany(tr, {'JS: utility/dither_psycho', 'JS: Bit Reduction/Dither'}); if f2 then sp(tr, f2, 0, math.max(2, math.floor(it.bits or 8))); sp(tr, f2, 2, 0); return 'fallback:BitReduction' end; return 'нет' end
+  sp(tr, fx, 0, it.bits); sp(tr, fx, 1, it.rate); sp(tr, fx, 2, it.mix); sp(tr, fx, 3, it.grid or 0); sp(tr, fx, 4, it.chance or 50); sp(tr, fx, 5, it.jit or 0); sp(tr, fx, 6, it.gain or 0); sp(tr, fx, 7, it.lp or 16000); sp(tr, fx, 8, it.noise or 0)
+  return 'ok:' .. nm
+end
+function H.tssweep(tr, it)
+  local fx, nm = addany(tr, JSN.tssweep); if not fx then return 'нет' end
+  sp(tr, fx, 0, it.ft or 0); sp(tr, fx, 1, it.lo); sp(tr, fx, 2, it.hi); sp(tr, fx, 3, it.beats); sp(tr, fx, 4, it.res); sp(tr, fx, 5, it.mix); sp(tr, fx, 6, it.shape or 0)
+  return 'ok:' .. nm
+end
+function H.tstrans(tr, it)
+  local fx, nm = addany(tr, JSN.tstrans); if not fx then return 'нет' end
+  sp(tr, fx, 0, it.att); sp(tr, fx, 1, it.sus); return 'ok:' .. nm
+end
+function H.sat(tr, it)
+  local fx = addany(tr, {'JS: loser/Saturation', 'JS: Saturation'}); if not fx then return 'нет' end
+  sp(tr, fx, 0, it.amt); return 'ok:JS Saturation'
+end
+function H.width(tr, it)
+  local fx = addany(tr, {'JS: sstillwell/stereowidth', 'JS: Stereo Width'}); if not fx then return 'нет' end
+  sp(tr, fx, 0, it.db); return 'ok:JS Stereo Width'
+end
+function H.exc(tr, it)
+  local fx = addany(tr, {'JS: sstillwell/exciter', 'JS: Exciter (Treble Enhancer)'}); if not fx then return 'нет' end
+  sp(tr, fx, 0, it.mix); sp(tr, fx, 1, it.drive); sp(tr, fx, 2, it.freq); return 'ok:JS Exciter'
+end
+function H.ring(tr, it)
+  local fx = addany(tr, {'JS: Liteon/ringmodulator', 'JS: Ring Modulator'}); if not fx then return 'нет' end
+  sp(tr, fx, 2, it.freq); sp(tr, fx, 5, it.mix); return 'ok:JS Ring Modulator'
+end
+function H.mod(tr, it)
+  local k = it.kind or 'chorus'
+  local LSP = {chorus = 'CLAP: Chorus Stereo (LSP CLAP)', flanger = 'CLAP: Flanger Stereo (LSP CLAP)', phaser = 'CLAP: Phaser Stereo (LSP CLAP)'}
+  local fx = addany(tr, {LSP[k], (LSP[k]:gsub('CLAP: ', ''))})
+  if fx then
+    setvx(tr, fx, 'Dry/Wet balance', it.mix or 40)
+    if k == 'chorus' then setvx(tr, fx, 'Rate', it.rate or .5); setvx(tr, fx, 'Depth', 2 + 6 * (it.depth or .5))
+    elseif k == 'flanger' then setvx(tr, fx, 'Rate', (it.rate or .5) * .7); setvx(tr, fx, 'Depth', 1.5 + 3 * (it.depth or .5))
+    else setvx(tr, fx, 'Rate', it.rate or .5); setvx(tr, fx, 'Depth', 6) end
+    return 'ok:LSP ' .. k
+  end
+  local JSM = {chorus = {'JS: guitar/chorus', 'JS: Chorus'}, flanger = {'JS: guitar/flanger', 'JS: Flanger'}, phaser = {'JS: guitar/phaser', 'JS: 4-Tap Phaser'}}
+  local f2 = addany(tr, JSM[k]); if not f2 then return 'нет' end
+  if k == 'chorus' then sp(tr, f2, 0, 12 + 10 * (it.depth or .5)); sp(tr, f2, 1, 2); sp(tr, f2, 2, it.rate or .5); sp(tr, f2, 4, -6 - (1 - (it.mix or 40) / 100) * 8); sp(tr, f2, 5, -6)
+  elseif k == 'flanger' then sp(tr, f2, 0, 3 + 4 * (it.depth or .5)); sp(tr, f2, 1, -12); sp(tr, f2, 2, -6); sp(tr, f2, 3, -6); sp(tr, f2, 4, (it.rate or .5) * .7)
+  else sp(tr, f2, 0, it.rate or .5); sp(tr, f2, 4, -3) end
+  return 'fallback:JS ' .. k
+end
+local function apply_item(tr, it, trn)
+  local h = H[it.t]; if not h then fxrec(trn, it.t, 'неизвестный тип'); return end
+  local ok, st = pcall(h, tr, it)
+  fxrec(trn, it.t, ok and tostring(st) or ('ошибка:' .. tostring(st)))
+end
+local function apply_list(tr, list, trn) if list then for _, it in ipairs(list) do apply_item(tr, it, trn) end end end
+-- ревер-шина: вариант из плана (Dragonfly Hall/Room/Plate, Airwindows Galactic) или стандартный ReaVerbate
+local function build_reverb(rev, kind)
+  local fx, st
+  local ok, err = pcall(function()
+    if kind == 'hall' then fx = addany(rev, {'VST3: Dragonfly Hall Reverb', 'Dragonfly Hall Reverb'})
+      if fx then setvx(rev, fx, 'Dry Level', 0); setvx(rev, fx, 'Early Level', 10); setvx(rev, fx, 'Late Level', 22); setvx(rev, fx, 'Size', 30); setvx(rev, fx, 'Decay', 2.4); setvx(rev, fx, 'Predelay', 14); setvx(rev, fx, 'High Cut', 9000) end
+    elseif kind == 'room' then fx = addany(rev, {'VST3: Dragonfly Room Reverb', 'Dragonfly Room Reverb'})
+      if fx then setvx(rev, fx, 'Dry Level', 0); setvx(rev, fx, 'Early Level', 12); setvx(rev, fx, 'Late Level', 24); setvx(rev, fx, 'Size', 16); setvx(rev, fx, 'Decay', 1.1); setvx(rev, fx, 'Predelay', 6); setvx(rev, fx, 'High Cut', 8000) end
+    elseif kind == 'plate' then fx = addany(rev, {'VST3: Dragonfly Plate Reverb', 'Dragonfly Plate Reverb'})
+      if fx then setvx(rev, fx, 'Dry Level', 0); setvx(rev, fx, 'Wet Level', 30); setvx(rev, fx, 'Decay', 1.5); setvx(rev, fx, 'Predelay', 8); setvx(rev, fx, 'High Cut', 9000) end
+    elseif kind == 'galactic' then fx = addany(rev, {'VST3: Airwindows Consolidated', 'Airwindows Consolidated'})
+      if fx then setn(rev, fx, 'Replace', .45); setn(rev, fx, 'Brightness', .55); setn(rev, fx, 'Detune', .3); setn(rev, fx, 'Bigness', .6); setn(rev, fx, 'Dry/Wet', 1.0) end
+    end
+  end)
+  if kind ~= 'rea' and fx and ok then reaper.SetMediaTrackInfo_Value(rev, 'D_VOL', db(kind == 'galactic' and -4 or -2)); fxrec('REVERB', kind, 'ok'); return end
+  if kind ~= 'rea' then
+    fxrec('REVERB', kind, ok and 'нет плагина → ReaVerbate' or ('ошибка:' .. tostring(err)))
+    while fx and reaper.TrackFX_GetCount(rev) > 0 do reaper.TrackFX_Delete(rev, 0) end   -- убрать недонастроенный плагин
+  else fxrec('REVERB', 'rea', 'ok') end
+  local f = addfx(rev, 'ReaVerbate (Cockos)'); if f then setv(rev, f, 'Room size', 70); setv(rev, f, 'Dampening', 50); setv(rev, f, 'Wet', 0); setv(rev, f, 'Dry', -150) end
+end
 local function eq(tr, bands)   -- bands: {{тип, частота, дБ, ширина}}; ReaEQ по умолчанию: 4 полосы (low shelf, band, band, high shelf)
   local fx = addfx(tr, 'ReaEQ (Cockos)'); if not fx then return end
   local SUF = {'low shelf', 'band 2', 'band 3', 'high shelf 4'}
@@ -62,7 +177,7 @@ local function newtrack(name)
 end
 
 -- шины: реверб и дилей
-local rev = newtrack('REVERB'); local fxr = addfx(rev, 'ReaVerbate (Cockos)'); if fxr then setv(rev, fxr, 'Room size', 70); setv(rev, fxr, 'Dampening', 50); setv(rev, fxr, 'Wet', 0); setv(rev, fxr, 'Dry', -150) end
+local rev = newtrack('REVERB'); build_reverb(rev, FX.rv or 'rea')
 eq(rev, {{0, 300, -6}, {0, 1000, 0}, {0, 4000, 0}, {0, 9000, -4}})
 -- вокальные шины (только если в проекте есть вокал)
 local room, plate, vdl, vdr
@@ -80,6 +195,13 @@ if P.vox then
   eq(vdr, {{0, 300, -6}, {0, 1500, 0}, {0, 4000, -2}, {0, 6000, -8}}); reaper.SetMediaTrackInfo_Value(vdr, 'D_PAN', 0.7)
 end
 local dly = newtrack('DELAY'); local fxd = addfx(dly, 'ReaDelay (Cockos)'); if fxd then setv(dly, fxd, 'Wet', 0); setv(dly, fxd, 'Dry', -150) end
+-- параллельный «возбудитель»: ударные тихо уходят в жёсткий перегруз выше ~1 кГц (+биткраш) и подмешиваются к миксу
+local parx
+if FX.parx then
+  parx = newtrack('PARX'); eq(parx, {{0, FX.parx.hp or 1000, -24}, {0, 1000, 0}, {0, 4000, 0}, {0, 10000, 0}})
+  apply_item(parx, FX.parx.dist, 'PARX'); if FX.parx.crush then apply_item(parx, FX.parx.crush, 'PARX') end
+  comp(parx, -18, 3, 3, 80)
+end
 
 for _, t in ipairs(P.tracks) do
   local tr = newtrack(t.name); tracks[t.name] = tr
@@ -156,19 +278,23 @@ for _, t in ipairs(P.tracks) do
     eq(tr, {{0, 180, -8}, {0, 600, -2, 1.5}, {0, 3000, bright / 3, 1}, {0, 6500, bright}}); comp(tr, -18, 2.5, 10, 150)
     if nm == 'pad' then local ch = addfx(tr, 'JS: Chorus'); end
   end
+  if FX.tracks and FX.tracks[nm] then apply_list(tr, FX.tracks[nm], nm) end   -- вариативные FX из каталога (план fxplan.py)
   -- посылы
   local function send(dst, dbv) local s = reaper.CreateTrackSend(tr, dst); reaper.SetTrackSendInfo_Value(tr, 0, s, 'D_VOL', db(dbv)) end
   if nm == 'vox' then send(room, -20); send(plate, -20); send(vdl, -24); send(vdr, -26) elseif nm == 'voxhook' then send(plate, -24); send(vdl, -28)
   elseif nm == 'voxdbl' then send(room, -14); send(vdr, -16) elseif nm == 'voxstk' then send(room, -15); send(plate, -18) elseif nm == 'voxthrow' then send(vdl, -9); send(vdr, -12) elseif nm == 'fx' then send(rev, -14) elseif nm == 'mel' or nm == 'mel2' then send(rev, -16) elseif nm == 'melody' then send(rev, -10); send(dly, -14) elseif nm == 'pad' then send(rev, -8) elseif nm == 'clap' or nm == 'snare' then send(rev, -18) end
+  if parx and (nm == 'snare' or nm == 'clap' or nm == 'hat' or nm == 'ohat' or nm == 'perc' or nm == 'drumloop') then send(parx, FX.parx.send or -15) end
   if P.vox and room and (nm == 'mel' or nm == 'mel2' or nm == 'snare' or nm == 'clap' or nm == 'hat' or nm == 'drumloop') then send(room, -19) end   -- общая комната: голос и бит в одном пространстве
 end
-if fxd then local q = 60 / P.bpm; setv(dly, fxd, '1: Length (time)', q * 750); setv(dly, fxd, '1: Feedback', -12) end
+if fxd then local q = 60 / P.bpm; setv(dly, fxd, '1: Length (time)', q * 750); setv(dly, fxd, '1: Feedback', (FX.dl and FX.dl.fb) or -12) end
+if FX.dl and FX.dl.post then apply_item(dly, FX.dl.post, 'DELAY') end
 
 -- мастер: EQ → многополосный ReaXcomp → склейка ReaComp → ReaLimit
 local M = reaper.GetMasterTrack(0)
 reaper.SetMediaTrackInfo_Value(M, 'D_VOL', 1)
 if not os.getenv('TS_NOMASTER') then   -- TS_NOMASTER: замер уровней до мастера (без EQ/компрессии/лимитера)
 eq(M, {{0, 30, -6}, {0, 250, -1, 2}, {0, 3000, 0.5, 2}, {0, 12000, 1.5}})
+if FX.master then apply_item(M, FX.master, 'MASTER') end   -- мягкий цвет мастера: грязь ДО замера громкости (ffmpeg)
 local gl = comp(M, -12, 1.6, 15, 200)   -- мягкая склейка; громкость и потолок — потом в ffmpeg (кирпичный лимитер тут съедал подъёмы и спады секций)
 local lim = addfx(M, 'ReaLimit (Cockos)'); if lim then setv(M, lim, 'Threshold', -2 + MG); setv(M, lim, 'Ceiling', -1) end
 end

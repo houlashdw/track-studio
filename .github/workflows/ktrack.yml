@@ -6,8 +6,9 @@ on:
       seeds: { description: 'сиды через пробел', default: '101' }
       genre: { description: 'auto / rage / drill / trap / plugg / phonk', default: 'auto' }
       lyr: { description: 'свой текст, зашифрованный ключом in-key (как в tracktest)', default: '' }
-      style: { description: 'стиль голоса/трека (обычный текст)', default: '' }
-      mode: { description: 'beat (бит из лупов + голос) / song (целая песня от ACE)', default: 'beat' }
+      style: { description: 'стиль голоса/трека (обычный текст); для нескольких сидов — подсказки через | по порядку сидов', default: '' }
+      mode: { description: 'beat (бит из лупов + голос) / song (целая песня от ACE) / instr (только бит и сведение в Reaper, без голоса и Kaggle)', default: 'beat' }
+      fx: { description: 'каталог FX Reaper: on / off (стоковая цепочка) / both (оба, второй с суффиксом _base)', default: 'on' }
       listen: { description: 'разбор Gemini: 1/0', default: '1' }
 permissions:
   contents: write
@@ -34,12 +35,18 @@ jobs:
           curl -sL "https://www.reaper.fm/$U" -o /tmp/r.tar.xz && mkdir -p /tmp/rp && tar xf /tmp/r.tar.xz -C /tmp/rp
           D=$(dirname "$(find /tmp/rp -name install-reaper.sh | head -1)"); sudo "$D/install-reaper.sh" --install /opt --quiet || true
           mkdir -p ~/.config/REAPER && printf '[REAPER]\nsplashwnd=0\nverchk=0\n' > ~/.config/REAPER/reaper.ini
+      - name: Кэш плагинов
+        uses: actions/cache@v4
+        with: { path: /tmp/ts_plug, key: "tsplug-${{ hashFiles('tools/plug/install_plugins.sh') }}" }
+      - name: Свободные плагины Reaper (VST3/CLAP) и скан
+        run: bash tools/plug/install_plugins.sh
       - name: Пак лупов (приватный датасет Kaggle)
         run: |
           mkdir -p /tmp/pk && kaggle datasets download "$KAGGLE_USERNAME/ts-pack1" -p /tmp/pk --unzip -q
           for t in /tmp/pk/*.tar; do [ -f "$t" ] && tar xf "$t" -C /tmp/pk; done
           P=$(dirname "$(find /tmp/pk -name pack.json | head -1)"); echo "PACK=$P" >> $GITHUB_ENV; echo "пак: $P, файлов $(ls "$P" | wc -l)"
       - name: Адаптер голоса (из тома)
+        if: inputs.mode != 'instr'
         run: |
           mkdir -p /tmp/ad && modal volume get ts-ace /adapters/base /tmp/ad/ >/dev/null && tar -cf /tmp/adapters.tar -C /tmp/ad . && ls -la /tmp/adapters.tar || echo "адаптера нет — голос без него"
       - name: Свой текст (расшифровка ключом из тома)
@@ -50,10 +57,17 @@ jobs:
           python3 -c "import os,base64,subprocess as S; k,e=os.environ['LYR_ENC'].split(':'); open('/tmp/lk','wb').write(base64.b64decode(k)); open('/tmp/le','wb').write(base64.b64decode(e)); p=S.run(['openssl','pkeyutl','-decrypt','-inkey','/tmp/in.pem','-pkeyopt','rsa_padding_mode:oaep','-in','/tmp/lk'],capture_output=True,check=True).stdout; S.run(['openssl','enc','-d','-aes-256-cbc','-pbkdf2','-iter','200000','-in','/tmp/le','-out','/tmp/lyr.txt','-pass','pass:'+p.decode()],check=True)"
           rm -f /tmp/in.pem /tmp/lk; echo "свой текст: $(wc -l < /tmp/lyr.txt) строк"
       - name: Треки
-        env: { GEMINI_API_KEY: '${{ secrets.GEMINI_API_KEY }}', MODE: '${{ inputs.mode }}', STYLE: '${{ inputs.style }}', PUSH_URL: 'https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git' }
+        env: { GEMINI_API_KEY: '${{ secrets.GEMINI_API_KEY }}', MODE: '${{ inputs.mode }}', STYLE: '${{ inputs.style }}', FXM: '${{ inputs.fx }}', PUSH_URL: 'https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git' }
         run: |
-          mkdir -p /tmp/tt
-          for S in ${{ inputs.seeds }}; do T0=$(date +%s); python3 tools/ktrack.py "$PACK" /tmp/tt "$S" "${{ inputs.genre }}" /tmp/lyr.txt "$STYLE" 2>&1 | grep -vE "^\s*$" | grep -vE "QUEUED|RUNNING" | tail -120 || echo "seed $S: ошибка"; echo "seed $S: $(( $(date +%s) - T0 )) с"; done
+          mkdir -p /tmp/tt; IFS='|' read -ra STY <<< "$STYLE"; I=0
+          for S in ${{ inputs.seeds }}; do
+            ST="${STY[$I]:-${STY[0]:-}}"; ST="$(echo "$ST" | sed 's/^ *//;s/ *$//')"; I=$((I+1)); echo "== seed $S, подсказка: [$ST]"
+            for V in on off; do
+              case "$FXM" in on) [ $V = off ] && continue;; off) [ $V = on ] && continue;; esac
+              if [ $V = off ]; then export TS_FX_OFF=1 TS_TAG=_base; else unset TS_FX_OFF; export TS_TAG=""; fi
+              T0=$(date +%s); python3 tools/ktrack.py "$PACK" /tmp/tt "$S" "${{ inputs.genre }}" /tmp/lyr.txt "$ST" 2>&1 | grep -vE "^\s*$" | grep -vE "QUEUED|RUNNING" | tail -60 || echo "seed $S: ошибка"; echo "seed $S ($V): $(( $(date +%s) - T0 )) с"
+            done
+          done
           ls -la /tmp/tt
       - name: Уши (Gemini)
         if: inputs.listen == '1'

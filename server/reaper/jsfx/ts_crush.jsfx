@@ -1,0 +1,41 @@
+desc:TS Crush (bit depth, sample-rate, tempo-synced glitch)
+// Своя разработка проекта Track Studio (MIT). Битовая глубина + понижение частоты дискретизации + глитч-всплески по сетке темпа.
+slider1:8<1,16,0.1>Bits
+slider2:4<1,64,0.1>Rate reduction (x)
+slider3:100<0,100,1>Mix (%)
+slider4:0<0,3,1{Off,1/16,1/8,1/4}>Glitch grid
+slider5:60<0,100,1>Glitch chance (%)
+slider6:0<0,100,1>Jitter (%)
+slider7:0<-24,12,0.1>Out gain (dB)
+slider8:16000<2000,20000,100>Post lowpass (Hz)
+slider9:0<0,60,1>Noise floor (dB below, 0=off)
+
+@init
+hl=0; hr=0; cnt=0; seed=1; ii=0; lpl=0; lpr=0;
+function rnd() ( seed = (seed * 1664525 + 1013904223) & 268435455; seed / 268435456; );
+@slider
+mixv = slider3/100; og = 10^(slider7/20);
+lpa = 1 - exp(-2*$pi*slider8/srate);
+nz = slider9 > 0 ? 10^(-slider9/20) : 0;
+@block
+ii = 0;
+@sample
+nb = slider1; rate = slider2;
+slider4 > 0 ? (
+  stp = slider4 == 1 ? 0.25 : (slider4 == 2 ? 0.5 : 1);
+  pos = beat_position + ii * tempo / (60 * srate);
+  slot = floor(pos / stp);
+  hh = sin(slot * 12.9898 + 78.233) * 43758.5453; hh = hh - floor(hh);
+  hh < slider5/100 ? ( nb = max(1, nb - 4); rate = rate * 3 + 1; );
+);
+ii += 1;
+rr = rate;
+slider6 > 0 ? ( rr = max(1, rate * (1 + slider6/100 * (rnd()*2-1))); );
+cnt += 1;
+cnt >= rr ? ( cnt -= rr; hl = spl0; hr = spl1; );
+q = 2 / (2 ^ nb);
+yl = floor(hl / q + 0.5) * q; yr = floor(hr / q + 0.5) * q;
+nz > 0 ? ( yl += (rnd()*2-1) * nz; yr += (rnd()*2-1) * nz; );
+lpl += lpa * (yl - lpl); lpr += lpa * (yr - lpr);
+spl0 = (spl0 * (1 - mixv) + lpl * mixv) * og;
+spl1 = (spl1 * (1 - mixv) + lpr * mixv) * og;

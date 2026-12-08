@@ -7,7 +7,7 @@ body.simple [data-tab="fx"], body.simple [data-tab="teach"], body.simple #lyrWra
 </style></head><body>
 <title>Трек Студия</title>
 <!-- TS-OTA -->
-<meta name="ts-version" content="11">
+<meta name="ts-version" content="12">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
@@ -9334,7 +9334,7 @@ function toast(msg) {
     P.pent = has(/pentatonic|пентатон/); P.lydian = has(/lydian|лидийск/); P.arab = has(/arab|араб|восточ|ориент|eastern|oriental|фламенко|flamenco/); P.jazz = has(/jazz|джаз/);
     P.hardkit = has(/hardstyle|хардстайл|\bhard\b|жестк/); P.dnb = has(/dnb|drum ?n|драм-?н|джангл|jungle/); P.tr808 = has(/tr-?808|классик|classic|old ?school|олдскул/); P.reese = has(/reese|риз|рис\b|growl/);
     P.pid = has(/glitch|webcore|глитч|вебкор/) ? 'glitchcore' : has(/hyper ?pop|гиперпоп|dreamy|дримми|dream pop/) ? 'hyperpop' : has(/ambient|эмбиент|атмосфер/) ? 'ambient' : has(/experiment|эксперимент|abstract|абстракт|weird|стран/) ? 'experimental' : has(/cinematic|кинематограф|киношн|film|score|оркестр/) ? 'cinematic' : null;
-    P.raw = String(txt || ''); P.dirty = has(/distort|дисторш|дисторт|dirty|грязь|грязн|crunch|grit|overdrive|овердрайв|перегруз|saturat|сатурац|искажен/); P.noisy = has(/noisy|noise|шум|hiss|шипен|static|статик/); P.crush = has(/bit ?crush|биткраш|crusher|8-?bit|8 ?бит|decimat/); P.clean = has(/\bclean\b|clear|чисто|чист|без грязи|без искаж|pristine/); P.lofiw = has(/lo-?fi|лоу-?фай|лофи|ло-фай|cassette|кассет|vhs|vinyl|винил|\btape\b|плен/);
+    P.raw = String(txt || ''); P.dirty = has(/distort|дисторш|дисторт|dirty|грязь|грязн|crunch|grit|overdrive|овердрайв|перегруз|saturat|сатурац|искажен/); P.noisy = has(/noisy|noise|шум|hiss|шипен|static|статик/); P.crush = has(/bit ?crush|crush|биткраш|кр[эе]ш|крашер|crusher|8-?bit|8 ?бит|decimat/); P.glitchc = has(/glitch|глитч/); P.fuzz = has(/fuzz|фузз/); P.bright = has(/bright|crisp|sparkl|presence|яркий|ярко|ярче|звонк|хрустящ/); P.clean = has(/\bclean\b|clear|чисто|чист|без грязи|без искаж|pristine/); P.lofiw = has(/lo-?fi|лоу-?фай|лофи|ло-фай|cassette|кассет|vhs|vinyl|винил|\btape\b|плен/);
     P.strings = has(/strings?|струн|скрипк|violin|cello|виолончел|orchestra|оркестр/); P.screech = has(/screech|hoover|скрич|визг/); P.kitl = has(/808 ?lead|808 ?pluck|kick ?lead|stab|стаб/);
     return P;
   }
@@ -9984,33 +9984,88 @@ function toast(msg) {
     return [l, r];
   }
   /* ---------- v6: РЭК ИСКАЖЕНИЙ И МОДУЛЯЦИЙ. Типы искажений (на инструмент, шину, мастер), flanger / phaser / auto-pan / formant. Амплитуда всегда сопоставляется по RMS ---------- */
-  const DT = ['soft', 'hard', 'tube', 'fold', 'crush', 'tape', 'ring', 'mbh', 'mbl'];
-  const DT_RU = { soft: 'мягкий клип', hard: 'жёсткий клип', tube: 'лампа', fold: 'фолдер', crush: 'биткраш', tape: 'лента', ring: 'кольцевой', mbh: 'драйв верхов', mbl: 'драйв низов', cass: 'кассета' };
+  const DT = ['soft', 'hard', 'tube', 'fold', 'crush', 'crushn', 'gcrush', 'dmp3', 'tape', 'tapep', 'fuzz', 'sat', 'ringb', 'amp', 'ring', 'mbh', 'mbl'], CRUSHT = new Set(['crush', 'crushn', 'gcrush', 'dmp3']);
+  let DSPB = .45, BRW = 1;   /* v7: длительность доли (для глитч-краша в такт) и множитель яркости (слова bright/яркий) на время сборки трека */
+  const DT_RU = { soft: 'мягкий клип', hard: 'жёсткий клип', tube: 'лампа', fold: 'фолдер', crush: 'биткраш', tape: 'лента', ring: 'кольцевой', mbh: 'драйв верхов', mbl: 'драйв низов', cass: 'кассета', crushn: 'биткраш с шейпингом', gcrush: 'глитч-краш', dmp3: 'mp3-даунсэмпл', tapep: 'лента+', fuzz: 'фузз', sat: 'эксайтер', ringb: 'яркий ring', amp: 'овердрайв-ампл' };
   const rmsOf = (x) => { let a = 0, n = 0; for (let i = 0; i < x.length; i += 3) { a += x[i] * x[i]; n++; } return Math.sqrt(a / Math.max(1, n)); };
   const lpOne = (x, f) => { const k = 1 - Math.exp(-TAU * f / SR); let z = 0; for (let i = 0; i < x.length; i++) { z += k * (x[i] - z); x[i] = z; } };
-  function distCh(type, a, x, ref, ph) {   /* один канал на месте; ref — опорный уровень (≈ 2,6·RMS): степень драйва относительно громкости сигнала */
+  const hsh = (k, m) => (((Math.imul(k + 1, 2654435761) ^ Math.imul(m + 7, 40503)) >>> 0) * Math.imul((k ^ 0x9e37) + 3, 2246822519) >>> 0) / 4294967296;
+  function crushDesc(type, a, ph) {   /* параметры краша из силы и фазы-«сида» пресета: разрядность 4–10, держание (децимация) 1–9, шейпинг шума, сглаживание после */
+    const f1 = ph - Math.floor(ph), f2 = ph * 7.3 - Math.floor(ph * 7.3), A = clampv(a, 0, 1);
+    const bits = clampv(Math.round(10 - 6 * A), 4, 10), hold = type === 'dmp3' ? 2 + Math.round(A * 2 + f2) : 1 + Math.round(A * (3 + 5 * f1));
+    return { bits, hold, ns: type === 'crushn' || type === 'dmp3', smooth: type === 'crush' ? f1 < .35 : type !== 'gcrush' };
+  }
+  function crushRun(x, ref, bits, hold, ns, glitch, a, ph) {   /* биткраш + понижение частоты дискретизации (ZOH, зеркала без ФНЧ); ns — шейпинг шума (ошибка квантования уходит вверх); glitch — разрядность/децимация меняются каждые 1/2, 1/4 или 1/8 доли */
+    const n = x.length, g = .7 / ref, step = glitch ? Math.max(300, Math.round(DSPB * SR / (ph % 1 < .33 ? 2 : ph % 1 < .66 ? 4 : 8))) : 0, pm = Math.floor(ph * 1000);
+    let q = Math.pow(2, bits - 1), hd = hold, k0 = -1, cnt = 0, h = 0, err = 0;
+    for (let i = 0; i < n; i++) {
+      if (glitch) { const k = (i / step) | 0; if (k !== k0) { k0 = k; q = Math.pow(2, clampv(Math.round(bits + (hsh(k, pm) - .5) * 5), 4, 10) - 1); hd = 1 + Math.floor(hsh(k, pm + 5) * (2 + a * 9)); cnt = 0; } }
+      if (--cnt <= 0) { cnt = hd; let y = x[i] * g; y = y > 1 ? 1 : y < -1 ? -1 : y; if (ns) { const v = y - err; h = Math.round(v * q) / q; err = h - v; } else h = Math.round(y * q) / q; }
+      x[i] = h / g;
+    }
+  }
+  function distCh(type, a, x, ref, ph, t0) {   /* один канал на месте; ref — опорный уровень (≈ 2,6·RMS): степень драйва относительно громкости сигнала */
     const n = x.length, inv = 1 / ref;
-    if (type === 'soft') { const d = 1 + a * 7; for (let i = 0; i < n; i++) x[i] = sat(x[i] * inv * d) * ref; }
-    else if (type === 'hard') { const d = 1 + a * 5; for (let i = 0; i < n; i++) { const y = x[i] * inv * d; x[i] = (y > 1 ? 1 : y < -1 ? -1 : y) * ref; } runBq(x, biq('lp', 9500, .7071, 0), x); }
-    else if (type === 'tube') { const d = 1 + a * 4, b = .2 * a, o = sat(b); for (let i = 0; i < n; i++) x[i] = (sat(x[i] * inv * d + b) - o) * ref; runBq(x, biq('hp', 30, .7071, 0), x); }   /* асимметрия = чётные гармоники */
-    else if (type === 'fold') { const d = 1 + a * 3.2; for (let i = 0; i < n; i++) x[i] = Math.sin(x[i] * inv * d * 1.25) * ref; runBq(x, biq('lp', 10000, .7071, 0), x); }
-    else if (type === 'crush') { const q = Math.pow(2, Math.max(4, Math.round(12 - a * 8)) - 1), hold = 1 + Math.round(a * 5); let h = 0; for (let i = 0; i < n; i++) { if (i % hold === 0) { let y = x[i] * inv * .7; y = y > 1 ? 1 : y < -1 ? -1 : y; h = Math.round(y * q) / q; } x[i] = h * ref / .7; } runBq(x, biq('lp', 8500, .7071, 0), x); }   /* разрядность + децимация частоты */
-    else if (type === 'tape') {   /* насыщение ленты + wow/flutter (модулируемая задержка) + срез верхов */
-      const src = x.slice(), dep = .4 * a * .001 * SR, d = 1 + a * 2.4;
+    if (type === 'soft') { const d = 1 + a * 8; for (let i = 0; i < n; i++) x[i] = sat(x[i] * inv * d) * ref; }
+    else if (type === 'hard') { const d = 1 + a * 6; for (let i = 0; i < n; i++) { const y = x[i] * inv * d; x[i] = (y > 1 ? 1 : y < -1 ? -1 : y) * ref; } runBq(x, biq('lp', 13500, .7071, 0), x); }
+    else if (type === 'tube') { const d = 1 + a * 4.5, b = .2 * a, o = sat(b); for (let i = 0; i < n; i++) x[i] = (sat(x[i] * inv * d + b) - o) * ref; runBq(x, biq('hp', 30, .7071, 0), x); }   /* асимметрия = чётные гармоники */
+    else if (type === 'fold') { const d = 1 + a * 3.6; for (let i = 0; i < n; i++) x[i] = Math.sin(x[i] * inv * d * 1.25) * ref; runBq(x, biq('lp', 13000, .7071, 0), x); }
+    else if (CRUSHT.has(type)) {
+      const D = crushDesc(type, a, ph);
+      if (type === 'dmp3') runBq(x, biq('lp', 9500 - 3000 * a, .7071, 0), x);   /* «mp3-даунсэмпл»: срез верхов + децимация + шейпинг */
+      crushRun(x, ref, D.bits, D.hold, D.ns, type === 'gcrush', a, ph);
+      if (D.smooth) runBq(x, biq('lp', type === 'dmp3' ? 11500 : 10500, .7071, 0), x);
+    }
+    else if (type === 'tape' || type === 'tapep') {   /* насыщение ленты + wow/flutter (модулируемая задержка) + срез верхов; tapep: пре-эмфазис верхов (лента «поёт») */
+      const src = type === 'tapep' ? runBq(x, biq('hs', 3000, .7071, 6.5)) : x.slice(), dep = .4 * a * .001 * SR, d = 1 + a * 2.6;
       let dl = dep; for (let i = 0; i < n; i++) { if ((i & 7) === 0) dl = dep * (1 + .7 * sinc(.55 * i / SR + ph) + .15 * sinc(6.3 * i / SR + ph * 3)); const q = i - dl, k = q | 0; const v = q >= 0 ? src[k] + (src[k + 1] - src[k]) * (q - k) : 0; x[i] = sat(v * inv * d) * ref; }
-      lpOne(x, 12500 - 5500 * a);
+      if (type === 'tapep') { runBq(x, biq('hs', 3000, .7071, -3.5), x); lpOne(x, 14500 - 3000 * a); } else lpOne(x, 14000 - 4500 * a);
+    }
+    else if (type === 'fuzz') {   /* ассиметричный жёсткий фузз + гейт на хвостах (плюющийся velcro-звук) */
+      runBq(x, biq('hp', 90, .7071, 0), x); const d = 3 + a * 16, thr = ref * .1, at = Math.exp(-1 / (SR * .002)), rl = Math.exp(-1 / (SR * .06)), bias = .15 * a; let env = 0;
+      for (let i = 0; i < n; i++) { const v = x[i], av = v < 0 ? -v : v; env = av > env ? at * env + (1 - at) * av : rl * env + (1 - rl) * av; const gt = env >= thr ? 1 : (env / thr) * (env / thr), y = v * inv * d + bias; x[i] = (y > 0 ? (y > .6 ? .6 : y) : (y < -1 ? -1 : y)) * ref * 1.15 * gt; }
+      runBq(x, biq('hp', 40, .7071, 0), x); runBq(x, biq('lp', 12000, .7071, 0), x);
+    }
+    else if (type === 'sat') {   /* эксайтер: мягкий драйв всего + насыщенная полоса 1,8 кГц+ (искры) */
+      const hp = runBq(x, biq('hp', 1800, .7071, 0)), er = rmsOf(hp) + 1e-9, gx = (2 + a * 12) / (er * 2.6);
+      for (let i = 0; i < n; i++) { const e = sat(hp[i] * gx) * er * 2.6; x[i] = sat(x[i] * inv * (1 + a * 2.2)) * ref * .85 + e * (.5 + .7 * a); }
+    }
+    else if (type === 'ringb') {   /* яркая кольцевая: модулируется только верх (2,2 кГц+), корень остаётся — металлический блеск */
+      const hp = runBq(x, biq('hp', 2200, .7071, 0)), fc = 700 + 1300 * (ph - Math.floor(ph)), m = .6 + .9 * a;
+      for (let i = 0; i < n; i++) x[i] += hp[i] * sinc(fc * (i + t0) / SR) * m * 1.3;
+    }
+    else if (type === 'amp') {   /* овердрайв-ампл: пре-EQ (срез низа + горб 0,5–2,2 кГц) → tanh → «кабинет» ФНЧ 5 кГц (4 полюса) */
+      runBq(x, biq('hp', 110, .7071, 0), x); const m1 = runBq(x, biq('lp', 2200, .7071, 0)), m2 = runBq(x, biq('lp', 500, .7071, 0)), d = 1.6 + a * 9;
+      for (let i = 0; i < n; i++) x[i] = sat((x[i] + 1.1 * (m1[i] - m2[i])) * inv * d) * ref;
+      runBq(x, biq('lp', 5000, .7071, 0), x); runBq(x, biq('lp', 5200, .7071, 0), x);
     }
     else if (type === 'ring') { const m = .1 + .45 * a, fc = 90 + 150 * (ph - Math.floor(ph)); for (let i = 0; i < n; i++) x[i] = x[i] * (1 - m * .5) + x[i] * sinc(fc * i / SR) * m; }   /* лёгкая кольцевая модуляция */
     else if (type === 'mbh' || type === 'mbl') {   /* драйв только выше (mbh, сплит 400 Гц) или только ниже (mbl, сплит 700 Гц) */
-      const hi = type === 'mbh', lo = runBq(x, biq('lp', hi ? 400 : 700, .7071, 0)), d = 1 + a * (hi ? 8 : 6);
+      const hi = type === 'mbh', lo = runBq(x, biq('lp', hi ? 400 : 700, .7071, 0)), d = 1 + a * (hi ? 9 : 6);
       for (let i = 0; i < n; i++) { const h = x[i] - lo[i]; x[i] = hi ? lo[i] + sat(h * inv * d) * ref * .9 : sat(lo[i] * inv * d) * ref + h; }
     }
   }
-  function distMatch(type, a, l, r, mix, ph) {   /* искажение на месте (стерео или моно, r=null); уровень сопоставлен с исходным по RMS; mix — параллельное смешивание */
-    if (!(a > .02) || !type) return; const two = r && r !== l, rl = rmsOf(l), rr = two ? rmsOf(r) : rl, e = (rl + rr) / 2; if (e < 1e-5) return;
-    const ref = e * 2.6, wl = l.slice(), wr = two ? r.slice() : null; distCh(type, a, wl, ref, ph || 0); if (wr) distCh(type, a, wr, ref, (ph || 0) + .31);
-    const ew = (rmsOf(wl) + (wr ? rmsOf(wr) : rmsOf(wl))) / 2, k = clampv(e / (ew + 1e-9), .2, 5), mx = mix == null ? 1 : mix;
-    for (let i = 0; i < l.length; i++) l[i] = l[i] * (1 - mx) + wl[i] * k * mx; if (wr) for (let i = 0; i < r.length; i++) r[i] = r[i] * (1 - mx) + wr[i] * k * mx;
+  /* v7: пост-«присутствие» (полка +дБ 3,2 кГц) по типам, доля параллельного «яркого эксайтера» (HP 2,5 кГц → насыщение → HP 4,5 кГц), нижний сплит (низ остаётся сухим и плотным) */
+  const PRES = { soft: 3.5, hard: 4.5, tube: 3, fold: 4.5, crush: 2.5, crushn: 2.5, gcrush: 2.5, dmp3: 1.2, tape: 2.5, tapep: 3, fuzz: 5, sat: 2.5, ringb: 2.5, amp: 5.5, ring: 2.5, mbh: 3, mbl: 2.5 };
+  const EXC = { soft: 1, hard: .8, tube: 1, fold: .7, crush: .4, crushn: .4, gcrush: .4, dmp3: 0, tape: .5, tapep: .8, fuzz: .6, sat: 0, ringb: .4, amp: 1, ring: .8, mbh: .8, mbl: 1 };
+  const NOSPLIT = new Set(['tape', 'tapep', 'ring', 'ringb', 'mbl', 'mbh', 'sat']);
+  function distMatch(type, a, l, r, mix, ph, o) {   /* искажение на месте (стерео или моно, r=null); mix — параллельное смешивание. v7: низ (<split) сухой; после — присутствие и параллельный эксайтер; уровень сопоставлен по RMS «тела» (<1,5 кГц), а не полного спектра — иначе добавленные верха «съедаются» */
+    if (!(a > .02) || !type) return; o = o || {}; const two = r && r !== l, rl = rmsOf(l), rr = two ? rmsOf(r) : rl, e = (rl + rr) / 2; if (e < 1e-5) return;
+    const ref = e * 2.6, mx = mix == null ? 1 : mix, bw = (o.bright || 1) * BRW, sp = NOSPLIT.has(type) ? 0 : (o.split || 150), pg = .8 * (PRES[type] || 3) * (.55 + .6 * Math.min(a, 1)) * bw * (o.pres == null ? 1 : o.pres), ex = (EXC[type] || 0) * (o.exc == null ? 1 : o.exc) * bw, body = biq('lp', 1500, .7071, 0);
+    const chan = (X, phh) => {
+      const w = X.slice(); distCh(type, a, w, ref, phh, o.t0 || 0); let out = w;
+      if (sp > 0) { out = runBq(w, biq('hp', sp, .7071, 0)); const dl = runBq(X, biq('lp', sp, .7071, 0)); for (let i = 0; i < out.length; i++) out[i] += dl[i]; }
+      if (pg > .2) runBq(out, biq('hs', 3200, .7071, pg), out);
+      const bd = rmsOf(runBq(X, body)), bw2 = rmsOf(runBq(out, body)), k = clampv(bd / (bw2 + 1e-9), .3, 3);
+      for (let i = 0; i < out.length; i++) out[i] *= k;
+      if (ex > .05) {   /* параллельный эксайтер: верхи сухого сигнала → насыщение → только новые верха */
+        const hp = runBq(X, biq('hp', 2500, .7071, 0)), eb = rmsOf(hp); if (eb > 1e-6) { const gx = (1.6 + 3.5 * a) / (eb * 2.6), y = new Float32Array(hp.length); for (let i = 0; i < y.length; i++) y[i] = sat(hp[i] * gx);
+          runBq(y, biq('hp', 4500, .7071, 0), y); const ey = rmsOf(y) + 1e-9, kk = eb * (.24 + .42 * a) * ex / ey; for (let i = 0; i < out.length; i++) out[i] += y[i] * kk; }
+      }
+      return out;
+    };
+    const wl = chan(l, ph || 0), wr = two ? chan(r, (ph || 0) + .31) : null, ew = (rmsOf(wl) + (wr ? rmsOf(wr) : rmsOf(wl))) / 2, lim = e * 1.7 / (ew + 1e-9), lk = lim < 1 ? lim : 1;   /* общий рост уровня ограничен +4,6 дБ */
+    for (let i = 0; i < l.length; i++) l[i] = l[i] * (1 - mx) + wl[i] * lk * mx; if (wr) for (let i = 0; i < r.length; i++) r[i] = r[i] * (1 - mx) + wr[i] * lk * mx;
   }
   function flangerFx(l, r, c) {   /* c = [частота ЛФО Гц, глубина мс, обратная связь, микс] */
     const [rate, dep, fb, mix] = c, out = [];
@@ -10041,7 +10096,7 @@ function toast(msg) {
   const hash36 = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); };
   const rootOf = (n) => String(n).split('~')[0];
   const NOMUT = new Set(['arpSoftTri', 'fluteAir']);   /* семейства, не прошедшие аудит мутантов (граничная яркость базы): не мутируем */
-  const ROLE_DT = { L: DT.filter((t) => t !== 'mbl'), C: DT.filter((t) => t !== 'mbl'), S: DT.filter((t) => t !== 'mbl'), A: DT.filter((t) => t !== 'mbl'), P: ['soft', 'tape', 'mbh', 'mbl'], B: ['tube', 'soft', 'fold', 'mbl', 'hard'] };
+  const ROLE_DT = { L: DT.filter((t) => t !== 'mbl'), C: DT.filter((t) => t !== 'mbl'), S: DT.filter((t) => t !== 'mbl'), A: DT.filter((t) => t !== 'mbl'), P: ['soft', 'tape', 'tapep', 'sat', 'mbh', 'mbl'], B: ['tube', 'soft', 'fold', 'mbl', 'hard', 'amp'] };
   const lgm = (R, a, k) => Math.exp((R() * 2 - 1) * k * a), jit = (R, a, k) => (R() * 2 - 1) * k * a, r2 = (x) => Math.round(x * 100) / 100;
   function regPreset(p) {   /* имя = корень~хэш содержимого: одинаковое содержимое → одинаковое имя (кэш нот стека и повтор трека работают) */
     p.mut = 1; p.hide = true; const nm = p.root + '~' + hash36(JSON.stringify(p)); if (!PRE[nm]) { PRE[nm] = p; MUT.reg.push(nm); } return nm;
@@ -10072,8 +10127,8 @@ function toast(msg) {
     if (role !== 'B') { const mod = opt.mod || {}, mk = { flg: () => [r2(.1 + 1.1 * R()), r2(.4 + 1.8 * R()), r2(.2 + .45 * R()), r2(.25 + .3 * R())], phs: () => [r2(.08 + .8 * R()), r2(.4 + .6 * R()), r2(.15 + .2 * R())], apan: () => [r2(.2 + 2.8 * R()), r2(.2 + .4 * R())], fmt: () => [Math.floor(R() * 5), r2(.12 + .16 * R())] };
       for (const k of ['flg', 'phs', 'apan', 'fmt']) { if ((role === 'P' || role === 'A') && (k === 'flg' || k === 'fmt')) continue; const pr = (mod[k] != null ? mod[k] : .05) * (.4 + a); if (fx[k]) { if (R() < .25 * a) delete fx[k]; } else if (R() < pr) fx[k] = mk[k](); } }
     /* искажение: назначается по профилю (opt.dist) или мутирует; тип и количество */
-    if (opt.dist) { const ws = opt.dist.w.filter(([t]) => (ROLE_DT[role] || DT).includes(t)), da = clampv(opt.dist.a * (.85 + .3 * R()), 0, 1); if (da >= .06 && ws.length) { const ty = wpick(R, ws); fx.dist = [ty, r2(ty === 'ring' ? Math.min(da, .35) : ty === 'crush' ? Math.min(da, .5) : da), r2(.55 + .45 * R())]; } else delete fx.dist; p.dph = r2(R()); }
-    else if (fx.dist) { if (R() < .4 * a) fx.dist[0] = pickR(R, ROLE_DT[role] || DT); fx.dist[1] = clampv(r2(fx.dist[1] + jit(R, a, .25)), .04, fx.dist[0] === 'ring' ? .35 : fx.dist[0] === 'crush' ? .5 : 1); }
+    if (opt.dist) { const ws = opt.dist.w.filter(([t]) => (ROLE_DT[role] || DT).includes(t)), da = clampv(opt.dist.a * (.85 + .3 * R()), 0, 1); if (da >= .06 && ws.length) { const ty = wpick(R, ws); const cr = CRUSHT.has(ty); fx.dist = [ty, r2(ty === 'ring' || ty === 'ringb' ? Math.min(da, .4) : cr ? (opt.dist.cm ? Math.max(.5, Math.min(da, .9)) : Math.min(da, .55)) : da), r2(.6 + .4 * R())]; } else delete fx.dist; p.dph = r2(R()); }
+    else if (fx.dist) { if (R() < .4 * a) fx.dist[0] = pickR(R, ROLE_DT[role] || DT); fx.dist[1] = clampv(r2(fx.dist[1] + jit(R, a, .25)), .04, fx.dist[0] === 'ring' || fx.dist[0] === 'ringb' ? .4 : CRUSHT.has(fx.dist[0]) ? .75 : 1); }
     if (fx.dist && opt.dkScale != null) fx.dist[1] = clampv(r2(fx.dist[1] * opt.dkScale), 0, 1); if (fx.dist && fx.dist[1] < .06) delete fx.dist;
     if (fx.dist && fx.dist[0] === 'tape') delete fx.phs;   /* аудит мутантов: лента + фазер размывают гармоники → не сочетаем */
     if (fx.apan) fx.apan[1] = Math.min(fx.apan[1], .3);
@@ -10116,30 +10171,31 @@ function toast(msg) {
   }
   /* --- профили: какие искажения, сколько, какой цвет шин/мастера и какие события-эффекты --- */
   const PDIST = {
-    darkphonk: { t: [['tape', 3], ['tube', 2], ['fold', 1], ['mbl', 1.5]], a: .5, bd: ['tape', .3], b8: ['tube', .35], mc: ['tape', .32], xf: { revtail: .6, freeze: .4, gate: .3 }, mod: { flg: .15, phs: .25, apan: .15, fmt: .15 } },
-    glitchcore: { t: [['crush', 3], ['fold', 2], ['hard', 1.5], ['ring', 1]], a: .55, bd: ['crush', .22], b8: ['fold', .2], mc: ['crush', .3], xf: { gate: 1, freeze: 1, revtail: .4 }, mod: { flg: .3, phs: .2, apan: .5, fmt: .4 } },
-    hyperpop: { t: [['soft', 2], ['tube', 1], ['mbh', 2], ['ring', .5], ['fold', 1]], a: .32, bd: ['soft', .15], b8: ['soft', .2], mc: ['soft', .2], xf: { revtail: 1, gate: .5, freeze: .4 }, mod: { flg: .45, phs: .45, apan: .45, fmt: .3 } },
-    rage: { t: [['hard', 3], ['fold', 2], ['tube', 2], ['mbh', 1]], a: .65, bd: ['hard', .2], b8: ['hard', .35], mc: ['hard', .25], xf: { gate: .5, revtail: .4, freeze: .2 }, mod: { flg: .2, phs: .2, apan: .2, fmt: .1 } },
-    plugg: { t: [['soft', 2], ['tape', 2], ['mbh', 1.5], ['ring', .3]], a: .3, bd: ['tape', .12], b8: ['soft', .2], mc: ['tape', .15], xf: { revtail: 1, gate: .3, freeze: .3 }, mod: { flg: .3, phs: .4, apan: .4, fmt: .2 } },
-    lofi: { t: [['tape', 4], ['soft', 2], ['crush', 1]], a: .35, bd: ['tape', .25], b8: ['tape', .2], mc: ['cass', .4], xf: { revtail: .4, freeze: .5, gate: .1, sweep: .6 }, mod: { flg: .1, phs: .35, apan: .3, fmt: .2 } },
-    drill: { t: [['tube', 2], ['hard', 2], ['tape', 1], ['mbl', 1]], a: .4, bd: ['hard', .15], b8: ['tube', .3], mc: ['tube', .2], xf: { revtail: .4, gate: .2, freeze: .2 }, mod: { flg: .1, phs: .2, apan: .15, fmt: .1 } },
-    jump: { t: [['hard', 3], ['fold', 2], ['mbh', 2], ['ring', 1]], a: .6, bd: ['hard', .2], b8: ['fold', .3], mc: ['hard', .25], xf: { gate: 1, revtail: .5, freeze: .2 }, mod: { flg: .25, phs: .15, apan: .3, fmt: .1 } },
-    cinematic: { t: [['tube', 2], ['soft', 2], ['tape', 1], ['mbh', 1]], a: .2, bd: ['soft', .06], b8: ['tube', .15], mc: ['tube', .12], xf: { revtail: 1, freeze: .6, gate: .05 }, mod: { flg: .15, phs: .3, apan: .2, fmt: .25 } },
-    dnb: { t: [['soft', 2], ['mbh', 2], ['hard', 1], ['crush', 1]], a: .35, bd: ['crush', .1], b8: ['mbl', .3], mc: ['soft', .2], xf: { gate: .7, sweep: .5, revtail: .5 }, mod: { flg: .25, phs: .25, apan: .3, fmt: .2 } },
-    ambient: { t: [['soft', 2], ['tape', 2], ['mbh', 1]], a: .1, bd: ['soft', .04], b8: ['soft', .08], mc: ['tape', .1], xf: { revtail: 1, freeze: 1, sweep: 1, gate: 0 }, mod: { flg: .2, phs: .5, apan: .4, fmt: .4 } } };
+    darkphonk: { t: [['tape', 2.5], ['tapep', 2], ['tube', 2], ['fold', 1], ['mbl', 1.2], ['amp', 1], ['fuzz', .8]], a: .72, bd: ['tape', .3], b8: ['tube', .35], mc: ['tape', .32], xf: { revtail: .6, freeze: .4, gate: .3 }, mod: { flg: .15, phs: .25, apan: .15, fmt: .15 } },
+    glitchcore: { t: [['crush', 2.5], ['gcrush', 2.5], ['crushn', 1], ['fold', 2], ['hard', 1.5], ['ringb', 1.5], ['ring', .5]], a: .78, bd: ['crush', .22], b8: ['fold', .2], mc: ['crush', .3], xf: { gate: 1, freeze: 1, revtail: .4 }, mod: { flg: .3, phs: .2, apan: .5, fmt: .4 } },
+    hyperpop: { t: [['soft', 2], ['sat', 2], ['tube', 1], ['mbh', 2], ['ringb', 1], ['fold', 1]], a: .44, bd: ['soft', .15], b8: ['soft', .2], mc: ['soft', .2], xf: { revtail: 1, gate: .5, freeze: .4 }, mod: { flg: .45, phs: .45, apan: .45, fmt: .3 } },
+    rage: { t: [['fuzz', 3], ['hard', 2.5], ['amp', 1.5], ['fold', 2], ['tube', 1.5], ['sat', 1], ['mbh', 1]], a: .86, bd: ['hard', .2], b8: ['hard', .35], mc: ['hard', .25], xf: { gate: .5, revtail: .4, freeze: .2 }, mod: { flg: .2, phs: .2, apan: .2, fmt: .1 } },
+    plugg: { t: [['soft', 2], ['sat', 1.5], ['tape', 1.5], ['tapep', 1], ['mbh', 1.5], ['ringb', .4]], a: .4, bd: ['tape', .12], b8: ['soft', .2], mc: ['tape', .15], xf: { revtail: 1, gate: .3, freeze: .3 }, mod: { flg: .3, phs: .4, apan: .4, fmt: .2 } },
+    lofi: { t: [['tape', 3], ['tapep', 2], ['dmp3', 1.5], ['soft', 2], ['crushn', 1]], a: .42, bd: ['tape', .25], b8: ['tape', .2], mc: ['cass', .4], xf: { revtail: .4, freeze: .5, gate: .1, sweep: .6 }, mod: { flg: .1, phs: .35, apan: .3, fmt: .2 } },
+    drill: { t: [['tube', 2], ['hard', 2], ['amp', 1.5], ['fuzz', 1], ['tapep', 1], ['mbl', 1]], a: .54, bd: ['hard', .15], b8: ['tube', .3], mc: ['tube', .2], xf: { revtail: .4, gate: .2, freeze: .2 }, mod: { flg: .1, phs: .2, apan: .15, fmt: .1 } },
+    jump: { t: [['hard', 2.5], ['fuzz', 2], ['fold', 2], ['sat', 1.5], ['mbh', 2], ['ringb', 1]], a: .82, bd: ['hard', .2], b8: ['fold', .3], mc: ['hard', .25], xf: { gate: 1, revtail: .5, freeze: .2 }, mod: { flg: .25, phs: .15, apan: .3, fmt: .1 } },
+    cinematic: { t: [['tube', 2], ['soft', 2], ['sat', 1], ['tapep', 1], ['mbh', 1]], a: .26, bd: ['soft', .06], b8: ['tube', .15], mc: ['tube', .12], xf: { revtail: 1, freeze: .6, gate: .05 }, mod: { flg: .15, phs: .3, apan: .2, fmt: .25 } },
+    dnb: { t: [['soft', 2], ['sat', 1.5], ['mbh', 2], ['hard', 1], ['gcrush', 1], ['crush', .5]], a: .46, bd: ['crush', .1], b8: ['mbl', .3], mc: ['soft', .2], xf: { gate: .7, sweep: .5, revtail: .5 }, mod: { flg: .25, phs: .25, apan: .3, fmt: .2 } },
+    ambient: { t: [['soft', 2], ['tape', 1.5], ['sat', 1], ['dmp3', .5], ['mbh', 1]], a: .12, bd: ['soft', .04], b8: ['soft', .08], mc: ['tape', .1], xf: { revtail: 1, freeze: 1, sweep: 1, gate: 0 }, mod: { flg: .2, phs: .5, apan: .4, fmt: .4 } } };
   function distCfg(prof) {
     if (prof.id !== 'experimental') return PDIST[prof.id] || PDIST.cinematic;
     const [x, y] = (prof.ids || ['rage', 'ambient']).map((k) => PDIST[k]), tw = new Map(); for (const [k, w] of x.t.concat(y.t.map(([k, w]) => [k, w * .6]))) tw.set(k, (tw.get(k) || 0) + w);
     const xf = {}, mod = {}; for (const k of ['revtail', 'freeze', 'gate', 'sweep']) xf[k] = Math.max(x.xf[k] || 0, (y.xf[k] || 0) * .8); for (const k of ['flg', 'phs', 'apan', 'fmt']) mod[k] = Math.max(x.mod[k], y.mod[k]);
-    return { t: [...tw], a: Math.min(.8, Math.max(x.a, y.a) + .1), bd: x.bd, b8: y.b8, mc: x.mc, xf, mod };
+    return { t: [...tw], a: Math.min(.9, Math.max(x.a, y.a) + .1), bd: x.bd, b8: y.b8, mc: x.mc, xf, mod };
   }
   /* --- вызывается из plan() после выбора тембров и формы: тембры лида по секциям (прогрессивная мутация), искажения по ролям, цвет шин/мастера, спек --- */
   function evoInit(S, P, ev) {
     ev = ev || {}; const seed = S.seed, cfg = distCfg(S.prof);
-    let dkp = 1; if (P.clean) dkp = .08; else { if (P.dirty) dkp *= 1.9; if (P.crush) dkp *= 1.4; } if (P.soft) dkp *= .7; if (P.dark) dkp *= 1.1;
+    let dkp = 1; if (P.clean) dkp = .08; else { if (P.dirty) dkp *= 1.9; if (P.crush) dkp *= 1.6; if (P.fuzz) dkp *= 1.5; } if (P.soft) dkp *= .7; if (P.dark) dkp *= 1.1;
+    const cm = !!P.crush && !P.clean, R5 = mkR(seed * 53 + 7); S.cm = cm; S.brw = P.bright && !P.clean ? 1.7 : 1; BRW = S.brw; DSPB = S.spb / 4;
     const dk = clampv(cfg.a * dkp, 0, 1); S.dkp = dkp; S.dk = dk;
-    const tw = (role) => cfg.t.map(([t, w]) => [t, w * (P.crush && t === 'crush' ? 8 : 1) * (P.lofiw && t === 'tape' ? 3 : 1) * (P.dirty && (t === 'fold' || t === 'hard') ? 1.5 : 1)]);
-    const dopt = (role, mul) => ({ w: tw(role), a: clampv(dk * mul, 0, 1) }), satK = P.clean ? .5 : P.dirty ? 1.25 : 1;
+    const tw = (role) => cfg.t.concat(cm ? [['crush', 1], ['crushn', 1], ['gcrush', 1]] : []).map(([t, w]) => [t, w * (cm && CRUSHT.has(t) ? 8 : 1) * (P.glitchc && t === 'gcrush' ? 6 : 1) * (P.fuzz && t === 'fuzz' ? 10 : 1) * (P.bright && (t === 'sat' || t === 'amp' || t === 'ringb' || t === 'tapep') ? 2 : 1) * (P.lofiw && (t === 'tape' || t === 'tapep' || t === 'dmp3') ? 3 : 1) * (P.dirty && (t === 'fold' || t === 'hard' || t === 'fuzz') ? 1.5 : 1)]);
+    const dopt = (role, mul) => ({ w: tw(role), a: clampv(dk * mul, 0, 1), cm }), satK = P.clean ? .5 : P.dirty ? 1.25 : 1;
     const rest = nLayers(S.counter) + nLayers(S.arp) + nLayers(S.pad) + (S.stab ? nLayers(S.stab) : 0), maxLead = clampv(14 - rest, 2, 5);
     let spec = ev.spec, bred = null; const RB = mkR(seed * 8191 + 17);
     if (spec && spec.v === 1) bred = spec.bred || null; else { bred = breedLead(RB, ev.pool || poolGet(), S, cfg); if (bred && bred.p.fx.dist) bred.p.fx.dist[1] = clampv(r2(bred.p.fx.dist[1] * Math.min(dkp, 2)), 0, 1); if (bred && bred.p.fx.dist && bred.p.fx.dist[1] < .06) delete bred.p.fx.dist; }
@@ -10154,10 +10210,12 @@ function toast(msg) {
     S.lead = v0; S.leadH = h1; S.leadB = bk; S.leadH2 = h2; S.evo = { gen, bred: !!bred, par: bred ? bred.par : [] };
     S.nLayers = Math.max(nLayers(h1), nLayers(h2)) + rest;
     const sc = (c) => (c ? [c[0], r2(clampv(c[1] * Math.min(dkp, 2.2), 0, .9))] : null), cl = (c) => (c && c[1] >= .06 ? c : null);
-    S.bd = cl(sc(cfg.bd)); S.b8d = cl(sc(cfg.b8)); let mc = sc(cfg.mc); if (P.crush && !P.clean) mc = ['crush', Math.max(.3, mc ? mc[1] : 0)]; if (P.lofiw && !P.clean) mc = ['cass', Math.max(.35, mc && mc[0] === 'cass' ? mc[1] : 0)]; S.mcol = cl(mc);
+    S.bd = cl(sc(cfg.bd)); S.b8d = cl(sc(cfg.b8)); let mc = sc(cfg.mc);
+    if (cm) { const gl = P.glitchc || R5() < .45; S.bd = R5() < .75 ? [gl ? 'gcrush' : 'crush', .5] : S.bd; S.b8d = R5() < .55 ? ['crush', .38] : S.b8d; mc = [['crush', 'crushn', 'dmp3'][Math.floor(R5() * 3)], Math.max(.38, mc && CRUSHT.has(mc[0]) ? mc[1] : 0)]; }   /* v7: режим биткраша — краш на лидах (веса ×8), на ударных/808/мастере выборочно */
+    if (P.fuzz && !P.clean) { S.bd = S.bd || ['fuzz', .25]; S.b8d = ['fuzz', .3]; } if (P.lofiw && !P.clean) mc = ['cass', Math.max(.35, mc && mc[0] === 'cass' ? mc[1] : 0)]; S.mcol = cl(mc);
     S.noise = !!P.noisy && !P.clean; S.xw = cfg.xf; if (P.clean) { S.dirt = Math.max(.1, S.dirt * .5); S.xw = Object.assign({}, cfg.xf, { gate: 0 }); } else if (P.dirty) S.dirt += .25; if (P.crush && !P.clean) S.fx = Object.assign({}, S.fx, { crush: (S.fx.crush || 0) + .03 });
     const used = [...new Set(S.sv.concat([S.counter, S.arp, S.pad, S.stab, S.bassL].filter(Boolean)))], types = new Set(); for (const n of used) { const d = PRE[n] && PRE[n].fx && PRE[n].fx.dist; if (d) types.add(d[0]); } for (const c of [S.bd, S.b8d, S.mcol]) if (c) types.add(c[0]);
-    S.distTypes = [...types]; S.spec = { v: 1, bred: bred ? { p: bred.p, gen: bred.gen, par: bred.par } : null };
+    S.distTypes = [...types]; const cb = []; for (const n of used) { const d = PRE[n] && PRE[n].fx && PRE[n].fx.dist; if (d && CRUSHT.has(d[0])) cb.push(crushDesc(d[0], d[1], PRE[n].dph || 0).bits); } if (S.bd && CRUSHT.has(S.bd[0])) cb.push(crushDesc(S.bd[0], S.bd[1], .1).bits); if (S.b8d && CRUSHT.has(S.b8d[0])) cb.push(crushDesc(S.b8d[0], S.b8d[1], .2).bits); if (S.mcol && CRUSHT.has(S.mcol[0])) cb.push(crushDesc(S.mcol[0], S.mcol[1], .2).bits); S.crushBits = cb.length ? [Math.min.apply(null, cb), Math.max.apply(null, cb)] : null; S.spec = { v: 1, bred: bred ? { p: bred.p, gen: bred.gen, par: bred.par } : null };
     const gp = JSON.parse(JSON.stringify(PRE[v0])); delete gp.mut; delete gp.hide; S.gene = { id: hash36(JSON.stringify(gp) + '|' + seed), pid: S.prof.id, p: gp, w: 1, gen, seed, tags: [], t: Date.now() };
   }
   function planXfx(E, S) {   /* события-эффекты на шине музыки: реверс-хвост ревера перед хуком, трансгейт, фриз (гранулярное удержание) */
@@ -10179,13 +10237,13 @@ function toast(msg) {
     const fx = p.fx || {}, t0 = 0, n = l.length; vel = vel != null ? vel : .8;
     if (fx.hp) { const q = biq('hp', fx.hp, .7071, 0); l = runBq(l, q); r = runBq(r, q); }
     if (fx.sat) { const dr = fx.sat; for (let i = 0; i < n; i++) { l[i] = sat(l[i] * dr) / dr; r[i] = sat(r[i] * dr) / dr; } }
-    if (fx.dist) distMatch(fx.dist[0], fx.dist[1], l, r, fx.dist[2], p.dph || 0);   /* v6: тип искажения на инструмент */
     if (fx.lp) {   /* два однополюсных ФНЧ; частота плывёт ЛФО (фаза от абсолютного времени ноты — движение непрерывно между нотами) + всплеск огибающей от атаки */
       const [fc, rate, dep, em, tau] = fx.lp; let a1 = 0, a2 = 0, b1 = 0, b2 = 0, k = .5;
       for (let i = 0; i < n; i++) { if ((i & 15) === 0) { const fcc = clampv(fc * (.65 + .6 * vel) * (1 + (dep || 0) * sinc(rate * (t0 + i / SR)) + (em || 0) * Math.exp(-i / SR / (tau || .2))), 200, 12000); k = 1 - Math.exp(-TAU * fcc / SR); }
         a1 += k * (l[i] - a1); a2 += k * (a1 - a2); l[i] = a2; b1 += k * (r[i] - b1); b2 += k * (b1 - b2); r[i] = b2; }
     }
     if (fx.tilt) { const q = biq('hs', 3200, .7071, fx.tilt); l = runBq(l, q); r = runBq(r, q); }
+    if (fx.dist) distMatch(fx.dist[0], fx.dist[1], l, r, fx.dist[2], p.dph || 0);   /* v6→v7: искажение ПОСЛЕ фильтра/тона (иначе ФНЧ режет созданные гармоники); внутри — присутствие и эксайтер */
     if (fx.ens) {   /* ансамбль/хорус: две модулируемые линии задержки (L и R с разной фазой) из mid → декорреляция = стерео-ширина; задержка обновляется раз в 8 отсчётов */
       const [rate, depth, mix, base] = fx.ens, D0 = base * .001 * SR, Dm = depth * .001 * SR, md = new Float32Array(n + 2), lo = new Float32Array(n), ro = new Float32Array(n), a0 = 1 - mix * .6;
       for (let i = 0; i < n; i++) md[i] = (l[i] + r[i]) * .5;
@@ -10450,9 +10508,9 @@ function toast(msg) {
     const drive = 1 + S.dirt * .9, nd = sat(drive), cm = clampv(.07 + S.dirt * .1 + (S.fx.crush || 0), .04, .26), q = 1 << 10;   /* грязь ДО замера громкости */
     let hL = 0, hR = 0, l1 = 0, l2 = 0, r1 = 0, r2 = 0; const lk = 1 - Math.exp(-TAU * 7000 / SR);   /* биткраш: копия с пониженной частотой дискретизации, срезанная ФНЧ, чтобы зеркала не давали межвыборочных пиков */
     for (let i = 0; i < N; i++) { const a = sat(L[i] * drive) / nd, b = sat(R[i] * drive) / nd; if ((i & 1) === 0) { hL = Math.round(a * q) / q; hR = Math.round(b * q) / q; } l1 += lk * (hL - l1); l2 += lk * (l1 - l2); r1 += lk * (hR - r1); r2 += lk * (r1 - r2); L[i] = a * (1 - cm) + l2 * cm; R[i] = b * (1 - cm) + r2 * cm; }
-    if (S.mcol) { const c = S.mcol; if (c[0] === 'cass') { distMatch('tape', c[1], L, R, .85, .4); if (!S.noise) addHiss(L, R, -46, S.seed); } else distMatch(c[0], c[1], L, R, .8, .2); }   /* v6: цвет мастера по профилю (до замера громкости) */
+    if (S.mcol) { const c = S.mcol; if (c[0] === 'cass') { distMatch('tape', c[1], L, R, .85, .4); if (!S.noise) addHiss(L, R, -46, S.seed); } else distMatch(c[0], c[1], L, R, .8, .2, { split: 110, pres: .8, exc: .8 }); }   /* v6: цвет мастера по профилю (до замера громкости) */
     if (S.noise) addHiss(L, R, -34, S.seed);
-    if (S.prof.bright) { const q = biq('hs', 5500, .7071, S.prof.bright); runBq(L, q, L); runBq(R, q, R); }   /* цвет мастера профиля: яркость */
+    if (S.prof.bright || S.brw > 1) { const q = biq('hs', 5500, .7071, (S.prof.bright || 0) + (S.brw > 1 ? 2.2 : 0)); runBq(L, q, L); runBq(R, q, R); }   /* цвет мастера профиля: яркость */
     let env = 0; const thr = .3, at = Math.exp(-1 / (SR * .008)), rl = Math.exp(-1 / (SR * .12));   /* компрессор 3:1 */
     for (let i = 0; i < N; i++) { const a = Math.max(Math.abs(L[i]), Math.abs(R[i])); env = a > env ? at * env + (1 - at) * a : rl * env + (1 - rl) * a; if (env > thr) { const gn = Math.pow(env / thr, 1 / 3 - 1); L[i] *= gn; R[i] *= gn; } }
     if (secs) info0.secAdj = secShape(L, R, secs, secs.map((c) => c.db), .85, 5).map((a) => +a.toFixed(1));
@@ -10495,7 +10553,7 @@ function toast(msg) {
     const duM = duckCurve(N, kicks, S.fx.duck, .13, .012), duB = duckCurve(N, kicks, .75, .06, .018), duP = duckCurve(N, kicks, clampv(S.fx.duck + .22, .3, .75), .2, .015);   /* пэд приседает глубже (сайдчейн) */
     for (let i = 0; i < N; i++) { mL[i] = mL[i] * duM[i] + pL[i] * duP[i]; mR[i] = mR[i] * duM[i] + pR[i] * duP[i]; bs[i] *= duB[i]; }
     E.fx.push(...planXfx(E, S)); applyFx(E, [mL, mR, bs], S);
-    if (S.bd) distMatch(S.bd[0], S.bd[1], dL, dR, .7, .1); if (S.b8d) distMatch(S.b8d[0], S.b8d[1], bs, null, .8, .2);   /* v6: цвет шин ударных и 808 */
+    if (S.bd) distMatch(S.bd[0], S.bd[1], dL, dR, .7, .1, { split: 140, pres: .8, exc: .8 }); if (S.b8d) distMatch(S.b8d[0], S.b8d[1], bs, null, .8, .2, { split: 85, pres: .7, exc: .6 });   /* v6: цвет шин ударных и 808 */
     S.sweepOn = !!(S.xw && S.xw.sweep && mkR(seed * 77 + 1)() < Math.min(.9, S.xw.sweep * .7)); if (S.sweepOn) busSweep(mL, mR, S);
     const rv = reverb(snd, N, S.fx, S.dark || S.genre === 'lofi'); delayFx(dsn, N, S.spb / 4, mL, mR, S.fx.dfb, S.fx.dlv, .5, S.fx.dl[0], S.fx.dl[1]);
     prog(.75, 'Сведение…'); await tick();
@@ -10515,9 +10573,9 @@ function toast(msg) {
     prog(1, 'Готово');
     const instM = { lead: S.lead, hook: S.leadH, hook2: S.leadH2, brk: S.leadB, counter: S.counter, arp: S.arp, pad: S.pad, bass: S.bassL || '-', stab: S.stab || '-' }, inst = {}; for (const k of Object.keys(instM)) inst[k] = rootOf(instM[k]); delete inst.hook2;
     const st = cacheStats(), samples = kit.files.slice();
-    const info = { instM, spec: S.spec, evo: Object.assign({ n: S.evo.gen }, S.evo), dist: { types: S.distTypes, drums: S.bd, b808: S.b8d, master: S.mcol, dk: +S.dk.toFixed(2), noise: S.noise, sweep: S.sweepOn, xfx: E.fx.map((x) => x.k).filter((k) => k === 'gate' || k === 'revtail' || k === 'freeze') }, seed, profile: S.prof.ru, pid: S.prof.id, accent: S.accent, nLayers: S.nLayers, scache: { hit: SC.hit, miss: SC.miss, mb: +(SC.bytes / 1048576).toFixed(1) }, stab: S.stab, tex: { bed: S.tex.bed, n: ntex }, bpm: S.bpm, key: NOTE[S.root] + ' ' + MODE_RU[S.mode], mode: S.mode, genre: S.genre, userGenre: S.userGenre, lead: S.lead, counter: S.counter, inst, mkind: S.mkind + '/' + S.mkindB, kit: S.kit, packs: S.packs.slice(), nPacks: S.packs.length, wild: +S.wild.toFixed(2), b8: S.b8, fx: S.fx.name, duck: +S.fx.duck.toFixed(2),
+    const info = { instM, spec: S.spec, evo: Object.assign({ n: S.evo.gen }, S.evo), dist: { types: S.distTypes, crushBits: S.crushBits, brw: S.brw, drums: S.bd, b808: S.b8d, master: S.mcol, dk: +S.dk.toFixed(2), noise: S.noise, sweep: S.sweepOn, xfx: E.fx.map((x) => x.k).filter((k) => k === 'gate' || k === 'revtail' || k === 'freeze') }, seed, profile: S.prof.ru, pid: S.prof.id, accent: S.accent, nLayers: S.nLayers, scache: { hit: SC.hit, miss: SC.miss, mb: +(SC.bytes / 1048576).toFixed(1) }, stab: S.stab, tex: { bed: S.tex.bed, n: ntex }, bpm: S.bpm, key: NOTE[S.root] + ' ' + MODE_RU[S.mode], mode: S.mode, genre: S.genre, userGenre: S.userGenre, lead: S.lead, counter: S.counter, inst, mkind: S.mkind + '/' + S.mkindB, kit: S.kit, packs: S.packs.slice(), nPacks: S.packs.length, wild: +S.wild.toFixed(2), b8: S.b8, fx: S.fx.name, duck: +S.fx.duck.toFixed(2),
       dur: N / SR, secs: E.secs.map((s) => ({ name: s.name, t0: s.t0, t1: s.t1 })), lufs: mi.lufs, peak: mi.peak, secAdj: mi.secAdj, stems, ms: Date.now() - t0, tm, form: S.form.map((f) => f.name + f.bars).join(' '), samples, nBuf: kit.nBuf, bufMB: +kit.mb.toFixed(2), cache: st, usedHits: used.size, nUsed: used.size, lib: LIB.stat, brkOn: !!kit.brk, rtys: Object.keys(rty).map((k) => rty[k]), kitFiles: samples.join(' ') };
-    info.line = 'seed ' + seed + ' · ' + info.key + ' · ' + S.bpm + ' bpm · ' + 'профиль ' + S.prof.ru + (S.accent ? ' (акцент ' + S.accent + ')' : '') + ' · ритм ' + S.genre + ' · ' + [rootOf(S.lead), rootOf(S.leadH) !== rootOf(S.lead) ? rootOf(S.leadH) : '', rootOf(S.counter), rootOf(S.pad), rootOf(S.arp)].filter(Boolean).join('/') + ' · 808 ' + S.b8 + ' · fx ' + S.fx.name + (S.distTypes.length ? ' (' + S.distTypes.map((t) => DT_RU[t] || t).join('/') + ')' : '') + ' · эволюция ' + S.evo.gen + ' · паки ' + S.kit + ' (' + S.packs.length + ') · ' + kit.nBuf + ' сэмплов' + (LIB.stat && LIB.stat.inst.length ? ' · живые: ' + LIB.stat.inst.join('/') : '');
+    info.line = 'seed ' + seed + ' · ' + info.key + ' · ' + S.bpm + ' bpm · ' + 'профиль ' + S.prof.ru + (S.accent ? ' (акцент ' + S.accent + ')' : '') + ' · ритм ' + S.genre + ' · ' + [rootOf(S.lead), rootOf(S.leadH) !== rootOf(S.lead) ? rootOf(S.leadH) : '', rootOf(S.counter), rootOf(S.pad), rootOf(S.arp)].filter(Boolean).join('/') + ' · 808 ' + S.b8 + ' · fx ' + S.fx.name + (S.distTypes.length ? ' (' + S.distTypes.map((t) => DT_RU[t] || t).join('/') + ')' : '') + (S.crushBits ? ' · краш ' + (S.crushBits[0] === S.crushBits[1] ? S.crushBits[0] : S.crushBits[0] + '–' + S.crushBits[1]) + ' бит' : '') + (S.brw > 1 ? ' · ярко' : '') + ' · эволюция ' + S.evo.gen + ' · паки ' + S.kit + ' (' + S.packs.length + ') · ' + kit.nBuf + ' сэмплов' + (LIB.stat && LIB.stat.inst.length ? ' · живые: ' + LIB.stat.inst.join('/') : '');
     window.TSL.lastInfo = info;
     if (!opts.noStore) { try { poolAdd(S.gene); specSave(seed, P, S.spec); } catch (e) { } }
     return { L, R: Rr, sr: SR, info };
@@ -10558,7 +10616,7 @@ function toast(msg) {
     fx.push('send'); return { layers: nl, fx, nfx: fx.length };
   }
   function distTest(type, a, f0) { const n = SR, l = new Float32Array(n); for (let i = 0; i < n; i++) l[i] = .3 * Math.sin(TAU * f0 * i / SR); const r = l.slice(); distMatch(type, a, l, r, 1, 0); return b64f(l); }
-  window.TSL = { mutatePreset, mutObj, crossover, poolGet, poolRate, poolAdd, specLoad, rootOf, distTest, DT, regPreset, auditSetup, auditRender, auditDescribe, smpInit, assign, KITC, pickZone, parsePrompt, plan, compose, generate, wavBlob, mp3Blob, lufs, SR, cacheStats, PRE, PROFILES, pickProfile, mkExperimental, texBed, texRev, texChop, leaves, synthNote, synthSt, ALLP, libInit, libLoad, LIB, vLib, resolveTy, lastInfo: null };
+  window.TSL = { crushDesc, mutatePreset, mutObj, crossover, poolGet, poolRate, poolAdd, specLoad, rootOf, distTest, DT, regPreset, auditSetup, auditRender, auditDescribe, smpInit, assign, KITC, pickZone, parsePrompt, plan, compose, generate, wavBlob, mp3Blob, lufs, SR, cacheStats, PRE, PROFILES, pickProfile, mkExperimental, texBed, texRev, texChop, leaves, synthNote, synthSt, ALLP, libInit, libLoad, LIB, vLib, resolveTy, lastInfo: null };
 })();
 
 </script>
