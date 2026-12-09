@@ -38,6 +38,7 @@ with sync_playwright() as p:
     pg.route('**/lib/**', lambda r: r.abort()); pg.evaluate('()=>{TSL.LIB.idx=null;TSL.LIB.t=0;TSL.LIB.pcm.clear();TSL.LIB.hit=0}')
     r = pg.evaluate(JS, ['dark piano', 403, None]); OFF['cached'] = r['info']['lib']; OFF['cached_hit'] = r['info']['lib'] and r['info']['lib']['hit']; pg.unroute('**/lib/**')
     ctx2 = b.new_context(); ctx2.add_init_script("window.TS_LIB_BASE='http://127.0.0.1:9/lib/'"); pg2 = ctx2.new_page(); pg2.goto(url); pg2.wait_for_function('!!window.TSL', timeout=20000)
+    rg = pg2.evaluate(JS, ['electric guitar', 403, None]); OFF['gtr_dead_src'] = (rg['info'].get('instReq') or {}).get('src'); OFF['gtr_dead_ms'] = rg['info']['ms']
     r = pg2.evaluate(JS, ['dark piano', 403, None]); OFF['dead'] = r['info']['lib']; OFF['dead_inst'] = r['info']['rtys']; OFF['dead_ms'] = r['info']['ms']; OFF['dead_len'] = len(base64.b64decode(r['b64']))
     STOP = True; b.close()
 def ff_loud(path):
@@ -64,6 +65,7 @@ for pr, seed, name in RUNS:
     hook = np.mean([l for n, l in secs if n == 'hook']); low = np.mean([l for n, l in secs if n in ('intro', 'verse', 'break', 'outro')])
     allgen = all(v['gen'] and not v['fmt'] and not v['vox'] for v in chk.values()); ntot += len(chk); nok_gen += sum(1 for v in chk.values() if v['gen'] and not v['fmt'] and not v['vox']); nbell += int(inf['genome']['bell']); bellhit = any(v['toy'] for v in chk.values())
     ir = inf.get('instReq') or {}; amb_ = bool(ir.get('amb')); rq = ir.get('roles') or {}; ig = ir.get('got') or {}; inst_ok = all(str(ig.get(k) or '').startswith('ik_') for k in ('lead', 'hook', 'brk') if rq.get('L')) and (not rq.get('A') or str(ig.get('arp')).startswith('ik_'))
+    SMPK = ('agtr', 'ngtr', 'egtr', 'dgtr', 'dkey', 'rhod', 'pnet', 'cp80', 'synk'); isrc = (ir.get('src') or {}); inst_ok = inst_ok and (rq.get('L') not in SMPK or (isrc.get('lead') == 'sample' and isrc.get('hook') == 'sample'))   # v15: названный инструмент играет сэмплом lib, а не синтез-заменой
     if not inst_ok: print('FAIL инструмент', name, rq, ig)
     good = (not sil) and clip == 0 and tp <= -0.5 and (-14.5 if amb_ else -12.5) <= I <= (-11 if amb_ else -8.5) and 55 <= len(x) / sr <= 150 and hook > low and (1 if amb_ else 35) <= inf['nBuf'] <= 75 and inst_ok and (inf['ms'] <= 10000 or name == RUNS[0][2]) and inf['nLayers'] <= 14 and allgen and (not bellhit or inf['genome']['bell'])
     bs_ = inf['bass']; bh = bs_['on'].get('hook', 0); bv = bs_['on'].get('verse', 0); minH = 2.0 if (bs_['style'] == 'sub' or inf['pid'] == 'ambient') else 3.0
@@ -94,6 +96,7 @@ ok &= mine < ctrl
 print('\nбас (v9): онсетов на такт хук/куплет/брейк, разных высот на 4 такта, доля глайдов, энтропия шагов, гарм. 100–400 к саб (цель, дБ):')
 for n_, b_ in bass_rows: print(f"  {n_[:34]:34s} {b_['style']:6s} {b_['on'].get('hook',0):4.1f}/{b_['on'].get('verse',0):4.1f}/{b_['on'].get('break',0):4.1f}  pit4 {b_['pit4']:.1f}  gl {b_['glide']:.2f}  ent {b_['ent']:.2f}  harm {b_.get('harmDb')}")
 print(f"  среднее: хук {np.mean([b['on'].get('hook',0) for _, b in bass_rows]):.1f}, куплет {np.mean([b['on'].get('verse',0) for _, b in bass_rows]):.1f}, pit4 {np.mean([b['pit4'] for _, b in bass_rows]):.1f}, глайды {np.mean([b['glide'] for _, b in bass_rows]):.2f}")
-print('кэш Cache API (сеть lib оборвана): lib', OFF['cached'], '| из кэша', OFF['cached_hit']); print('мёртвый адрес lib + пустой кэш: тембры', OFF['dead_inst'], '| сборка', OFF['dead_ms'] / 1000, 'с | wav байт', OFF['dead_len'])
+print('кэш Cache API (сеть lib оборвана): lib', OFF['cached'], '| из кэша', OFF['cached_hit']); print('гитара при мёртвом lib: src', OFF['gtr_dead_src'], '| сборка', OFF['gtr_dead_ms'] / 1000, 'с'); ok &= bool(OFF['gtr_dead_src']) and all(v in ('fb', 'synth', None) for v in OFF['gtr_dead_src'].values())
+print('мёртвый адрес lib + пустой кэш: тембры', OFF['dead_inst'], '| сборка', OFF['dead_ms'] / 1000, 'с | wav байт', OFF['dead_len'])
 ok &= bool(OFF['cached']) and OFF['cached_hit'] > 0 and not (OFF['dead'] and OFF['dead']['inst']) and OFF['dead_len'] > 1e6
 print('\nИТОГ:', 'всё в норме' if ok else 'есть замечания'); os.remove(f'{OUT}/_seg.wav'); sys.exit(0 if ok else 1)

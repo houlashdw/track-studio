@@ -4,3 +4,19 @@
 Авторы: Sam Gossner, Simon Dalzell (Ivy Audio — Upright Piano), запись и нарезка: Elan Hickler / Soundemote, Versilian Studios LLC.
 Использованы: Upright Piano (3 слоя), Upright Nr.1, Harp, Glockenspiel, Marimba, Xylophone, Violin/Cello/Horn sustain, Trumpet staccato, Contrabass pizz, Violin/Cello pizz.
 Сэмплы сведены в моно, обрезаны, выровнены по громкости и перекодированы в OGG (tools/build_lib.py). Кредиты не обязательны (CC0), указаны из уважения к авторам.
+
+== v15: настоящие сэмплы гитар, баса и электропиано (tools/build_lib2.py) ==
+Сэмплы сведены в моно, обрезаны (плак 2,5–3 с, хвост с фейдом), выровнены по RMS атаки, настроены по полю tune из SFZ, перекодированы в OGG Vorbis (q3). Слои velocity (vl) и round-robin (rr) — в index.json.
+
+CC0 1.0 Universal (общественное достояние; LICENSE в каждом репозитории источника проверен, кредит не обязателен, указан из уважения):
+- egc_*   Electric Guitar FSBS (clean), bridge pickup, версия 2026-08-07. FreePats project, freepats.zenvoid.org. https://github.com/freepats/electric-guitar-FSBS-clean (коммит 192cf0d). Fender, прямой вход + ампл/эффекты.
+- egd_*   Electric Guitar FSBS (dist2), bridge pickup, версия 2022-09-11. FreePats project. https://github.com/freepats/electric-guitar-FSBS-dist2 (коммит 21261b8).
+- ngt_*   Spanish classical guitar, версия 2019-06-18. Roberto Gerard (roberto@zenvoid.org), FreePats project. https://github.com/freepats/spanish-classical-guitar (коммит 6f4eb1b).
+- bsf_*, bsp_*   Finger Bass YR / Picked Bass YR, версия 2019-09-30. Andrea Biasior (Yamaha RBX), правки Roberto Gerard, FreePats project. https://github.com/freepats/electric-bass-YR (коммит 8dcb7ea).
+
+CC BY 3.0 Unported (Creative Commons Attribution 3.0) — КРЕДИТ АВТОРА ОБЯЗАТЕЛЕН при публикации треков с этими инструментами:
+- wurli_*  Wurlitzer EP200 Electric Piano v1.1 (16-May-1999);  pianet_*  Hohner Pianet T (type 2) v1.3 (24-Sep-2004);  cp80_*  Yamaha CP80 Electric Grand Piano v1.3 (29-Sep-2004).
+  Автор сэмплов: Greg Sullivan, http://www.sullivang.net/ ; SFZ-раскладка: kinwie. https://github.com/sfzinstruments/GregSullivan.E-Pianos (коммит 8c3e581). Лицензия: https://creativecommons.org/licenses/by/3.0/
+  Подпись для описания трека: «Electric piano samples: Greg Sullivan (sullivang.net), CC BY 3.0».
+  Изменения (требование CC BY): моно-сведение, подрезка, настройка по tune, нормализация, перекодирование в OGG.
+Живые инструменты приложения (приложение само показывает «живые: …» в строке трека; в info.lib.inst — какие банки реально звучали).
