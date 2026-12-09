@@ -157,5 +157,91 @@ try:
 except Exception as e: print('ASR пропущен:', str(e)[:80])
 print(f'\nцентроид стема {min(cs):.0f}..{max(cs):.0f} Гц; разных fs {len(fs_all)}; ошибки страницы {errs}'); chk(not errs, f'ошибки страницы {errs}')
 chk(float(np.median(V2M)) >= 2, f'медиана голос/музыка 1-4 кГц {np.median(V2M):.1f} дБ < +2'); print('медиана голос/музыка 1-4 кГц', round(float(np.median(V2M)), 1))
+
+# ===================== v13: «выкрики-нарезка» (chop) =====================
+CHOUT = os.environ.get('CHOP_MP3', '/home/claude/out_chop'); os.makedirs(CHOUT, exist_ok=True)
+CP = [('dark phonk', 'darkphonk'), ('glitchcore glitch', 'glitchcore'), ('dreamy hyperpop', 'hyperpop'), ('jump', 'jump')]
+JSC = """async([pr,seed])=>{const b64=%s;const r=await TSL.generate(pr,{seed,noStore:true,keepStems:true});const b=TSL.wavBlob(r.L,r.R),u=new Uint8Array(await b.arrayBuffer());let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));
+ const st=TSL.stems||{};return{info:r.info,wav:btoa(s),vx:st.vx?b64(st.vx):null,lv:TSL.lastVox||null,ev:(TSL.lastEvents&&TSL.lastEvents.vox)||null}}""" % B64
+CH = {}; chfails = []
+def cchk(c, msg):
+    global ok
+    if not c: ok = False; chfails.append(msg)
+with sync_playwright() as p:
+    b = p.chromium.launch(executable_path=os.environ.get('CHROME', '/usr/bin/google-chrome'), args=['--no-sandbox'])
+    ctx = b.new_context(); ctx.add_init_script(f"window.TS_LIB_BASE='{LIBURL}'"); pg = ctx.new_page(); cerrs = []; pg.on('pageerror', lambda e: cerrs.append(str(e)[:200]))
+    pg.goto(url); pg.wait_for_function('!!window.TSL', timeout=30000); pg.evaluate(JSC, ['trap', 5])
+    for pr, pid in CP:
+        for sd in SEEDS:
+            CH[(pid, sd)] = {'vc': pg.evaluate(JSC, [pr + ' vocaloid chop', sd]), 'co': pg.evaluate(JSC, [pr + ' chop', sd]), 'vo': pg.evaluate(JSC, [pr + ' vocaloid', sd]), 'in': pg.evaluate(JSC, [pr, sd])}
+    rep = pg.evaluate(JSC, ['dark phonk vocaloid chop', 111]); rep2 = pg.evaluate(JSC, ['dark phonk chop', 111])
+    b.close()
+print('\n===== v13 нарезка =====\nтрек | режим | вставок (хук/куплет/всего) | LUFS | tp | RMS чопов−голос дБ | центроид чопов | +время с | id')
+dtc = []; ASRI = []; sets = {}
+for (pid, sd), D in CH.items():
+    for mode in ('vc', 'co'):
+        r = D[mode]; inf = r['info']; ci = inf['chop']; lv = r['lv']; tag = f'{pid}_{sd}_{mode}'; path = f'{OUT}/{tag}.wav'; open(path, 'wb').write(base64.b64decode(r['wav'])); x, sr = sf.read(path); m = x.mean(1); I, tp = ff_loud(path)
+        chs = lv['chops']; notes = lv['notes']; vxs = f32(r['vx']); secs = inf['secs']
+        cchk(np.isfinite(vxs).all() and inf['vox']['bad'] == 0, f'{tag}: NaN'); cchk(ci is not None and len(chs) >= 3, f'{tag}: мало вставок {len(chs)}'); cchk(np.abs(x).max() < .9999, f'{tag}: клип')
+        cchk(-10.9 <= I <= -9.0, f'{tag}: LUFS {I}'); cchk(tp <= -.5, f'{tag}: ист.пик {tp}')
+        rms = lambda a, b_: 10 * np.log10(np.mean(m[int(a * sr):int(b_ * sr)] ** 2) + 1e-12)
+        hk = [rms(c['t0'], c['t1']) for c in secs if c['name'] == 'hook']; rest = [rms(c['t0'], c['t1']) for c in secs if c['name'] in ('verse', 'break', 'intro')]; cchk(np.mean(hk) > np.mean(rest), f'{tag}: хук не громче')
+        for sc in ci['bySec']: cchk(sc['n'] <= sc['lim'], f'{tag}: секция {sc["name"]} {sc["n"]}>{sc["lim"]}')
+        for i, sc in enumerate(secs):
+            if sc['name'] == 'hook':
+                bars = {}; BL = (sc['t1'] - sc['t0']) / [q['bars'] for q in ci['bySec']][i]
+                for c in chs:
+                    if sc['t0'] - 1e-6 <= c['t'] < sc['t1']: kb = int((c['t'] - sc['t0'] + 1e-6) // BL); bars[kb] = bars.get(kb, 0) + 1
+                cchk(all(v <= 1 for v in bars.values()), f'{tag}: >1 вставки на такт в хуке')
+        cchk(all(.08 <= c['d'] <= .6 + 1e-3 for c in chs), f'{tag}: длительность вставки вне 80-600 мс')
+        ts = sorted(c['t'] for c in chs); cchk(all(b_ - a_ >= 60 / inf['bpm'] * .85 for a_, b_ in zip(ts, ts[1:])), f'{tag}: вставки слишком близко')
+        sp = 60 / inf['bpm'] / 4
+        mxo = 0.0
+        if mode == 'vc':
+            for c in chs:
+                for n in notes: mxo = max(mxo, min(c['t'] + c['d'], n['t'] + n['d']) - max(c['t'], n['t'] - (.0)))
+            cchk(mxo <= .06, f'{tag}: наложение на ноты {mxo*1000:.0f} мс')
+        # уровень: RMS стема голоса (до баланса) в окнах чопов против окон пропетых нот
+        def wrms(ws):
+            a = np.concatenate([vxs[int(t * SR):int((t + d) * SR)] for t, d in ws if int(t * SR) < len(vxs)]) if ws else np.zeros(1); a = a[np.abs(a) > 1e-4]; return 20 * np.log10(np.sqrt(np.mean(a ** 2)) + 1e-12) if len(a) else -99
+        cr = wrms([(c['t'], c['d']) for c in chs]); lrel = None
+        if mode == 'vc': sr_ = wrms([(n['t'], n['d']) for n in notes if n['hook']]); lrel = cr - sr_; cchk(-9.5 <= lrel <= -2.0, f'{tag}: уровень вставок {lrel:.1f} дБ к голосу')
+        cen = cent_stft(np.concatenate([vxs[int(c['t'] * SR):int((c['t'] + c['d']) * SR)] for c in chs]), SR); cchk(500 <= cen <= 5000, f'{tag}: центроид вставок {cen:.0f}')
+        if mode == 'co':
+            dt = (inf['ms'] - D['in']['info']['ms']) / 1000; dtc.append(dt)
+        else:
+            dt = (inf['ms'] - D['vo']['info']['ms']) / 1000; dtc.append(dt)
+        sets[(pid, sd, mode)] = [(round(c['t'], 3), c['id'], c['fx']) for c in chs]
+        by = {s['name']: 0 for s in ci['bySec']}
+        for s_ in ci['bySec']: by[s_['name']] += s_['n']
+        print(f'{tag:22s} {mode} {len(chs):3d} {sum(s_["n"] for s_ in ci["bySec"] if s_["name"]=="hook")}/{sum(s_["n"] for s_ in ci["bySec"] if s_["name"]=="verse")} {I:6.1f} {tp:5.1f} {"" if lrel is None else round(lrel,1)} {cen:5.0f} {dt:+.1f}  [{ci["ids"][:70]}]')
+        if mode == 'co' and sd == SEEDS[0]:
+            for c in chs:   # ASR: сухие вставки без fx
+                if c['fx'] == 'none' and c['id'] in ('ya', 'hai', 'ha', 'ne', 'ei', 'yo', 'ta', 'na_a', 'mi_up', 'u_down'): a_ = max(0, int((c['t'] - .03) * SR)); ASRI.append((c['id'], vxs[a_:int((c['t'] + c['d'] + .05) * SR)].copy()))
+    if sd == SEEDS[0]:
+        D = CH[(pid, sd)]; r = D['vc']; x, sr = sf.read(f'{OUT}/{pid}_{sd}_vc.wav'); hkx = [c for c in r['info']['secs'] if c['name'] == 'hook'][0]; a = int(hkx['t0'] * sr) + int(2 * sr); seg = x[a:a + 20 * sr]; wav = f'{OUT}/{pid}_chop_hook.wav'; sf.write(wav, seg, sr)
+        subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', wav, '-af', f'afade=t=in:d=0.05,afade=t=out:st={len(seg)/sr-.6:.2f}:d=0.6', '-b:a', '192k', f'{CHOUT}/chop_voc_{pid}.mp3'])
+        if pid in ('darkphonk', 'glitchcore'):
+            x, sr = sf.read(f'{OUT}/{pid}_{sd}_co.wav'); hk = [c for c in D['co']['info']['secs'] if c['name'] == 'hook'][0]; a = max(0, int((hk['t0'] - 4.0) * sr)); seg = x[a:a + 8 * sr]; wav = f'{OUT}/{pid}_chop_only.wav'; sf.write(wav, seg, sr)
+            subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', wav, '-af', f'afade=t=in:d=0.05,afade=t=out:st={len(seg)/sr-.5:.2f}:d=0.5', '-b:a', '192k', f'{CHOUT}/chop_only_{pid}.mp3'])
+cchk(float(np.median(dtc)) <= 2.0, f'прибавка времени сборки (медиана) {np.median(dtc):.1f} с'); print(f'прибавка времени сборки от вставок: медиана {np.median(dtc):+.1f} с, макс {max(dtc):+.1f}')
+for _, pid in CP:
+    for md in ('vc', 'co'): cchk(sets[(pid, SEEDS[0], md)] != sets[(pid, SEEDS[1], md)], f'{pid}/{md}: наборы вставок двух сидов совпали')
+cchk([(round(c['t'], 3), c['id'], c['fx']) for c in rep['lv']['chops']] == sets[('darkphonk', 111, 'vc')] and rep['info']['chop']['ch'] == CH[('darkphonk', 111)]['vc']['info']['chop']['ch'], 'повтор сида: другая нарезка')
+cchk([(round(c['t'], 3), c['id'], c['fx']) for c in rep2['lv']['chops']] == sets[('darkphonk', 111, 'co')], 'повтор сида (только нарезка): другая')
+# инструментал без слов нарезки совпадает; слова-триггеры вырезаются
+cchk(all(D['vc']['info']['bpm'] == D['in']['info']['bpm'] and D['vc']['info']['key'] == D['in']['info']['key'] for D in CH.values()), 'инструментал изменился нарезкой')
+kinds = {e[4] for D in CH.values() for e in (D['vc']['ev'] or [])}; cchk(kinds == {'sung', 'chop'}, f'виз-события: виды {kinds}')
+cchk(not cerrs, f'ошибки страницы {cerrs}')
+try:
+    import asr_meter as AM
+    cand = ['ya', 'hai', 'ha', 'ne', 'ei', 'yo', 'ta', 'na', 'mi', 'u']; mp = {'na_a': 'na', 'mi_up': 'mi', 'u_down': 'u'}; items = [(mp.get(i, i), a.astype(np.float32), SR) for i, a in ASRI]
+    if len(items) >= 6:
+        top1, pt, mg, rows = AM.closed_set(items, 'en', cand); per = {}
+        for ref, bst, _, _, _ in rows: per.setdefault(ref, []).append(bst == ref)
+        print(f'ASR (инфо, закрытый набор из {len(cand)}, {len(items)} сухих вставок): top-1 {top1*100:.0f}% (шанс {100//len(cand)}%), P истины {pt:.2f}; по выкрикам: ' + ', '.join(f'{k} {sum(v)}/{len(v)}' for k, v in sorted(per.items())))
+except Exception as e: print('ASR вставок пропущен:', str(e)[:80])
+for f_ in chfails: print('FAIL', f_)
+
 for f_ in fails: print('FAIL', f_)
 print('ИТОГ:', 'OK' if ok else 'ЕСТЬ ЗАМЕЧАНИЯ')
