@@ -7,6 +7,8 @@ on:
       limit: { description: 'только первые N блоков (0 = все)', default: '2' }
       linesf: { description: 'файл строк в tools/eleven (пусто = lines_<lang>.txt)', default: '' }
       vid: { description: 'готовый voice_id (пусто = нет)', default: '' }
+      st: { description: 'stability,style (пусто = 0.35,0.4)', default: '' }
+      model: { description: 'model id (пусто = multilingual_v2)', default: '' }
       gen: { description: 'generated_voice_id превью (пусто = новый дизайн)', default: '' }
       dry: { description: 'dry-run без трат кредитов: 1/0', default: '1' }
 permissions:
@@ -27,6 +29,8 @@ jobs:
           LIMIT: '${{ inputs.limit }}'
           DRY: '${{ inputs.dry }}'
           GEN: '${{ inputs.gen }}'
+          ST: '${{ inputs.st }}'
+          MODEL: '${{ inputs.model }}'
           LINESF: '${{ inputs.linesf }}'
           VID: '${{ inputs.vid }}'
         run: |
@@ -37,6 +41,8 @@ jobs:
           [ "$DRY" = 2 ] && A+=(--design-only)
           case "$LINESF" in ''|*[!A-Za-z0-9_.-]*) ;; *) A+=(--lines "tools/eleven/$LINESF");; esac
           case "$VID" in ''|*[!A-Za-z0-9_-]*) ;; *) A+=(--voice-id "$VID");; esac
+          case "$ST" in ''|*[!0-9.,]*) ;; *) A+=(--stab "${ST%,*}" --style "${ST#*,}");; esac
+          case "$MODEL" in ''|*[!A-Za-z0-9_]*) ;; *) A+=(--model "$MODEL");; esac
           case "$GEN" in ''|*[!A-Za-z0-9_-]*) ;; *) A+=(--gen-id "$GEN");; esac
           set -o pipefail; python3 tools/eleven/make_bank.py "${A[@]}" 2>&1 | tee /tmp/el/run.log
       - name: Шифрование и выдача

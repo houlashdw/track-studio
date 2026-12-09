@@ -137,6 +137,8 @@ def main():
     ap.add_argument("--previews", type=int, default=3)
     ap.add_argument("--pick", type=int, default=0)
     ap.add_argument("--voice-id", default="")
+    ap.add_argument("--stab", type=float, default=0.35)
+    ap.add_argument("--style", type=float, default=0.4)
     ap.add_argument("--gen-id", default="", help="generated_voice_id выбранного превью (создать голос из него)")
     ap.add_argument("--design-only", action="store_true", help="только превью (+previews.json), голос не создаётся")
     a = ap.parse_args()
@@ -188,7 +190,7 @@ def main():
     mf = os.path.join(a.out, "manifest.json")
     man = json.load(open(mf)) if os.path.exists(mf) else {"voice_id": vid, "model": a.model, "blocks": {}}
     man["voice_id"] = vid
-    settings = {"stability": 0.35, "similarity_boost": 0.75, "style": 0.4, "speed": 1.0, "use_speaker_boost": True}
+    settings = {"stability": a.stab, "similarity_boost": 0.75, "style": a.style, "speed": 1.0, "use_speaker_boost": True}
     for n, b in enumerate(todo, 1):
         body = {"text": b["text"], "model_id": a.model, "voice_settings": settings, "seed": seed_of(b["id"])}
         if not a.model.startswith("eleven_multilingual_v2"):   # у multilingual_v2 language_code не поддерживается
