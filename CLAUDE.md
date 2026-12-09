@@ -183,6 +183,8 @@
 - `make_bank.py` (Voice Design `TS-RU-A`, не клон → TTS с timestamps по блокам `lines_ru.txt` → mp3+json+manifest), workflow `eleven.yml` (ветка `eleven-out`, шифрование как у других), `bash tools/run_wf.sh eleven ru <limit> <dry>`. Нужен секрет `ELEVENLABS_API_KEY` (просить у пользователя).
 - Защита кредитов: осталось ≥ нужное×1,3, ≤12000 символов, идемпотентно; ru ≈ 3,8 тыс. кредитов. Starter: mp3_44100_128 (PCM 44,1 кГц с Pro); multilingual_v2 без language_code.
 - Первый запуск: dry=1 → limit=2 → послушать превью/голос → всё. Открыто: на слух, выбор превью (`--pick`), ритм-подгонка под бит.
+- Тест 09.12 (голос `UsB6SB5T6JH4QPSHMco6`, `lines_test2.txt` — по строке на озвучку, `--variants N` / input `var` / 10-й аргумент run_wf: файлы `<id>_v<k>`, seed = seed_of(id)+k): Whisper-small ru, WER к тексту: A (stab 0.5, style 0.3) 0.264 против B (0.35/0.5) 0.310; старые целые блоки (0.2/0.7) 0.35. **Рекомендация: stab 0.5, style 0.3, строки по одной, 3 варианта и выбор лучшего по WER** (лучшие из 3: 0.18).
+- Скрипт выбора — /tmp/e8/score.py (в репо нет): WER по строке, при равенстве — размах F0 (pyin). Трудные слова: «ВБ/Нью Роки», «слат», «жмякал», «where u», «песик сыт» (искажаются в любом режиме). Расход: ~410 кредитов на 21 озвучку 7 строк (заголовок character-cost ≈0,4 от длины).
 
 ## Слушатель (tools/listen.py)
 - Запуск: `python3 tools/listen.py mix.mp3 [--voice vox_dry.mp3 --music beat.mp3] [--text tools/eleven/lines_test.txt --block "VERSE 1"] [--lang ru|en] [--model base|small] [--solo-voice] [--no-asr] [--json f]`. `--solo-voice` — файл сам сухой голос. Без стемов и текста работает (меньше метрик). ~10–30 с на файл (ASR Whisper через `asr_meter.py`, модели в `/root/asr_models`).
