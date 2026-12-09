@@ -1,0 +1,169 @@
+TRACK STUDIO — банк реп-строк для озвучки (EN, оригинальные, без мата)
+Как использовать: вставляй блоки в ElevenLabs Text to Speech по одному (каждый блок = 1 файл mp3). Каждая строка с новой строки, между строками пауза не нужна.
+Блоки VERSE = 4 строки, HOOK = 2 строки (повтор), ADLIB = короткие вставки (озвучить отдельными файлами, по одной на файл).
+Настройки: модель Multilingual v2 или Turbo v2.5, Stability ~35, Similarity ~75, Style ~40, Speed 1.0.
+
+=== VERSE 01 | night ===
+Midnight on the corner and the streetlights hum
+Count the cars that pass me, wait for dawn to come
+Phone is on a silent, I been living slow
+Shadows on the pavement tell me where to go
+
+=== VERSE 02 | night ===
+Neon in the puddles, rain is on the glass
+Every little second feels like it won't pass
+Walking with my hood up, headphones in my ears
+Turn the volume higher, drown out all my fears
+
+=== VERSE 03 | city ===
+Concrete in my veins and the skyline in my eyes
+Every day we climb up, never ask us why
+Subway shaking floors, got the city on repeat
+Eight million heartbeats, we all move to one beat
+
+=== VERSE 04 | city ===
+Roofs are getting colder but the lights are warm
+Sirens in the distance, we stay out of harm
+Dreaming bigger than the block I grew up on
+Every night I'm grinding till I see the dawn
+
+=== VERSE 05 | fire ===
+Light the match and watch it spread across the floor
+Everything I wanted, I came back for more
+Burning through the silence, I don't need a spark
+Fire in my chest now, I can see in the dark
+
+=== VERSE 06 | fire ===
+Smoke is in the air and the room is turning red
+Every word I'm saying, I already said
+Ashes on my jacket from the bridges that I burned
+Everything I wanted, hard lessons that I learned
+
+=== VERSE 07 | ghost ===
+Ghost inside the mirror, tell me who I am
+Walking through the hallway like a silent flame
+Whisper in the static, I can hear you call
+Fading in the echo, I can't stop the fall
+
+=== VERSE 08 | ghost ===
+Faded photographs on a broken wall
+Memories are ringing but I don't hear them all
+Running from my shadow, he is always near
+Cold and in the silence, I can feel you here
+
+=== VERSE 09 | money ===
+Stacking up the numbers, never count the cost
+Everything I gain now is everything I lost
+Gold up on my wrist, but the time is running thin
+Chasing every dollar, still I can't win
+
+=== VERSE 10 | money ===
+Pockets full of paper, heart is full of doubt
+Everybody smiling, I can see them out
+Climbing up the ladder, never look below
+Every little penny taught me what I know
+
+=== VERSE 11 | love ===
+Hold me in the silence when the world is loud
+Lost inside your eyes now, I'm lost in the crowd
+Every word you whisper stays inside my chest
+Stay with me a minute, let the world rest
+
+=== VERSE 12 | love ===
+Pink light on your face when the sun goes down
+You're the only quiet in this noisy town
+Fingers on the window, drawing little hearts
+Every time you leave me, it's a brand new start
+
+=== VERSE 13 | rage ===
+Break the walls around me, I don't need a door
+Scream into the speakers till I can't scream no more
+Heavy on the bass line, shaking all the ground
+Louder than the thunder, I won't make a sound
+
+=== VERSE 14 | rage ===
+Teeth against the pressure, fists against the sky
+Everyone who doubted me can watch me fly
+Cracking all the mirrors, I don't need a face
+Running through the fire, I don't need a place
+
+=== VERSE 15 | dream ===
+Floating through the clouds with a purple sky
+Every little star is a lullaby
+Closing both my eyes and I'm miles away
+Wake me when it's over, I want to stay
+
+=== VERSE 16 | dream ===
+Slow motion sunrise on a faded screen
+Everything is softer than it's ever been
+Drifting on the water, no one's in the boat
+Lightness in my body, and I start to float
+
+=== VERSE 17 | dark ===
+Black clouds over town and the air is thin
+Every door is locked and I'm stuck within
+Voices in the basement, shadows on the stairs
+Nobody is listening, nobody cares
+
+=== VERSE 18 | dark ===
+Cold wind through the alley, I can hear it hiss
+Everything I loved is a distant memory like this
+Eyes are on the ceiling, mind is on the floor
+Dark inside the silence, who is at my door
+
+=== HOOK 01 | night ===
+We run all night, we run all night
+Until the city lights go out
+
+=== HOOK 02 | fire ===
+Burn it down, burn it down
+Watch it burn it to the ground
+
+=== HOOK 03 | ghost ===
+Ghost in the light, ghost in the light
+I can see you through the night
+
+=== HOOK 04 | money ===
+Count it up, count it up
+Never getting enough
+
+=== HOOK 05 | love ===
+Stay with me, stay with me
+Don't you leave me by the sea
+
+=== HOOK 06 | rage ===
+Louder, louder, louder now
+Shake the whole place down
+
+=== HOOK 07 | dream ===
+Float away, float away
+Let me drift another day
+
+=== HOOK 08 | city ===
+City lights, city lights
+We stay up through all the nights
+
+=== HOOK 09 | dark ===
+Into the dark, into the dark
+Follow me, follow my heart
+
+=== HOOK 10 | night ===
+Midnight, midnight, don't let go
+Take me where the cold winds blow
+
+=== ADLIB (по одному на файл) ===
+yeah
+uh
+ayy
+what
+skrrt
+go
+let's go
+huh
+mm
+okay
+yo
+woo
+nah
+uh-huh
+hey
