@@ -2,12 +2,12 @@
 """Аудит пресетов локального движка без прослушивания: рендерит ноты каждого пресета в headless Chrome (настоящий app/index.html) и считает
 прокси-метрики: спектр (центроид, спад 99,9 %, число гармоник), огибающую (атака, спад −20 дБ, длина, хвост), стерео (корреляция, ширина M/S),
 крест-фактор, слои и FX-цепочку. «Заглушка»-тембры (тонкие, короткие, узкие, один осциллятор, сухие) помечаются FAIL.
-Запуск: python3 tools/preset_audit.py [--json out.json] [--all] [--calib] [--mutants N [--only-mut]]   (--all — и скрытые, --calib — подсказка по уровням lv, --mutants — ещё N мутантов mutatePreset с отчётом по семействам и разнообразию)"""
+Запуск: python3 tools/preset_audit.py [--json out.json] [--all] [--calib] [--mutants N [--only-mut]] [--ik]   (--all — и скрытые, --calib — подсказка по уровням lv, --mutants — ещё N мутантов mutatePreset с отчётом по семействам и разнообразию)"""
 import sys, os, json, base64, threading, http.server, functools
 import numpy as np
 from playwright.sync_api import sync_playwright
 ROOT = os.environ.get('AUDIT_ROOT') or os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'app'); SR = 44100
-args = sys.argv[1:]; NMUT = int(args[args.index('--mutants') + 1]) if '--mutants' in args else 0; NGEN = int(args[args.index('--gen') + 1]) if '--gen' in args else 0; ONLYGEN = '--only-gen' in args; ONLYMUT = '--only-mut' in args; OUTJ = args[args.index('--json') + 1] if '--json' in args else None; ALL = '--all' in args; CAL = '--calib' in args
+args = sys.argv[1:]; NMUT = int(args[args.index('--mutants') + 1]) if '--mutants' in args else 0; NGEN = int(args[args.index('--gen') + 1]) if '--gen' in args else 0; ONLYGEN = '--only-gen' in args; IK = '--ik' in args; ONLYMUT = '--only-mut' in args; OUTJ = args[args.index('--json') + 1] if '--json' in args else None; ALL = '--all' in args; CAL = '--calib' in args
 NOTES = {'L': [60, 67, 74], 'C': [67, 74, 81], 'A': [67, 72, 79], 'P': [48, 55, 60], 'B': [34, 41, 46], 'S': [60, 67, 72], 'T': [60]}; DUR = {'L': .4, 'C': .3, 'A': .14, 'P': 2.0, 'B': .6, 'S': .25, 'T': 1.5}
 class Q(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a, **k): pass
@@ -73,8 +73,9 @@ def grade(role, row, ds):
 def measure():
     with sync_playwright() as p:
         b = p.chromium.launch(executable_path=os.environ.get('CHROME', '/usr/bin/google-chrome'), args=['--no-sandbox']); ctx = b.new_context(); ctx.add_init_script(f"window.TS_LIB_BASE='{LIB}'"); pg = ctx.new_page(); pg.on('pageerror', lambda e: print('PAGE ERROR', str(e)[:200])); pg.goto(url); pg.wait_for_function('window.TSL', timeout=20000)
-        lst = pg.evaluate('([n,g])=>TSL.auditSetup(n,g)', [NMUT, NGEN]); res = []
+        lst = pg.evaluate('([n,g,k])=>TSL.auditSetup(n,g,k)', [NMUT, NGEN, IK]); res = []
         for it in lst:
+            if IK and not it['name'].startswith('ik_'): continue
             if not ALL and not it['pick']: continue
             if ONLYMUT and not it.get('mut'): continue
             if ONLYGEN and not it.get('gen'): continue

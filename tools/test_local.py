@@ -8,7 +8,7 @@ import numpy as np, soundfile as sf
 from playwright.sync_api import sync_playwright
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'app')
 OUT = sys.argv[1] if len(sys.argv) > 1 else '/tmp/local_out'; os.makedirs(OUT, exist_ok=True)
-PROMPTS = ['', 'dark', 'soft', 'glitch', 'distort', 'bitcrush', 'bright', 'piano', 'fast', 'slow', 'jump', 'break', 'lofi', 'dark glitch distort', 'soft piano lofi slow', 'bright fast hyperpop', 'phonk', 'rage distort', 'drill', 'ambient', 'cinematic piano', 'experimental', 'major bell', 'plugg soft']
+PROMPTS = ['', 'dark', 'soft', 'glitch', 'distort', 'bitcrush', 'bright', 'piano', 'fast', 'slow', 'jump', 'break', 'lofi', 'dark glitch distort', 'soft piano lofi slow', 'bright fast hyperpop', 'phonk', 'rage distort', 'drill', 'ambient', 'cinematic piano', 'experimental', 'major bell', 'plugg soft', 'acoustic guitar', 'electric guitar', 'distorted guitar', 'digital keyboard', 'ambient no drums', 'ambient pad drone']
 SEEDS = [101, 202]
 CONCEPT = ['ghoul anime Tokyo Battle', 'romantic backrooms silent hill', 'дождь Токио ночью', 'заброшенный лагерь', 'cute pink magical girl', 'vampire waltz', 'nes dungeon boss', 'heavy 808 trap', 'drill slide 808']   # v9: ассоциативные + басовые подсказки
 RUNS = [(pr, sd, f'{(pr or "free").replace(" ", "-")}_{sd}') for pr in PROMPTS for sd in SEEDS] + [(pr, 404, f'c_{pr.replace(" ", "-")}_404') for pr in CONCEPT] + [('', 303, 'free_303'), ('dark', 303, 'dark_303'), ('lofi', 303, 'lofi_303'), ('jump', 303, 'jump_303')]
@@ -63,7 +63,9 @@ for pr, seed, name in RUNS:
         seg = x[int(s_['t0'] * sr):int(s_['t1'] * sr)]; sf.write(f'{OUT}/_seg.wav', seg, sr); secs.append((s_['name'], ff_loud(f'{OUT}/_seg.wav')[0]))
     hook = np.mean([l for n, l in secs if n == 'hook']); low = np.mean([l for n, l in secs if n in ('intro', 'verse', 'break', 'outro')])
     allgen = all(v['gen'] and not v['fmt'] and not v['vox'] for v in chk.values()); ntot += len(chk); nok_gen += sum(1 for v in chk.values() if v['gen'] and not v['fmt'] and not v['vox']); nbell += int(inf['genome']['bell']); bellhit = any(v['toy'] for v in chk.values())
-    good = (not sil) and clip == 0 and tp <= -0.5 and -12.5 <= I <= -8.5 and 55 <= len(x) / sr <= 150 and hook > low and 35 <= inf['nBuf'] <= 75 and (inf['ms'] <= 10000 or name == RUNS[0][2]) and inf['nLayers'] <= 14 and allgen and (not bellhit or inf['genome']['bell'])
+    ir = inf.get('instReq') or {}; amb_ = bool(ir.get('amb')); rq = ir.get('roles') or {}; ig = ir.get('got') or {}; inst_ok = all(str(ig.get(k) or '').startswith('ik_') for k in ('lead', 'hook', 'brk') if rq.get('L')) and (not rq.get('A') or str(ig.get('arp')).startswith('ik_'))
+    if not inst_ok: print('FAIL инструмент', name, rq, ig)
+    good = (not sil) and clip == 0 and tp <= -0.5 and (-14.5 if amb_ else -12.5) <= I <= (-11 if amb_ else -8.5) and 55 <= len(x) / sr <= 150 and hook > low and (1 if amb_ else 35) <= inf['nBuf'] <= 75 and inst_ok and (inf['ms'] <= 10000 or name == RUNS[0][2]) and inf['nLayers'] <= 14 and allgen and (not bellhit or inf['genome']['bell'])
     bs_ = inf['bass']; bh = bs_['on'].get('hook', 0); bv = bs_['on'].get('verse', 0); minH = 2.0 if (bs_['style'] == 'sub' or inf['pid'] == 'ambient') else 3.0
     bgood = bh >= minH and bs_['pit4'] >= 3 and bs_['ent'] >= 1.5; bass_rows.append((name, bs_)); ok &= bgood
     if not bgood: print('FAIL бас', name, bs_)
