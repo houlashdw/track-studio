@@ -5,6 +5,7 @@
 энергия 30–90 Гц (дБ), присутствие 100–400 Гц относительно 30–90 (дБ), крест-фактор стема, доля тишины внутри секций."""
 import sys, os, json, base64, threading, http.server, functools
 import numpy as np
+from scipy.signal import butter, sosfilt
 from playwright.sync_api import sync_playwright
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'app')
 PR = [('', 11), ('trap', 12), ('heavy 808 trap', 13), ('drill slide 808', 14), ('dark phonk', 15), ('lofi chill', 16), ('jump', 17), ('break', 18), ('rage distort', 19), ('soft piano', 20), ('hyperpop glitch', 21), ('ambient dream', 22)]
@@ -51,9 +52,21 @@ with sync_playwright() as p:
         hs = [s for s in inf['secs'] if s['name'] == 'hook']
         if hs:
             h = x[int(hs[0]['t0'] * sr):int(hs[0]['t1'] * sr)]; w = int(sr * .05); fr = np.array([np.sqrt((h[i:i + w] ** 2).mean()) for i in range(0, len(h) - w, w)]); row['gap_hook'] = float((fr < fr.max() * .03).mean())
+        # v9.1: дыры — самый длинный участок (в тактах) и доля кадров 50 мс ниже -25 дБ от хука; полный стем и полоса 30-100 Гц; стоп перед хуком (последние 4 шага такта) не считается
+        w50 = int(sr * .05)
+        for tag, sig in (('', x), ('S', sosfilt(butter(4, [30, 100], 'bp', fs=sr, output='sos'), x))):
+            fr = np.array([np.sqrt((sig[i:i + w50] ** 2).mean()) for i in range(0, len(sig) - w50, w50)]); ref = max([np.sqrt((fr[int(h['t0'] / .05):int(h['t1'] / .05)] ** 2).mean()) for h in hs] or [fr.max()]) + 1e-12
+            low = 20 * np.log10(fr / ref + 1e-12) < -25
+            for k, s_ in enumerate(inf['secs']):
+                if s_['name'] not in ('hook', 'verse', 'break'): continue
+                nxh = k + 1 < len(inf['secs']) and inf['secs'][k + 1]['name'] == 'hook'
+                a0, a1 = int(s_['t0'] / .05), int(s_['t1'] / .05) - (int(spb * .25 / .05) if nxh else 0); seg = low[a0:a1]; run = mx = 0
+                for q in seg: run = run + 1 if q else 0; mx = max(mx, run)
+                key = 'hole' + tag + '_' + s_['name']; row[key] = max(row.get(key, 0), mx * .05 / spb)
+                key = 'sil' + tag + '_' + s_['name']; row.setdefault(key + '_n', []).append(float(seg.mean()) if len(seg) else 0); row[key] = float(np.mean(row[key + '_n']))
         row['dist'] = (inf['d'] or ['-'])[0]; row['ms'] = inf['ms'] / 1000; rows.append(row)
-        print(f"{row['pr'][:16]:16s} {row['b8']:6s} d={row['dist']:5s} on h/v/b {row.get('on_hook',0):4.1f}/{row.get('on_verse',0):4.1f}/{row.get('on_break',0):4.1f}  pitch4 {row['pitch4']:.1f}  ent {row['ent']:.2f}  gl {row['glide']:.2f}  len {row['len16']:.1f}  sub {row['sub_db']:.1f}  harm {row['harm_db']:.1f}  crest {row['crest']:.1f}  gap {row.get('gap_hook',0):.2f}", flush=True)
+        print(f"{row['pr'][:16]:16s} {row['b8']:6s} d={row['dist']:5s} on h/v/b {row.get('on_hook',0):4.1f}/{row.get('on_verse',0):4.1f}/{row.get('on_break',0):4.1f}  pitch4 {row['pitch4']:.1f}  ent {row['ent']:.2f}  gl {row['glide']:.2f}  len {row['len16']:.1f}  sub {row['sub_db']:.1f}  harm {row['harm_db']:.1f}  crest {row['crest']:.1f}  gap {row.get('gap_hook',0):.2f} | hole(bars) h/v/b {row.get('hole_hook',0):.2f}/{row.get('hole_verse',0):.2f}/{row.get('hole_break',0):.2f} sub {row.get('holeS_hook',0):.2f}/{row.get('holeS_verse',0):.2f}/{row.get('holeS_break',0):.2f} sil% h/v/b {100*row.get('sil_hook',0):.0f}/{100*row.get('sil_verse',0):.0f}/{100*row.get('sil_break',0):.0f}", flush=True)
     b.close()
-keys = ['on_hook', 'on_verse', 'on_break', 'pitch4', 'ent', 'glide', 'len16', 'sub_db', 'harm_db', 'crest', 'gap_hook']
+keys = ['on_hook', 'on_verse', 'on_break', 'pitch4', 'ent', 'glide', 'len16', 'sub_db', 'harm_db', 'crest', 'gap_hook', 'hole_hook', 'hole_verse', 'hole_break', 'holeS_hook', 'holeS_verse', 'holeS_break', 'sil_hook', 'sil_verse', 'sil_break', 'silS_hook', 'silS_verse', 'silS_break']
 print('MEAN', {k: round(float(np.mean([r.get(k, 0) for r in rows])), 2) for k in keys})
 if '--json' in sys.argv: json.dump(rows, open(sys.argv[sys.argv.index('--json') + 1], 'w'), ensure_ascii=False, indent=1)

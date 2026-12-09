@@ -7,7 +7,7 @@ body.simple [data-tab="fx"], body.simple [data-tab="teach"], body.simple #lyrWra
 </style></head><body>
 <title>Трек Студия</title>
 <!-- TS-OTA -->
-<meta name="ts-version" content="20">
+<meta name="ts-version" content="21">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
@@ -10039,7 +10039,7 @@ shine,сияние,glow,свечение,laser,лазер,prism,призма,cry
     if (ents.length && R() < B.psP) ents[ents.length - 1].pass = true; return ents;
   }
   function bassBar(R, B, pat, c) {   /* реализация шаблона на такт: вариации, привязка к кику (подтягиваем недостающие удары), ответ лиду (сдвигаем с занятых шагов), ролл-филл, подход к следующему корню */
-    const S = c.S, sc = S.scale, fold = (m) => { while (m > 46) m -= 12; while (m < 31) m += 12; return m; }, root = fold(deg2m(S, c.root) - 24), rN = fold(deg2m(S, c.next) - 24);
+    const S = c.S, sc = S.scale, fold = (m) => { while (m > 43) m -= 12; while (m < 31) m += 12; return m; }, root = fold(deg2m(S, c.root) - 24), rN = fold(deg2m(S, c.next) - 24);
     const ent = pat.map((e) => Object.assign({}, e)), at = (s) => ent.find((e) => e.s === s), freeStep = (s) => !at(s);
     if (R() < B.varP * (c.hook ? 1.4 : 1)) {   /* вариация: убрать слабую ноту / добавить синкопу */
       if (ent.length > B.nmin && R() < .5) { const cand = ent.filter((e) => e.s !== 0 && !c.kicks.includes(e.s)); if (cand.length) ent.splice(ent.indexOf(pickR(R, cand)), 1); }
@@ -10061,6 +10061,24 @@ shine,сияние,glow,свечение,laser,лазер,prism,призма,cry
     return out;
   }
 
+  function bassFill(E, S) {   /* v9.1: бас не должен проваливаться. Дыры между нотами длиннее 1,5 шага закрываем: тянем предыдущую ноту (с сустейном) и, если дыра осталась, ставим мягкие «педальные» удары на сетке 1/8. Намеренный стоп перед хуком (шаги 12–15 последнего такта) сохраняем */
+    const spb = S.spb, sd = spb / 16, ev = E.bass; if (ev.length < 2) return 0; ev.sort((a, b) => a.t - b.t);
+    const secOf = (t) => E.secs.find((x) => t >= x.t0 - 1e-6 && t < x.t1 - 1e-6), stops = [];
+    E.secs.forEach((x, i) => { const nx = E.secs[i + 1]; if (nx && nx.name === 'hook') stops.push([x.t1 - spb + 12 * sd - 1e-6, x.t1]); });
+    const add = [], MAXH = 1.5 * sd; let nf = 0;
+    for (let i = 0; i < ev.length - 1; i++) {
+      const e = ev[i], nx = ev[i + 1], sa = secOf(e.t), sb = secOf(nx.t); if (!sa || !sb || !sa.b8 || !sb.b8) continue;
+      const a0 = e.t + e.d; let a = a0, b = nx.t; if (b - a <= MAXH) continue;
+      for (const st of stops) if (a < st[1] && b > st[0]) { if (a >= st[0]) { b = a; } else b = Math.min(b, st[0]); }
+      if (b - a <= MAXH) continue;
+      const room = (e.sus || 0) > 0 ? 12 : 8, cap = Math.min(b - a - MAXH * .5, Math.max(0, room * sd - e.d)); if (cap > 0) { e.d += Math.min(cap, b - a - sd); a = e.t + e.d; e.sus = Math.max(e.sus || 0, .35); e.dk = Math.min(e.dk || 1, .7); nf++; }
+      let t = Math.ceil((a + 1e-6) / (2 * sd)) * 2 * sd;   /* педаль: удары на 1/8 с шагом не больше 4 шагов */
+      while (b - a > MAXH && t < b - 2 * sd) { const q = a + (b - a > 8 * sd ? 4 * sd : (b - a) * .5), tt = Math.max(t, Math.round(q / (2 * sd)) * 2 * sd); if (tt >= b - sd || tt <= a) break;
+        const m = tt < (e.t + nx.t) / 2 ? e.m : nx.m, d = Math.min(nx.t - tt - .3 * sd, 6 * sd); add.push({ t: tt, d, m, v: .62, leg: false, gl: .05, alt: e.alt, sg: e.sg, sus: .35, dk: .7, ped: 1 }); a = tt + d; t = tt + 2 * sd; nf++; }
+    }
+    if (add.length) { ev.push(...add); ev.sort((a, b) => a.t - b.t); } return nf;
+  }
+  
   function compose(S) {
     const R = mkR(S.seed * 104729 + 5), spb = S.spb, sd = spb / 16, g = S.genre, E = { drums: [], bass: [], inst: [], fx: [], secs: [], bl: [], tex: [] }, F = S.form;
     const swingOff = (st) => (st % 2 ? S.swing * sd : 0), stepT = (bar, st) => bar * spb + st * sd + swingOff(st);
@@ -10072,7 +10090,7 @@ shine,сияние,glow,свечение,laser,лазер,prism,призма,cry
     let bar0 = 0, nTrans = 0; const DN = S.dna, dsV = { a: DN.kA, b: DN.kB, hb: DN.hb, rollP: .7 }, dsH = { a: mutKick(R, DN.kB), b: DN.kA, hb: DN.hb === 4 && R() < .35 ? 2 : DN.hb, rollP: 1.2 };
     F.forEach((sec, si) => {
       const nm = sec.name, hook = nm === 'hook', isBrk = nm === 'break', prog = hook ? S.progB : S.progA, ds = hook ? dsH : dsV;
-      E.secs.push({ name: nm, t0: bar0 * spb, t1: (bar0 + sec.bars) * spb, bars: sec.bars, db: TGT[nm] + (sec.big ? .4 : 0) });
+      E.secs.push({ name: nm, t0: bar0 * spb, t1: (bar0 + sec.bars) * spb, bars: sec.bars, b8: !!sec.b808, db: TGT[nm] + (sec.big ? .4 : 0) });
       const nextHook = F[si + 1] && F[si + 1].name === 'hook'; let prevL = null;
       for (let j = 0; j < sec.bars; j++) {
         const bar = bar0 + j, last = j === sec.bars - 1, first = j === 0, chordRoot = prog[j % 4], K = (j % 2 === 0 || R() < .4) ? ds.a : ds.b;
@@ -10158,7 +10176,7 @@ shine,сияние,glow,свечение,laser,лазер,prism,призма,cry
       if (nm === 'verse' && si > 1 && nextHook && R() < .5) E.fx.push({ k: 'chop', t: (bar0 + sec.bars - 1) * spb });
       bar0 += sec.bars;
     });
-    S.scale = S.scaleM; E.totalBars = bar0; E.dur = bar0 * spb; return E;
+    E.nFill = bassFill(E, S); S.scale = S.scaleM; E.totalBars = bar0; E.dur = bar0 * spb; return E;
   }
 
   /* ---------- синтез: таблицы волн, голоса ---------- */
@@ -10782,7 +10800,7 @@ shine,сияние,glow,свечение,laser,лазер,prism,призма,cry
     return n;
   }
   function render808(ev, out, S, gain) {   /* один моно-голос: glide между легато-нотами, щелчок питча в атаке, перегруз */
-    const drive = 1.6 + (S.heavy ? 1.4 : 0) + (S.vec[DI.grit] > .6 ? .8 : 0) + (S.jmp ? 1.2 : 0); let ph = 0, fcur = 0;
+    const drive = 1.6 + (S.heavy ? 1.4 : 0) + (S.vec[DI.grit] > .6 ? .8 : 0) + (S.jmp ? 1.2 : 0); let ph = 0, ph2 = 0, fcur = 0;   /* ph2 — саб-якорь: октавой ниже для нот выше ~115 Гц, чтобы 30–100 Гц не пустели (v9.1) */
     ev.sort((a, b) => a.t - b.t);
     for (let n = 0; n < ev.length; n++) {
       const e = ev[n], nx = ev[n + 1], i0 = Math.floor(e.t * SR), tgt = mtof(e.m); let end = Math.floor((e.t + e.d) * SR); if (nx) end = Math.min(end, Math.floor(nx.t * SR));
@@ -10790,26 +10808,34 @@ shine,сияние,glow,свечение,laser,лазер,prism,призма,cry
       const relN = Math.floor(.012 * SR), tauA = Math.exp(-1 / (SR * .018));
       const kd = Math.exp(-dec / SR), nrm = 1 / sat(drive); let eg = retrig ? 1 : Math.exp(-.3 * dec);
       for (let i = 0; i < len; i++) {
-        const k = retrig ? tauA : gc; fcur = tgt + (fcur - tgt) * k; ph += fcur / SR; eg *= kd;
+        const k = retrig ? tauA : gc; fcur = tgt + (fcur - tgt) * k; ph += fcur / SR; ph2 += fcur / (2 * SR); eg *= kd;
         let env = (e.sus ? e.sus + (1 - e.sus) * eg : eg) * (retrig && i < 66 ? i / 66 : 1); if (len - i < relN) env *= (len - i) / relN;
-        const y = sat(drive * (sinc(ph) + .22 * sinc(2 * ph + .08))) * nrm, j = i0 + i; if (j < out.length) out[j] += y * env * e.v * .62 * (gain || 1);
+        const y = sat(drive * (sinc(ph) + .22 * sinc(2 * ph + .08))) * nrm + (e.m >= 47 ? .5 * sinc(ph2) : 0), j = i0 + i; if (j < out.length) out[j] += y * env * e.v * .62 * (gain || 1);
       }
     }
   }
 
+  function smAud(sm) {   /* слышимая длина сэмпла (с), пик; кэш в самом буфере */
+    if (sm._aud != null) return sm._aud; const p = sm.pcm, w = Math.max(64, Math.floor(.01 * SR)); let pk = 0, last = 0; const rm = []; for (let i = 0; i + w <= p.length; i += w) { let e = 0; for (let k = 0; k < w; k++) { const x = p[i + k]; e += x * x; if (Math.abs(x) > pk) pk = Math.abs(x); } rm.push(Math.sqrt(e / w)); }
+    const mx = Math.max(...rm, 1e-9); rm.forEach((x, i) => { if (x > .1 * mx) last = i + 1; }); sm._pk = pk || .5; sm._aud = last * w / SR; return sm._aud;
+  }
   function renderS808(ev, out, S, smp, gain) {   /* 808 из сэмпла: питч через скорость чтения (к тону ноты), глайд между легато-нотами, лёгкий перегруз */
-    const drive = 1.5 + (S.heavy ? .8 : 0), nrm = 1 / sat(drive); let pos = 0, fcur = 0, cur = null;
+    const drive = 1.5 + (S.heavy ? .8 : 0), nrm = 1 / sat(drive); let pos = 0, fcur = 0, cur = null, prevEnd = -1e9;
     ev.sort((a, b) => a.t - b.t);
     for (let n = 0; n < ev.length; n++) {
       const e = ev[n], nx = ev[n + 1], sm = (e.f && CURKIT && CURKIT.by[e.f]) || smp[e.alt ? 1 : 0] || smp[0]; if (!sm) continue;
       const i0 = Math.floor(e.t * SR); let end = Math.floor((e.t + e.d) * SR); if (nx) end = Math.min(end, Math.floor(nx.t * SR)); const len = end - i0; if (len <= 0) continue;
       const hz = sm.hz || 40; let tgt = mtof(e.m); while (tgt / hz > 1.75) tgt /= 2; while (tgt / hz < .6) tgt *= 2;
-      const retrig = !(e.leg && fcur > 0 && cur === sm); if (retrig) { pos = 0; fcur = tgt; } cur = sm;
+      const adj = i0 - prevEnd <= .03 * SR && pos < Math.min(sm.pcm.length - Math.floor(.12 * SR), smAud(sm) * SR * .6), retrig = !(e.leg && fcur > 0 && cur === sm && adj); if (retrig) { pos = 0; fcur = tgt; } cur = sm;   /* v9.1: легато только вплотную к предыдущей ноте и пока сэмпл не кончился (раньше — «немая» нота с позицией за концом сэмпла) */
       const gc = Math.exp(-1 / (SR * (e.gl || .06) / 3)), relN = Math.floor(.014 * SR), pcm = sm.pcm, PL = pcm.length - 2;
       for (let i = 0; i < len; i++) {
         fcur = tgt + (fcur - tgt) * gc; pos += fcur / hz; const k = pos | 0; if (k >= PL) break; const y = pcm[k] + (pcm[k + 1] - pcm[k]) * (pos - k);
         let env = i < 48 ? i / 48 : 1; if (len - i < relN) env *= (len - i) / relN; const j = i0 + i; if (j < out.length) out[j] += sat(y * drive) * nrm * env * e.v * gain * (sm.g || 1);
       }
+      prevEnd = i0 + len;
+      { const rr = tgt / hz, audN = Math.floor(smAud(sm) / rr * SR);   /* v9.1: сэмпл-808 короче ноты → досаживаем синтез-саб на высоте сэмпла (иначе дыра в 30–100 Гц) */
+        if (len > audN * 1.08 + 200) { const a0 = Math.max(0, Math.floor(audN * .6)), A = .3 * sm._pk * e.v * gain * (sm.g || 1), fa = Math.floor(.03 * SR), kd2 = Math.exp(-1.3 / SR); let ph3 = 0, eg2 = 1;
+          for (let i = a0; i < len; i++) { ph3 += tgt / SR; eg2 *= kd2; let env = Math.min(1, (i - a0) / fa); if (len - i < relN) env *= (len - i) / relN; const j = i0 + i; if (j < out.length) out[j] += sat(1.3 * sinc(ph3)) * .77 * eg2 * env * A; } } }
     }
   }
 
