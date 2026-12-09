@@ -5,6 +5,7 @@ on:
     inputs:
       lang: { description: 'ru / en', default: 'ru' }
       limit: { description: 'только первые N блоков (0 = все)', default: '2' }
+      gen: { description: 'generated_voice_id превью (пусто = новый дизайн)', default: '' }
       dry: { description: 'dry-run без трат кредитов: 1/0', default: '1' }
 permissions:
   contents: write
@@ -23,11 +24,14 @@ jobs:
           LANG_: '${{ inputs.lang }}'
           LIMIT: '${{ inputs.limit }}'
           DRY: '${{ inputs.dry }}'
+          GEN: '${{ inputs.gen }}'
         run: |
           [ -n "$ELEVENLABS_API_KEY" ] && echo "::add-mask::$ELEVENLABS_API_KEY"
           mkdir -p /tmp/el; A=(--lang "$LANG_" --out /tmp/el)
           case "$LIMIT" in ''|0) ;; *[!0-9]*) echo "limit?"; exit 1;; *) A+=(--limit "$LIMIT");; esac
           [ "$DRY" = 1 ] && A+=(--dry-run)
+          [ "$DRY" = 2 ] && A+=(--design-only)
+          case "$GEN" in ''|*[!A-Za-z0-9_-]*) ;; *) A+=(--gen-id "$GEN");; esac
           set -o pipefail; python3 tools/eleven/make_bank.py "${A[@]}" 2>&1 | tee /tmp/el/run.log
       - name: Шифрование и выдача
         if: always()

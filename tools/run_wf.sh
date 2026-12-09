@@ -1,7 +1,7 @@
 #!/bin/bash
 # tools/run_wf.sh <cmd> [ksrc] — запустить modal.yml и дождаться
 if [ "$1" = eleven ]; then  # run_wf.sh eleven [lang] [limit] [dry 1/0] — банк голоса ElevenLabs, ветка eleven-out
-  gh api repos/houlashdw/track-studio/actions/workflows/eleven.yml/dispatches -f ref=main -f "inputs[lang]=${2:-ru}" -f "inputs[limit]=${3:-2}" -f "inputs[dry]=${4:-1}" || exit 1
+  gh api repos/houlashdw/track-studio/actions/workflows/eleven.yml/dispatches -f ref=main -f "inputs[lang]=${2:-ru}" -f "inputs[limit]=${3:-2}" -f "inputs[dry]=${4:-1}" -f "inputs[gen]=${5:-}" || exit 1
   sleep 10; ID=$(gh api "repos/houlashdw/track-studio/actions/workflows/eleven.yml/runs?per_page=1" --jq '.workflow_runs[0].id')
   for i in $(seq 1 120); do r=$(gh api repos/houlashdw/track-studio/actions/runs/$ID --jq '[.status,.conclusion]|join(" ")'); case "$r" in completed*) break;; esac; sleep 10; done; echo "eleven $ID $r"; exit 0
 fi

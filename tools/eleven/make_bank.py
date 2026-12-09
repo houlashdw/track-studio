@@ -16,10 +16,10 @@ HALF = ("eleven_flash_v2_5", "eleven_turbo_v2_5")   # половинная це�
 DESC = {
  "ru": ("A young adult woman in her mid-twenties, an adult voice with no teen or child qualities. Native Russian speaker "
         "with natural, clear Russian pronunciation. Clear, slightly husky mid-range voice. Confident, cool and relaxed rap "
-        "delivery with tight, rhythmic articulation and a laid-back flow. Dry, close-mic studio recording, no reverb, no background noise."),
+        "delivery with tight, rhythmic articulation and a laid-back flow. Natural, human, slightly imperfect delivery with breaths and small pitch variations, like a real person and not a polished announcer or a synthetic voice. Dry, close-mic studio recording, no reverb, no background noise."),
  "en": ("A young adult woman in her mid-twenties, an adult voice with no teen or child qualities. Native American English "
         "speaker. Clear, slightly husky mid-range voice. Confident, cool and relaxed rap delivery with tight, rhythmic "
-        "articulation and a laid-back flow. Dry, close-mic studio recording, no reverb, no background noise."),
+        "articulation and a laid-back flow. Natural, human, slightly imperfect delivery with breaths and small pitch variations, like a real person and not a polished announcer or a synthetic voice. Dry, close-mic studio recording, no reverb, no background noise."),
 }
 PREVIEW_TXT = {
  "ru": ("Ночь на проводах, город не спит. Неон по лужам тихо бежит. Я иду сквозь дым и холодный свет, мне до рассвета дела нет. "
@@ -97,7 +97,9 @@ def get_voice(el, a, out):
     body = {"voice_description": DESC[a.lang], "text": PREVIEW_TXT[a.lang], "model_id": "eleven_multilingual_ttv_v2",
             "guidance_scale": 5}
     prevs, txt = [], None
-    for i in range(a.previews):     # каждое обращение даёт набор превью; берём первое, остальное сохраняем для прослушивания
+    if a.gen_id:
+        prevs = [{"generated_voice_id": a.gen_id}]
+    for i in range(0 if a.gen_id else a.previews):     # каждое обращение даёт набор превью; берём первое, остальное сохраняем для прослушивания
         r, _ = el.call("POST", "/v1/text-to-voice/design?output_format=mp3_44100_128", body | {"seed": 1000 + i})
         for p in r.get("previews", []):
             prevs.append(p)
@@ -108,7 +110,11 @@ def get_voice(el, a, out):
         raise SystemExit("превью не получены")
     os.makedirs(out, exist_ok=True)
     for i, p in enumerate(prevs):
-        open(os.path.join(out, f"preview_{i}.mp3"), "wb").write(base64.b64decode(p["audio_base_64"]))
+        if "audio_base_64" in p:
+            open(os.path.join(out, f"preview_{i}.mp3"), "wb").write(base64.b64decode(p["audio_base_64"]))
+    json.dump([p["generated_voice_id"] for p in prevs], open(os.path.join(out, "previews.json"), "w"))
+    if a.design_only:
+        log("design-only: превью сохранены, голос не создан"); return None
     pick = min(a.pick, len(prevs) - 1)
     r, _ = el.call("POST", "/v1/text-to-voice", {"voice_name": name, "voice_description": DESC[a.lang],
                                                   "generated_voice_id": prevs[pick]["generated_voice_id"],
@@ -131,6 +137,8 @@ def main():
     ap.add_argument("--previews", type=int, default=3)
     ap.add_argument("--pick", type=int, default=0)
     ap.add_argument("--voice-id", default="")
+    ap.add_argument("--gen-id", default="", help="generated_voice_id выбранного превью (создать голос из него)")
+    ap.add_argument("--design-only", action="store_true", help="только превью (+previews.json), голос не создаётся")
     a = ap.parse_args()
     a.previews = max(1, min(3, a.previews))
 
@@ -175,6 +183,8 @@ def main():
         raise SystemExit(f"мало кредитов: осталось {left}, нужно с запасом {round(need_all)}")
 
     vid = get_voice(el, a, a.out)
+    if vid is None:
+        return
     mf = os.path.join(a.out, "manifest.json")
     man = json.load(open(mf)) if os.path.exists(mf) else {"voice_id": vid, "model": a.model, "blocks": {}}
     man["voice_id"] = vid
