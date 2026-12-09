@@ -10,7 +10,7 @@ import sys, os, json, base64, re, subprocess, threading, http.server, functools
 import numpy as np, soundfile as sf
 from playwright.sync_api import sync_playwright
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'app')
-OUT = sys.argv[1] if len(sys.argv) > 1 else '/tmp/vox_out'; MP3 = sys.argv[2] if len(sys.argv) > 2 else '/home/claude/out_vox'
+OUT = sys.argv[1] if len(sys.argv) > 1 else '/tmp/vox_out'; MP3 = sys.argv[2] if len(sys.argv) > 2 else '/home/claude/out_vox2'
 os.makedirs(OUT, exist_ok=True); os.makedirs(MP3, exist_ok=True)
 PROFS = [('dark phonk', 'darkphonk'), ('glitchcore glitch distort', 'glitchcore'), ('cinematic piano', 'cinematic'), ('jump', 'jump')]; SEEDS = [111, 222]
 class Q(http.server.SimpleHTTPRequestHandler):
@@ -19,7 +19,7 @@ srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Q, dir
 url = f'http://127.0.0.1:{srv.server_port}/index.html'; LIBURL = f'http://127.0.0.1:{srv.server_port}/lib/'
 B64 = "(a)=>{const u=new Uint8Array(a.buffer,a.byteOffset,a.byteLength);let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return btoa(s)}"
 JS = """async([pr,seed,vox])=>{const b64=%s;const r=await TSL.generate(pr,{seed,noStore:true,keepStems:true});const b=TSL.wavBlob(r.L,r.R),u=new Uint8Array(await b.arrayBuffer());let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));
- const st=TSL.stems||{};return{info:r.info,wav:btoa(s),vx:st.vx?b64(st.vx):null,vox:TSL.lastVox||null,ev:(TSL.lastEvents&&TSL.lastEvents.vox)||null}}""" % B64
+ const st=TSL.stems||{};return{info:r.info,wav:btoa(s),vx:st.vx?b64(st.vx):null,mx:st.mx?b64(st.mx):null,wd:st.wetDry==null?null:st.wetDry,vox:TSL.lastVox||null,ev:(TSL.lastEvents&&TSL.lastEvents.vox)||null}}""" % B64
 def f32(b): return np.frombuffer(base64.b64decode(b), dtype=np.float32)
 res = {}
 with sync_playwright() as p:
@@ -59,7 +59,13 @@ def cent_stft(x, sr):
     for k, i in enumerate(range(0, len(x) - n, n)):
         if en[k] > thr: S = np.abs(np.fft.rfft(x[i:i + n] * w)); cs.append((S * fr).sum() / S.sum())
     return float(np.mean(cs)) if cs else 0
-ok = True; rows = []; SR = 44100; fails = []; dts = []; vms = []
+def band_rms(x, sr, a, b, lo, hi):
+    seg = x[int(a * sr):int(b * sr)]
+    if len(seg) < 64: return 1e-9
+    X = np.abs(np.fft.rfft(seg * np.hanning(len(seg)))); fr = np.fft.rfftfreq(len(seg), 1 / sr); return float(np.sqrt(np.sum(X[(fr >= lo) & (fr < hi)] ** 2)) / len(seg)) + 1e-12
+def band_share(x, sr, lo, hi):
+    X = np.abs(np.fft.rfft(x)) ** 2; fr = np.fft.rfftfreq(len(x), 1 / sr); return float(X[(fr >= lo) & (fr < hi)].sum() / (X.sum() + 1e-20))
+ok = True; rows = []; EX = []; V2M = []; SR = 44100; fails = []; dts = []; vms = []
 def chk(c, msg):
     global ok
     if not c: ok = False; fails.append(msg)
@@ -79,22 +85,40 @@ for (pid, sd), (on, off) in res.items():
     vrel = (20 * np.log10(np.sqrt(np.mean(sv[va] ** 2)) + 1e-12) - 10 * np.log10(np.mean(m[ia:ib] ** 2) + 1e-12)) if va.any() else -99
     dt = (inf['ms'] - off['info']['ms']) / 1000; same = inf['bpm'] == off['info']['bpm'] and inf['key'] == off['info']['key'] and inf['profile'] == off['info']['profile']
     chk(fin and on['info']['vox']['bad'] == 0, f'{tag}: NaN'); chk(actf > .08, f'{tag}: тихо/мало голоса {actf:.2f}'); chk(-45 < rmsA < -6, f'{tag}: RMS голоса {rmsA:.1f}')
-    chk(cen > 1800, f'{tag}: центроид {cen:.0f}'); chk(med < 35, f'{tag}: высота {med:.1f} цент'); chk(tp <= -.5, f'{tag}: ист.пик {tp}'); chk(-10.9 <= I <= -9.0, f'{tag}: LUFS {I}')
-    chk(np.abs(x).max() < .9999, f'{tag}: клип'); chk(np.mean(hk) > np.mean(rest), f'{tag}: хук не громче'); dts.append(dt); vms.append(sum(vx['ms'][:2]) / 1000); chk(vms[-1] <= 2.5, f'{tag}: голос считается {vms[-1]:.1f} с'); chk(same, f'{tag}: инструментал изменился голосом'); chk(vx['nHook'] > 8, f'{tag}: мало нот хука')
-    vrel = vx['rel']; chk(-9.5 < vrel < -2, f'{tag}: голос относительно хука {vrel:.1f} дБ')
+    chk(1400 <= cen <= 2800, f'{tag}: центроид {cen:.0f} вне 1.4-2.8 кГц'); chk(med < 35, f'{tag}: высота {med:.1f} цент'); chk(tp <= -.5, f'{tag}: ист.пик {tp}'); chk(-10.9 <= I <= -9.0, f'{tag}: LUFS {I}')
+    chk(np.abs(x).max() < .9999, f'{tag}: клип'); chk(np.mean(hk) > np.mean(rest), f'{tag}: хук не громче'); dts.append(dt); vms.append((sum(vx['ms'][:2]) + vx['td']) / 1000); chk(vms[-1] <= 2.5, f'{tag}: голос считается {vms[-1]:.1f} с'); chk(same, f'{tag}: инструментал изменился голосом'); chk(vx['nHook'] > 8, f'{tag}: мало нот хука')
+    f0s = [440 * 2 ** ((n['m'] - 69) / 12) for n in notes]; p95 = float(np.percentile(f0s, 95)) if f0s else 0; chk(p95 <= 650, f'{tag}: p95 F0 {p95:.0f} Гц')
+    sh25 = band_share(s, SR, 2000, 5000)
+    mx = f32(on['mx']); hn = [n for n in notes if n['hook'] and n['d'] >= .25]; rat = []
+    for n in hn:
+        a_, b_ = n['t'] + .05, n['t'] + min(n['d'], .4); rat.append(20 * np.log10(band_rms(s, SR, a_, b_, 1000, 4000) / band_rms(mx, SR, a_, b_, 1000, 4000)))
+    v2m = float(np.median(rat)) if rat else -99; V2M.append(v2m); chk(v2m >= -1.5, f'{tag}: голос/музыка 1-4 кГц {v2m:.1f} дБ < -1.5')
+    bu = []
+    for n in notes:
+        if n['c'] in ('k', 't', 's', 'h') and n['d'] >= .2:
+            cd = {'k': .036, 't': .032, 's': .05, 'h': .04}[n['c']]; bu.append(20 * np.log10(band_rms(s, SR, n['t'] - cd + .005, n['t'] - cd + .035, 2500, 12000) / band_rms(s, SR, n['t'] + .09, n['t'] + .2, 2500, 12000)))
+    bur = float(np.median(bu)) if len(bu) >= 2 else None; chk(bur is None or bur >= 3, f'{tag}: всплеск согласных {bur} дБ < +3')
+    wd = on['wd']; chk(wd is not None and wd <= .3, f'{tag}: ревер/сухой {wd}')
+    EX.append((tag, p95, sh25, v2m, bur, wd, inf['vox']['reg']))
+    vrel = vx['rel']; chk(-8 < vrel < 1.5, f'{tag}: голос относительно хука {vrel:.1f} дБ')
     rows.append((tag, I, tp, rmsA, actf, cen, med, vrel, dt, vx['nHook'], vx['n'], vx['fs'], vx['syl'][:30], np.mean(hk) - np.mean(rest)))
+    if sd == SEEDS[0] and pid in ('darkphonk', 'cinematic'):
+        a = int(hkx['t0'] * SR) + int(2 * SR); seg = s[a:a + 8 * SR]; seg = seg / (np.abs(seg).max() + 1e-9) * .7; wav = f'{OUT}/{pid}_voiceonly.wav'; sf.write(wav, seg, SR)
+        subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', wav, '-b:a', '192k', f'{MP3}/voice_only_{pid}.mp3'])
     if sd == SEEDS[0]:
         a = int(hkx['t0'] * sr) + int(2 * sr); seg = x[a:a + 20 * sr]; wav = f'{OUT}/{pid}_hook.wav'; sf.write(wav, seg, sr)
         subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', wav, '-af', f'afade=t=in:d=0.05,afade=t=out:st={len(seg)/sr-.6:.2f}:d=0.6', '-b:a', '192k', f'{MP3}/vocaloid_{pid}.mp3'])
 print('трек | LUFS | tp | RMS голоса | активн | центроид | ошибка высоты цент | голос/хук дБ | +время с | нот хук/всего | fs | слоги | хук-остальное дБ')
 for r in rows: print(f'{r[0]:16s} {r[1]:6.1f} {r[2]:5.1f} {r[3]:6.1f} {r[4]:.2f} {r[5]:6.0f} {r[6]:5.1f} {r[7]:6.1f} {r[8]:+.1f} {r[9]}/{r[10]} {r[11]} [{r[12]}] {r[13]:.1f}')
-chk(float(np.median(dts)) <= 2.5, f'медиана прибавки сборки {np.median(dts):.1f} с'); print(f'\nприбавка времени сборки (разность двух запусков): медиана {np.median(dts):.1f} с, макс {max(dts):.1f}; сам голос (рендер+шина): среднее {np.mean(vms):.1f} с, макс {max(vms):.1f}')
+chk(float(np.median(vms)) <= 2.5, f'медиана времени голоса {np.median(vms):.1f} с'); print(f'\nприбавка времени сборки (разность двух запусков): медиана {np.median(dts):.1f} с, макс {max(dts):.1f}; сам голос (рендер+шина): среднее {np.mean(vms):.1f} с, макс {max(vms):.1f}')
 # разные сиды — разный голос
 for _, pid in PROFS:
     a, b_ = res[(pid, SEEDS[0])][0]['info']['vox'], res[(pid, SEEDS[1])][0]['info']['vox']; chk(a['fs'] != b_['fs'] and a['syl'] != b_['syl'] and a['motif'] != b_['motif'], f'{pid}: голос двух сидов не различается')
 cs = [r[5] for r in rows]; fs_all = {r[11] for r in rows}; chk(len(fs_all) >= 6, f'мало разных fs: {len(fs_all)}')
 a0 = res[('darkphonk', 111)][0]['info']['vox']; chk(again['info']['vox']['fs'] == a0['fs'] and again['info']['vox']['syl'] == a0['syl'] and again['info']['vox']['n'] == a0['n'], 'повтор сида: другой голос')
 # формантный тест
+print('\nтрек | p95 F0 Гц | доля 2-5 кГц | голос/музыка 1-4 кГц дБ | всплеск согласных дБ | ревер/сухой | reg')
+for e in EX: print(f'{e[0]:16s} {e[1]:5.0f} {e[2]:.2f} {e[3]:+.1f} {e[4] if e[4] is None else round(e[4],1)} {e[5]:.2f} {e[6]}')
 print('\nформанты (пики огибающей гармоник, 98 Гц): гласная fs | F1,F2 измерено | ожидание')
 bad = 0; tot = 0
 for k, bv in FT['b'].items():
@@ -103,5 +127,6 @@ for k, bv in FT['b'].items():
     print(f'  {v} {fs}: F1 {got1:.0f}/{e1:.0f}  F2 {got2:.0f}/{e2:.0f} {"ok" if good else "?"}')
 chk(bad <= 2, f'формант: {bad}/{tot} вне допуска')
 print(f'\nцентроид стема {min(cs):.0f}..{max(cs):.0f} Гц; разных fs {len(fs_all)}; ошибки страницы {errs}'); chk(not errs, f'ошибки страницы {errs}')
+chk(float(np.median(V2M)) >= 2, f'медиана голос/музыка 1-4 кГц {np.median(V2M):.1f} дБ < +2'); print('медиана голос/музыка 1-4 кГц', round(float(np.median(V2M)), 1))
 for f_ in fails: print('FAIL', f_)
 print('ИТОГ:', 'OK' if ok else 'ЕСТЬ ЗАМЕЧАНИЯ')
