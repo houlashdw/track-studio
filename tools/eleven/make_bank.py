@@ -14,8 +14,8 @@ DESIGN_RESERVE = 1000      # запас на превью дизайна (в д�
 HALF = ("eleven_flash_v2_5", "eleven_turbo_v2_5")   # половинная цена за символ
 
 DESC = {
- "ru": ("A young adult woman in her mid-twenties, an adult voice with no teen or child qualities. Native Russian speaker "
-        "with natural, clear Russian pronunciation. Clear, slightly husky mid-range voice. Confident, cool and relaxed rap "
+ "ru": ("A young adult woman around 20 years old, an adult voice with no child qualities. Native Russian speaker "
+        "with natural, clear Russian pronunciation. Younger, lighter and brighter than a typical adult voice, with just a slightly lower, soft husky tone, not deep. Confident, cool and relaxed rap "
         "delivery with tight, rhythmic articulation and a laid-back flow. Natural, human, slightly imperfect delivery with breaths and small pitch variations, like a real person and not a polished announcer or a synthetic voice. Dry, close-mic studio recording, no reverb, no background noise."),
  "en": ("A young adult woman in her mid-twenties, an adult voice with no teen or child qualities. Native American English "
         "speaker. Clear, slightly husky mid-range voice. Confident, cool and relaxed rap delivery with tight, rhythmic "
