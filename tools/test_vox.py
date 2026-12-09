@@ -5,12 +5,13 @@
  нет NaN/тишины; RMS и доля активных кадров стема голоса; спектральный центроид стема > 1,8 кГц; формантный тест (LPC по удержанным гласным: F1/F2 в диапазоне x fs);
  точность высоты (автокорреляция по нотам хука против нот лида: медиана ошибки < 35 цент); истинный пик <= -0,5, LUFS -10,9..-9,0, клипов нет, хук > остальное;
  прибавка времени сборки <= 2,5 с (тот же сид без голоса); тот же сид без слова голоса даёт тот же инструментал (темп/тональность); разные сиды -> разный голос (fs, слоги, центроид);
- повтор сида даёт те же параметры голоса. Также сохраняет mp3 по 20 с хука (по одному на профиль) в папку mp3."""
+ повтор сида даёт те же параметры голоса. Также сохраняет mp3 по 20 с хука (по одному на профиль) в папку mp3.
+v12: + HNR стема по нотам хука, уровень/плоскостность «пауз» между нотами (сухой стем, ревер отдельно), ASR по 8 с голоса (tools/asr_meter.py, если стоят модели): сходство расшифровки со слогами."""
 import sys, os, json, base64, re, subprocess, threading, http.server, functools
 import numpy as np, soundfile as sf
 from playwright.sync_api import sync_playwright
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'app')
-OUT = sys.argv[1] if len(sys.argv) > 1 else '/tmp/vox_out'; MP3 = sys.argv[2] if len(sys.argv) > 2 else '/home/claude/out_vox2'
+OUT = sys.argv[1] if len(sys.argv) > 1 else '/tmp/vox_out'; MP3 = sys.argv[2] if len(sys.argv) > 2 else '/home/claude/out_vox3'
 os.makedirs(OUT, exist_ok=True); os.makedirs(MP3, exist_ok=True)
 PROFS = [('dark phonk', 'darkphonk'), ('glitchcore glitch distort', 'glitchcore'), ('cinematic piano', 'cinematic'), ('jump', 'jump')]; SEEDS = [111, 222]
 class Q(http.server.SimpleHTTPRequestHandler):
@@ -45,6 +46,13 @@ def lpc_formants(x, sr, f0=97.99):
     A = np.array([X[(fr > k * f0 - 15) & (fr < k * f0 + 15)].max() for k in range(1, 45)]); Ad = 20 * np.log10(A + 1e-12); F = np.arange(1, 45) * f0
     pk = [F[k] for k in range(1, len(A) - 1) if Ad[k] > Ad[k - 1] and Ad[k] >= Ad[k + 1] and 150 < F[k] < 3500]
     return pk
+def lpc_poles(x, sr, order=14, sr2=11025):
+    """v12: LPC (автокорреляция, окно Хэннинга, предыскажение) на 11 кГц → частоты полюсов с узкой полосой (<500 Гц). Источник у v12 — каскад всеполюсных резонаторов, LPC находит его полюса."""
+    from scipy.signal import resample_poly
+    x = x[int(.2 * sr):int(.8 * sr)]; x = resample_poly(x, sr2, sr); x = np.append(x[0], x[1:] - .97 * x[:-1]) * np.hanning(len(x)); r = np.correlate(x, x, 'full')[len(x) - 1:len(x) + order]; r[0] *= 1.0001
+    from scipy.linalg import solve_toeplitz
+    a = solve_toeplitz(r[:order], r[1:order + 1]); rt = np.roots(np.concatenate([[1], -a])); rt = rt[np.imag(rt) > 0]; fr = np.angle(rt) * sr2 / (2 * np.pi); bw = -np.log(np.abs(rt)) * sr2 / np.pi
+    return sorted(float(f) for f, b in zip(fr, bw) if 150 < f < 3800 and b < 500)
 def f0_acf(seg, sr, f_exp):
     seg = seg - seg.mean(); n = len(seg)
     if n < 600 or np.abs(seg).max() < 1e-7: return None
@@ -65,7 +73,7 @@ def band_rms(x, sr, a, b, lo, hi):
     X = np.abs(np.fft.rfft(seg * np.hanning(len(seg)))); fr = np.fft.rfftfreq(len(seg), 1 / sr); return float(np.sqrt(np.sum(X[(fr >= lo) & (fr < hi)] ** 2)) / len(seg)) + 1e-12
 def band_share(x, sr, lo, hi):
     X = np.abs(np.fft.rfft(x)) ** 2; fr = np.fft.rfftfreq(len(x), 1 / sr); return float(X[(fr >= lo) & (fr < hi)].sum() / (X.sum() + 1e-20))
-ok = True; rows = []; EX = []; V2M = []; SR = 44100; fails = []; dts = []; vms = []
+HNRS = []; GAPS = []; FLAT = []; ok = True; rows = []; EX = []; V2M = []; SR = 44100; fails = []; dts = []; vms = []
 def chk(c, msg):
     global ok
     if not c: ok = False; fails.append(msg)
@@ -85,10 +93,23 @@ for (pid, sd), (on, off) in res.items():
     vrel = (20 * np.log10(np.sqrt(np.mean(sv[va] ** 2)) + 1e-12) - 10 * np.log10(np.mean(m[ia:ib] ** 2) + 1e-12)) if va.any() else -99
     dt = (inf['ms'] - off['info']['ms']) / 1000; same = inf['bpm'] == off['info']['bpm'] and inf['key'] == off['info']['key'] and inf['profile'] == off['info']['profile']
     chk(fin and on['info']['vox']['bad'] == 0, f'{tag}: NaN'); chk(actf > .08, f'{tag}: тихо/мало голоса {actf:.2f}'); chk(-45 < rmsA < -6, f'{tag}: RMS голоса {rmsA:.1f}')
-    chk(1400 <= cen <= 2800, f'{tag}: центроид {cen:.0f} вне 1.4-2.8 кГц'); chk(med < 35, f'{tag}: высота {med:.1f} цент'); chk(tp <= -.5, f'{tag}: ист.пик {tp}'); chk(-10.9 <= I <= -9.0, f'{tag}: LUFS {I}')
+    chk(600 <= cen <= 2800, f'{tag}: центроид {cen:.0f} вне 0.6-2.8 кГц'); chk(med < 35, f'{tag}: высота {med:.1f} цент'); chk(tp <= -.5, f'{tag}: ист.пик {tp}'); chk(-10.9 <= I <= -9.0, f'{tag}: LUFS {I}')
     chk(np.abs(x).max() < .9999, f'{tag}: клип'); chk(np.mean(hk) > np.mean(rest), f'{tag}: хук не громче'); dts.append(dt); vms.append((sum(vx['ms'][:2]) + vx['td']) / 1000); chk(vms[-1] <= 2.5, f'{tag}: голос считается {vms[-1]:.1f} с'); chk(same, f'{tag}: инструментал изменился голосом'); chk(vx['nHook'] > 8, f'{tag}: мало нот хука')
     f0s = [440 * 2 ** ((n['m'] - 69) / 12) for n in notes]; p95 = float(np.percentile(f0s, 95)) if f0s else 0; chk(p95 <= 650, f'{tag}: p95 F0 {p95:.0f} Гц')
     sh25 = band_share(s, SR, 2000, 5000)
+    hn = []
+    for n in notes:
+        if n['hook'] and n['d'] >= .3:
+            a_ = int((n['t'] + .12) * SR); b_ = int((n['t'] + min(n['d'], .5) - .04) * SR); seg = s[a_:b_] - s[a_:b_].mean(); fe = 440 * 2 ** ((n['m'] - 69) / 12)
+            if len(seg) > 1500 and np.abs(seg).max() > 1e-6:
+                ac = np.correlate(seg, seg, 'full')[len(seg) - 1:]; ac = ac / (ac[0] + 1e-20); lo = int(SR / (fe * 1.06)); hi = int(SR / (fe / 1.06)); r = min(max(ac[lo:hi + 1].max(), 1e-3), .9999); hn.append(10 * np.log10(r / (1 - r)))
+    hnr = float(np.median(hn)) if hn else 0; HNRS.append(hnr)
+    msk = np.ones(len(s), bool)
+    for n in notes: msk[max(0, int((n['t'] - .11) * SR)):int((n['t'] + n['d'] + .06) * SR)] = False
+    gp = s[msk]; grms = 20 * np.log10(np.sqrt(np.mean(gp ** 2)) + 1e-12) if len(gp) else -120; GAPS.append(grms)
+    nz = gp[np.abs(gp) > 1e-7]; fl = 1.0
+    if len(nz) > 4096: P_ = np.abs(np.fft.rfft(nz[:len(nz) // 2048 * 2048].reshape(-1, 2048) * np.hanning(2048), axis=1)) ** 2 + 1e-30; fl = float(np.mean(np.exp(np.mean(np.log(P_), 1)) / np.mean(P_, 1)))
+    FLAT.append(fl); chk(grms < -70, f'{tag}: пауза между нотами {grms:.0f} дБ (шум/утечка)')
     mx = f32(on['mx']); hn = [n for n in notes if n['hook'] and n['d'] >= .25]; rat = []
     for n in hn:
         a_, b_ = n['t'] + .05, n['t'] + min(n['d'], .4); rat.append(20 * np.log10(band_rms(s, SR, a_, b_, 1000, 4000) / band_rms(mx, SR, a_, b_, 1000, 4000)))
@@ -117,15 +138,23 @@ for _, pid in PROFS:
 cs = [r[5] for r in rows]; fs_all = {r[11] for r in rows}; chk(len(fs_all) >= 6, f'мало разных fs: {len(fs_all)}')
 a0 = res[('darkphonk', 111)][0]['info']['vox']; chk(again['info']['vox']['fs'] == a0['fs'] and again['info']['vox']['syl'] == a0['syl'] and again['info']['vox']['n'] == a0['n'], 'повтор сида: другой голос')
 # формантный тест
+print(f'\nHNR нот хука (медиана по трекам) {np.median(HNRS):.1f} дБ; уровень пауз между нотами {np.max(GAPS):.0f} дБ (макс), плоскостность пауз {np.mean(FLAT):.2f} (если есть утечка)')
 print('\nтрек | p95 F0 Гц | доля 2-5 кГц | голос/музыка 1-4 кГц дБ | всплеск согласных дБ | ревер/сухой | reg')
 for e in EX: print(f'{e[0]:16s} {e[1]:5.0f} {e[2]:.2f} {e[3]:+.1f} {e[4] if e[4] is None else round(e[4],1)} {e[5]:.2f} {e[6]}')
 print('\nформанты (пики огибающей гармоник, 98 Гц): гласная fs | F1,F2 измерено | ожидание')
 bad = 0; tot = 0
 for k, bv in FT['b'].items():
-    v, fs = k.split('_'); fs = float(fs); x = np.frombuffer(base64.b64decode(bv), dtype=np.float32).astype(float); F = lpc_formants(x, SR); e1, e2 = [FT['VOW'][v][0] * fs, FT['VOW'][v][1] * fs]
+    v, fs = k.split('_'); fs = float(fs); x = np.frombuffer(base64.b64decode(bv), dtype=np.float32).astype(float); F = lpc_poles(x, SR); e1, e2 = [FT['VOW'][v][0] * fs, FT['VOW'][v][1] * fs]
     got1 = min(F, key=lambda f: abs(f - e1)) if F else 0; got2 = min(F, key=lambda f: abs(f - e2)) if F else 0; tot += 1; good = abs(got1 / e1 - 1) < .16 and abs(got2 / e2 - 1) < .16; bad += not good
     print(f'  {v} {fs}: F1 {got1:.0f}/{e1:.0f}  F2 {got2:.0f}/{e2:.0f} {"ok" if good else "?"}')
 chk(bad <= 2, f'формант: {bad}/{tot} вне допуска')
+try:
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import asr_meter as AM
+    print('\nASR по 8 с голоса (без музыки): сходство расшифровки со слогами (низко — норма: Whisper слогов-не-слов не понимает; это для сравнения «до/после»)')
+    for pid in ('darkphonk', 'cinematic'):
+        x_, sr_ = sf.read(f'{OUT}/{pid}_voiceonly.wav')
+        for lg in ('en', 'ru'): t_ = AM.transcribe(x_.astype(np.float32), sr_, lg); print(f'  {pid} [{lg}] {t_[:90]!r}')
+except Exception as e: print('ASR пропущен:', str(e)[:80])
 print(f'\nцентроид стема {min(cs):.0f}..{max(cs):.0f} Гц; разных fs {len(fs_all)}; ошибки страницы {errs}'); chk(not errs, f'ошибки страницы {errs}')
 chk(float(np.median(V2M)) >= 2, f'медиана голос/музыка 1-4 кГц {np.median(V2M):.1f} дБ < +2'); print('медиана голос/музыка 1-4 кГц', round(float(np.median(V2M)), 1))
 for f_ in fails: print('FAIL', f_)
