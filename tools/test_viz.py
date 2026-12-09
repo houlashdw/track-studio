@@ -19,6 +19,90 @@ srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Q, dir
 threading.Thread(target=srv.serve_forever, daemon=True).start()
 url = f'http://127.0.0.1:{srv.server_port}/index.html'; LIBURL = f'http://127.0.0.1:{srv.server_port}/lib/'
 
+
+# ---- режим «merc» (python3 tools/test_viz.py OUT SHEET merc): сцена «Ртуть» + HUD + 2D-запас + контактный лист ----
+MERC_RUNS = [('dark phonk', 201, 'darkphonk'), ('glitchcore glitch', 202, 'glitchcore'), ('cinematic', 203, 'cinematic'), ('ambient soft', 204, 'ambient')]   # профиль проверяется; для cinematic сид подбирается
+MERC_JS = """([t])=>{const c=document.getElementById('vizCv');const d=TSVIZ.drawAt(t);const g=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let s=0,q=0,n=0;
+ for(let i=0;i<g.length;i+=16){const l=.299*g[i]+.587*g[i+1]+.114*g[i+2];s+=l;q+=l*l;n++;}const m=s/n;
+ return{ms:d,mean:m,sd:Math.sqrt(Math.max(0,q/n-m*m)),png:c.toDataURL('image/png').split(',')[1],kick:TSVIZ.mercState(t).kick,kAge:TSVIZ.mercState(t).kAge};}"""
+HUD_JS = """([t])=>{const c=document.getElementById('vizCv'),x=c.getContext('2d');TSVIZ.hud(true);TSVIZ.drawAt(t);const A=x.getImageData(0,0,c.width,c.height).data.slice();
+ TSVIZ.hud(false);TSVIZ.drawAt(t);const B=x.getImageData(0,0,c.width,c.height).data;TSVIZ.hud(true);let k=0;for(let i=0;i<A.length;i+=4){if(Math.abs(A[i]-B[i])>8||Math.abs(A[i+1]-B[i+1])>8||Math.abs(A[i+2]-B[i+2])>8)k++;}return k;}"""
+TIME_JS = """(t)=>{const c=document.getElementById('vizCv'),x=c.getContext('2d');const a=[];for(let i=0;i<60;i++){const t0=performance.now();TSVIZ.drawAt(t+i/30);x.getImageData(0,0,1,1);a.push(performance.now()-t0);}return a;}"""
+
+def merc_suite():
+    import re
+    from PIL import Image
+    out2 = os.environ.get('MERC_OUT', '/home/claude/out_viz2'); os.makedirs(out2, exist_ok=True)
+    res = {'errors': [], 'tracks': []}
+    with sync_playwright() as p:
+        b = p.chromium.launch(executable_path=os.environ.get('CHROME', '/usr/bin/google-chrome'),
+                              args=['--no-sandbox', '--autoplay-policy=no-user-gesture-required', '--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])
+        ctx = b.new_context(viewport={'width': 1000, 'height': 900}); ctx.add_init_script(f"window.TS_LIB_BASE='{LIBURL}'"); pg = ctx.new_page()
+        pg.on('pageerror', lambda e: res['errors'].append('pageerror: ' + str(e)[:200]))
+        IGN = ('ERR_TUNNEL_CONNECTION_FAILED', 'Failed to load resource', 'bad HTTP response code (404)')
+        pg.on('console', lambda m: res['errors'].append('console: ' + m.text[:200]) if m.type == 'error' and not any(x in m.text for x in IGN) else None)
+        pg.goto(url); pg.wait_for_function('!!window.TSVIZ && !!window.TSL', timeout=30000)
+        frames_all = []
+        for k, (prompt, seed, want) in enumerate(MERC_RUNS):
+            gen = """async([p,s])=>{const r=await TSL.generate(p,{seed:s,noStore:true});return TSL.lastEvents;}"""
+            ev = pg.evaluate(gen, [prompt, seed])
+            for s2 in range(seed + 100, seed + 160):   # если профиль не совпал с целевым — ищем сид, который его даёт
+                if ev['palette']['profile'] == want: break
+                ev = pg.evaluate(gen, [prompt, s2]); seed = s2
+            pg.evaluate('([e])=>{TSVIZ.setEvents(e,null)}', [ev])
+            scene = pg.evaluate('([e])=>TSVIZ.sceneOf(e)', [ev])
+            secs = ev['sections']
+            hook = next((s for s in secs if re.search(r'hook|хук|chorus|припев', s['name'], re.I)), None)
+            verse = next((s for s in secs if re.search(r'verse|куплет|куп', s['name'], re.I)), secs[0] if secs else None)
+            snares = [x[0] for x in ev['snare']]
+            kicks = [x for x in ev['kick'] if x[0] > 4 and x[1] > .6 and all(abs(x[0] - s) > .25 for s in snares)]
+            kt = kicks[len(kicks) // 2][0] if kicks else 4.0
+            hm = (hook['t0'] + hook['t1']) / 2 if hook else ev['dur'] * .6
+            vm = (verse['t0'] + verse['t1']) / 2 if verse else ev['dur'] * .3
+            ts = [4.0, vm, hm, kt + .03, kt + .35, max(1.0, ev['dur'] - 6)]
+            fr = [pg.evaluate(MERC_JS, [t]) for t in ts]
+            for i, f in enumerate(fr):
+                open(f'{out2}/m{k}_{i}.png', 'wb').write(base64.b64decode(f['png'])); frames_all.append(f)
+            hud_px = pg.evaluate(HUD_JS, [hm])
+            gi = pg.evaluate('()=>TSVIZ.glInfo()')
+            res['tracks'].append({'prompt': prompt, 'profile': ev['palette']['profile'], 'scene': scene, 'kicks': len(ev['kick']),
+                                  'hook': hook is not None, 'hud_px': hud_px, 'pulse': {'at': fr[3]['kick'], 'gap': fr[4]['kick'], 'lum_at': fr[3]['mean'], 'lum_gap': fr[4]['mean']},
+                                  'sd': [round(f['sd'], 1) for f in fr], 'means': [round(f['mean'], 1) for f in fr], 'gl': gi})
+            print(prompt, seed, ev['palette']['profile'], scene, 'kick', round(fr[3]['kick'], 2), 'gap', round(fr[4]['kick'], 2), 'hud_px', hud_px, 'sd', res['tracks'][-1]['sd'], flush=True)
+        # запасной 2D-путь на первом треке (принудительно)
+        pg.evaluate('()=>TSVIZ.force2d(true)')
+        f2 = pg.evaluate(MERC_JS, [4.0])
+        pg.evaluate('()=>TSVIZ.force2d(false)')
+        open(f'{out2}/fallback2d.png', 'wb').write(base64.b64decode(f2['png']))
+        res['fallback2d'] = {'sd': round(f2['sd'], 1), 'mean': round(f2['mean'], 1)}
+        # время кадра: 60 кадров подряд с чтением пикселей (как выше)
+        times = pg.evaluate(TIME_JS, [30.0])
+        res['gl_ms_avg'] = sum(times) / len(times); res['gl_ms_max'] = max(times)
+        res['glInfo'] = pg.evaluate('()=>TSVIZ.glInfo()')
+        b.close()
+    fails = []
+    for tr in res['tracks']:
+        if tr['scene'] != 'merc': fails.append(f"сцена не «Ртуть» для {tr['profile']}: {tr['scene']}")
+        if min(tr['sd']) < 5: fails.append(f"пустой кадр {tr['prompt']} sd={tr['sd']}")
+        if tr['pulse']['at'] <= tr['pulse']['gap']: fails.append(f"пульс кика {tr['prompt']}: at {tr['pulse']['at']:.2f} <= gap {tr['pulse']['gap']:.2f}")
+        if tr['hud_px'] < 500: fails.append(f"HUD не виден {tr['prompt']}: {tr['hud_px']} px")
+    if res['fallback2d']['sd'] < 5: fails.append('2D-запас пустой')
+    if res['errors']: fails.append(f"ошибки консоли: {res['errors'][:3]}")
+    if res['gl_ms_avg'] > 200: fails.append(f"кадр {res['gl_ms_avg']:.1f} мс > 200 (программный GL)")
+    res['fails'] = fails
+    json.dump(res, open(f'{out2}/result_merc.json', 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+    print('WebGL:', res['glInfo'], 'frame avg %.1f ms max %.1f' % (res['gl_ms_avg'], res['gl_ms_max']), '2D fallback', res['fallback2d'], 'errors', len(res['errors']))
+    print('FAIL' if fails else 'OK', fails)
+    # контактный лист: 4 трека × 6 кадров (строки — треки), 180x320 каждый
+    ims = [Image.open(f'{out2}/m{k}_{i}.png').convert('RGB').resize((180, 320)) for k in range(len(MERC_RUNS)) for i in range(6)]
+    sh = Image.new('RGB', (180 * 6, 320 * len(MERC_RUNS)), (20, 20, 20))
+    for n, im in enumerate(ims): sh.paste(im, ((n % 6) * 180, (n // 6) * 320))
+    sh.save(f'{out2}/sheet.png'); print('sheet', f'{out2}/sheet.png', len(ims), 'frames')
+    return 1 if fails else 0
+
+if len(sys.argv) > 3 and sys.argv[3] == 'merc':
+    sys.exit(merc_suite())
+
 # кадр в момент t: средняя яркость, разброс, PNG (base64); всё в браузере
 STATS = """([t])=>{const c=document.getElementById('vizCv');const d=TSVIZ.drawAt(t);c.getContext('2d').getImageData(0,0,1,1);const u=c.toDataURL('image/png');
  const g=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let s=0,q=0,n=0;for(let i=0;i<g.length;i+=16){const l=.299*g[i]+.587*g[i+1]+.114*g[i+2];s+=l;q+=l*l;n++;}
@@ -51,7 +135,7 @@ with sync_playwright() as p:
         print(prompt, scene, 'kicks', len(ev['kick']), 'sync', sync and round(sync['delta'], 2), flush=True)
     # время кадра 720p: 120 кадров подряд на треке 0, с полным чтением пикселей (иначе GPU-очередь не считается)
     ev0 = pg.evaluate("""async()=>{const r=await TSL.generate('dark phonk',{seed:101,noStore:true});return TSL.lastEvents;}""")
-    pg.evaluate('([e])=>TSVIZ.setEvents(e,null)', [ev0])
+    pg.evaluate('([e])=>TSVIZ.setEvents(e,"fog")', [ev0])   # 2D-сцена (как раньше у dark phonk); «Ртуть» мерится отдельно в режиме merc
     times = pg.evaluate("""()=>{const a=[],c=document.getElementById('vizCv'),x=c.getContext('2d');for(let i=0;i<120;i++){const t0=performance.now();TSVIZ.drawAt(10+i/30);x.getImageData(0,0,c.width,c.height);a.push(performance.now()-t0);}return a;}""")
     res['ms_avg'] = sum(times) / len(times); res['ms_max'] = max(times)
     b.close()
