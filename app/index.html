@@ -9320,6 +9320,167 @@ function toast(msg) {
   const NOTE = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 
   /* ---------- разбор подсказки: слова → характер ---------- */
+  /* ---------- v9: семантический разбор подсказки (ассоциативные запросы без музыкальных слов) ---------- */
+  /* Лексикон: встроенное ядро (офлайн) + app/lib/sem.json (лениво из main, кэш Cache API). Формат записи: k — ключи/фразы, a — оси 0..1, bpm, modes, tags, drum, fx, mood, w. */
+  const SEM_CORE = `ghoul,гуль,ghost,призрак,привидение,spirit,дух,haunt|dark.92 dream.5 space.7 aggr.3 grit.4||phrygian,minor|pad,reverse,dark|none|reverb-big
+tokyo ghoul,токийский гуль|dark.9 aggr.65 glitch.4 grit.55 tempo.55 dream.3|130-160|phrygian,harmonic|piano,strings,808,glitch|trap|reverb-big,distort
+anime,аниме,manga,манга,otaku,отаку,хентай|dream.6 dens.65 tempo.65 warm.5 glitch.3|140-175|major,lydian,pentatonic major|lead,arp,bright,pluck|trap|reverb-small
+tokyo,токио,tokio,japan,япония,japanese,японский,shibuya,сибуя,neon,неон,akihabara|dream.6 space.5 dens.6 glitch.35 tempo.55 dark.4|110-150|pentatonic minor,minor,dorian|bell,arp,fm,bright|trap|reverb-small,delay
+battle,бой,битва,fight,драка,war,война,combat,схватка,fury,ярость|aggr.9 tempo.85 dens.8 grit.6 dark.55|150-180|harmonic,phrygian dominant,minor|saw,stab,brass|jump|distort
+romantic,романтик,романтичный,romance,love,любовь,tender,нежность,kiss,поцелуй|warm.85 dream.7 aggr.1 dark.2 tempo.25 swing.5|70-95|major,lydian,dorian|piano,strings,pad|halftime|reverb-big,chorus
+backrooms,бэкрумс,бекрумс,liminal,лиминал,лиминальный,empty,пустота,пустой,void|dark.5 dream.7 space.95 dens.1 warm.3 grit.2 tempo.15|60-80|lydian,phrygian|pad,noise,tape|none|reverb-big,tape
+silent,тишина,тихий,quiet,silence,hush|dens.1 aggr.05 space.7 tempo.2 dream.5|60-85|minor,dorian|pad,piano|none|reverb-big
+silent hill,сайлент хилл,сайлент хил,fog,туман,mist,туманный|dark.85 dream.55 space.8 grit.55 tempo.25 aggr.3 glitch.3|60-85|phrygian,minor|noise,pad,tape|none|reverb-big,distort,tape
+rain,дождь,дождливый,rainy,storm,гроза,drizzle,ливень|dark.5 dream.6 warm.4 space.7 dens.3 tempo.25 swing.4|70-95|minor,dorian|piano,pad,vinyl|halftime|reverb-big,tape
+night,ночь,ночью,ночной,midnight,полночь,nocturne|dark.7 dream.5 space.5 tempo.35|75-125|minor,phrygian|pad,dark|none|reverb-big
+abandoned,заброшенный,заброшка,ruins,руины,decay,распад,forsaken,rust,ржавый,ржавчина|dark.75 grit.7 dens.25 space.7 warm.2 dream.3 tempo.3|60-90|phrygian,minor|noise,tape,vinyl|none|tape,reverb-big
+camp,лагерь,пионерский,pioneer,summer camp,campfire,костер,пионер|warm.7 dark.45 dream.55 swing.4 tempo.35 dens.3 grit.3|70-100|major,minor,dorian|guitar,pluck,vinyl|halftime|tape
+cute,милый,милота,kawaii,каваий,pink,розовый,sweet,сладкий,candy,конфета|dream.8 warm.8 aggr.05 dark.05 dens.55 tempo.55 glitch.2|120-155|major,lydian,pentatonic major|pluck,arp,bright|trap|reverb-small,chorus
+magical girl,магическая девочка,махо сёдзё,mahou,fairy,фея,magic,магия,sparkle,блеск,glitter,волшебный|dream.9 space.6 warm.6 dens.6 tempo.6 aggr.1|125-160|lydian,major,pentatonic major|harp,arp,glass,bright|none|reverb-big,chorus
+vampire,вампир,dracula,дракула,gothic,готика,готический|dark.9 warm.35 dream.4 aggr.4 tempo.35 space.6|60-100|harmonic,phrygian dominant,minor|strings,harp,pad|none|reverb-big
+waltz,вальс|swing.7 warm.6 dream.5 tempo.35 dens.4|84-100|minor,major|piano,strings|halftime|reverb-big
+nes,8-bit,8bit,восьмибит,chiptune,чиптюн,pixel,пиксель,arcade,аркада,atari|glitch.5 dens.7 tempo.7 aggr.45 warm.3 dream.3 grit.5|130-170|minor,major,pentatonic minor|lead,arp,bitcrush,glitch|four|bitcrush
+dungeon,подземелье,данжен,cave,пещера,catacomb,катакомбы,crypt,склеп|dark.8 space.8 aggr.35 tempo.4 grit.5 dens.3|70-105|phrygian,harmonic|strings,noise|halftime|reverb-big
+boss,босс,final boss,финальный босс,villain,злодей|aggr.9 dark.8 tempo.75 dens.8 grit.7|140-175|harmonic,phrygian dominant|saw,brass,stab|jump|distort
+cyberpunk,киберпанк,cyber,кибер,future,будущее,futuristic,футуристичный,scifi,sci-fi,robot,робот,synthwave,синтвейв,android|dark.55 glitch.55 grit.5 dens.65 tempo.6 space.5 aggr.5 warm.2|100-140|minor,dorian,phrygian|saw,fm,reese,glitch|four|distort,delay
+retro,ретро,80s,eighties,восьмидесятые,vhs,вхс,vaporwave,вейпорвейв|warm.7 dream.65 swing.3 tempo.5 space.6 dens.5|80-120|major,mixolydian,lydian|saw,pad,fm,tape|four|chorus,tape,reverb-big
+space,космос,cosmic,galaxy,галактика,stars,звезды,orbit,nebula,планета,planet|space.95 dream.8 dens.2 dark.4 aggr.1 tempo.3|60-100|lydian,minor|pad,glass,noise|none|reverb-big,delay
+ocean,океан,sea,море,wave,волна,underwater,подводный,deep,глубина,water,вода|dream.7 space.8 warm.45 dark.4 dens.25 tempo.2|60-85|dorian,minor,lydian|pad,piano,pluck|none|reverb-big,filter-sweep
+forest,лес,woods,nature,природа,trees,moss,мох|warm.7 dream.55 dens.25 space.6 aggr.05 tempo.25 swing.4|60-90|dorian,major,pentatonic major|guitar,flute,harp,pluck|none|reverb-big
+fire,огонь,flame,пламя,burn,горит,hell,ад,inferno|aggr.85 dark.7 grit.75 tempo.7 dens.7 warm.5|130-170|phrygian dominant,harmonic,phrygian|saw,brass,distort|trap|distort
+ice,лед,ледяной,frozen,холод,cold,winter,зима,snow,снег,frost,мороз|dark.4 space.8 dream.6 warm.05 dens.2 tempo.3 aggr.1|60-100|minor,lydian|glass,pad,piano,bright|none|reverb-big,delay
+sad,грусть,грустный,sadness,melancholy,меланхолия,тоска,tears,слезы,cry,плач,lonely,одиночество,alone,одинокий|dark.55 warm.45 dream.5 aggr.05 tempo.25 dens.25|65-90|minor,dorian|piano,strings,pad|halftime|reverb-big
+happy,радость,счастье,веселый,fun,joy,sunny,солнечный,sun,солнце,summer,лето,праздник,holiday|warm.8 dark.05 aggr.25 tempo.6 dens.55 swing.5 dream.35|100-135|major,mixolydian,pentatonic major|pluck,piano,bright,guitar|four|chorus
+party,вечеринка,тусовка,club,клуб,disco,диско,dance,танцы,танец,rave,рейв,festival|aggr.55 tempo.8 dens.8 warm.5 swing.4 dark.2|120-150|mixolydian,minor,major|saw,stab,bright|four|filter-sweep
+horror,хоррор,ужас,scary,страшный,creepy,жуткий,spooky,nightmare,кошмар,terror|dark.95 grit.6 glitch.4 space.7 dream.4 aggr.45 dens.25|60-100|phrygian,harmonic|noise,reverse,glitch|none|reverb-big,distort,tape
+dream,сон,dreamy,dreamlike,сновидение,sleep,спать,lullaby,колыбельная,drowsy,дрема|dream.95 warm.6 aggr.02 dens.2 tempo.2 space.8|60-90|lydian,major,dorian|pad,harp,piano|none|reverb-big,chorus
+heavy,тяжелый,massive,массивный,huge,огромный,thick,мощный|aggr.6 grit.6 dens.5 dark.4||||trap|distort
+bass,бас,басс,sub,саб,808,subwoofer|aggr.4 dark.4|||808,sub|trap|
+cathedral,собор,church,церковь,храм,temple,монастырь,sacred,священный,holy,святой,choir,хор|space.9 dream.6 dark.4 warm.5 aggr.05 tempo.2 dens.2|60-85|dorian,major,harmonic|organ,pad,strings|none|reverb-big
+desert,пустыня,sand,песок,arabian,sahara,bazaar,базар|warm.6 dark.4 dream.4 tempo.45 dens.4|80-115|phrygian dominant,harmonic|pluck,guitar,flute|halftime|delay
+smoke,дым,bar,бар,lounge,лаунж,cafe,кафе,coffee,кофе,cozy,уют,уютный|warm.9 swing.8 dens.3 dream.4 tempo.3 aggr.05|70-95|dorian,mixolydian|piano,guitar,vinyl|halftime|tape
+school,школа,classroom,урок,library,библиотека,student,студент|warm.7 swing.5 tempo.3 dens.3 dream.5|70-90|major,dorian|piano,vinyl,pluck|halftime|tape
+train,поезд,railway,metro,метро,subway,road,дорога,highway,трасса,taxi,такси,cruise,круиз|tempo.55 dens.5 warm.4 dream.4 space.5 dark.4 swing.3|90-125|minor,dorian|fm,saw,pad|four|delay
+street,улица,hood,район,gang,банда,gangster,gangsta,mafia,мафия,crime,преступление,thug|aggr.7 dark.7 grit.6 dens.5 tempo.5 warm.3|130-150|minor,phrygian,harmonic|808,sub,piano,stab|trap|distort
+cowboy,ковбой,western,вестерн,wild west|warm.6 dark.4 dens.3 tempo.4 swing.4|85-110|mixolydian,dorian,minor|guitar,pluck|halftime|delay
+circus,цирк,carnival,карнавал,clown,клоун,toy,игрушка,music box,шкатулка,carousel,карусель|dream.6 dark.5 glitch.35 swing.6 warm.5 dens.5 tempo.5|100-140|harmonic,major,minor|piano,arp,bell|none|reverb-small
+error,ошибка,bug,баг,broken,сломанный,corrupt,corrupted,битый,static,статика,tv,телевизор,signal,сигнал|glitch.9 grit.6 dens.6 dark.5|||glitch,noise,bitcrush,stutter|none|bitcrush
+army,армия,soldier,солдат,march,марш,military,военный,warrior,воин,samurai,самурай,ninja,ниндзя,katana,катана|aggr.75 dark.5 tempo.6 dens.6 grit.4|100-150|harmonic,pentatonic minor,phrygian|brass,stab,pluck,flute|halftime|reverb-small
+sunset,закат,sunrise,рассвет,golden,золотой,dawn,заря,evening,вечер|warm.9 dream.65 space.6 dark.15 tempo.3 aggr.05|70-100|major,lydian,mixolydian|pad,guitar,pluck|halftime|chorus,reverb-big
+funeral,похороны,death,смерть,dead,мертвый,grave,могила,requiem,реквием,cemetery,кладбище,skull,череп|dark.95 warm.25 dream.4 aggr.2 tempo.15 dens.2|55-80|harmonic,minor,phrygian|strings,organ|halftime|reverb-big
+crazy,бешеный,mad,безумие,madness,psycho,псих,сумасшедший,insane,хаос,chaos,wild,дикий|aggr.85 glitch.6 grit.7 dens.8 tempo.75 dark.6|140-180|phrygian dominant,harmonic,phrygian|saw,glitch,fuzz,stutter|trap|distort,bitcrush
+pool,бассейн,poolrooms,elevator,лифт,mall,молл,shopping,магазин,supermarket,супермаркет,hotel,отель,motel,мотель,office,офис,corridor,коридор|dens.15 space.8 dream.7 warm.4 dark.3 aggr.02 tempo.25 glitch.2|60-90|lydian,major,dorian|fm,pad,piano,tape|none|reverb-big,chorus,tape
+smooth,плавный,silky,шелковый,velvet,бархат,gentle,нежный|warm.8 aggr.03 dream.6 dens.25 tempo.3|65-95|major,dorian|piano,pad|halftime|chorus
+industrial,индастриал,factory,завод,machine,механизм,metal,металл,steel,сталь,iron,железо,concrete,бетон|dark.7 aggr.7 grit.85 dens.6 tempo.55 glitch.3 warm.05|110-140|minor,phrygian|saw,fm,noise,reese|four|distort,gate
+wedding,свадьба,bride,невеста,angel,ангел,heaven,рай,paradise,райский,celestial,небесный|dream.85 warm.7 space.8 dark.05 aggr.02 tempo.3 dens.3|65-90|major,lydian|pad,harp,strings|none|reverb-big,chorus
+tropical,тропики,beach,пляж,island,остров,palm,пальма,hawaii,гаваи,latin,латино,samba,самба|warm.9 swing.7 tempo.5 dens.5 dark.05 aggr.2 dream.4|90-120|mixolydian,major,pentatonic major|guitar,pluck,marimba,bright|halftime|chorus
+mystic,мистика,mystery,тайна,occult,оккультный,witch,ведьма,wizard,колдун,spell,заклинание,ritual,ритуал,shaman,шаман,ancient,древний,egypt,египет,pharaoh,фараон|dark.75 dream.55 space.65 warm.4 tempo.3 dens.3 grit.3|70-105|phrygian dominant,harmonic,phrygian|flute,pluck,pad|halftime|reverb-big,delay
+speed,скорость,hyper,гипер,rush,adrenaline,адреналин,turbo,турбо,race,гонка,racing|tempo.95 dens.85 aggr.7 glitch.4|160-180|minor|saw,stab,bright|break|filter-sweep
+nostalgia,ностальгия,childhood,детство,memory,память,memories,воспоминание,old,старый,vintage,винтаж,grandma,бабушка,diary,дневник|warm.85 dream.7 dark.3 aggr.02 tempo.25 dens.2 swing.4 grit.35|65-90|major,dorian,pentatonic major|piano,vinyl,tape,pluck|halftime|tape
+heartbreak,разбитое сердце,breakup,расставание,regret,сожаление,betrayal,предательство,hurt,больно|dark.5 warm.5 aggr.2 dream.55 tempo.3 dens.3|70-95|minor,harmonic|piano,strings,pad|halftime|reverb-big
+grunge,гранж,punk,панк,rock,рок,emo,эмо|aggr.7 grit.8 dens.65 tempo.65 warm.4 dark.5|120-170|minor,pentatonic minor|guitar,saw,fuzz|four|distort
+epic,эпик,epic cinematic,film,фильм,movie,кино,trailer,трейлер,heroic,героический,hero,герой,legend,легенда|dark.5 space.8 dens.55 aggr.5 tempo.5 dream.5 warm.4|80-130|minor,harmonic,major|strings,brass,piano,pad|halftime|reverb-big
+minimal,минимал,minimalism,sparse,разреженный,simple,простой|dens.1 aggr.1 glitch.1 space.5|||| none|
+maximal,максимал,dense,плотный,busy,complex,сложный|dens.95 glitch.4|||||
+flex,swag,свэг,drip,дрип,rich,богатый,money,деньги,cash,luxury,роскошь,diamond,бриллиант,алмаз|aggr.4 warm.3 dark.3 tempo.5 dens.5 swing.5|130-150|minor|808,stab,bright|trap|delay
+toxic,токсичный,poison,яд,acid,кислота,slime,слизь,radioactive,радиация,chernobyl,чернобыль,nuclear,ядерный,apocalypse,апокалипсис,wasteland,пустошь,swamp,болото|dark.8 grit.8 glitch.45 space.6 dens.35 aggr.5 tempo.35 warm.2|70-110|phrygian,harmonic|noise,reese,distort,tape|halftime|distort,reverb-big
+sky,небо,wind,ветер,air,воздух,cloud,облако,fly,полет,летать,float,парить|dream.75 space.85 warm.4 aggr.02 dens.2 tempo.3 dark.1|65-95|lydian,major|pad,flute,harp,piano|none|reverb-big
+game,игра,gaming,gamer,геймер,quest,квест,rpg,рпг,adventure,приключение,twitch,стрим|dens.6 tempo.6 dream.4 warm.4 aggr.35|110-150|major,dorian,pentatonic major|pluck,arp,lead|four|delay
+sensual,чувственный,seduction,соблазн,sexy,сексуальный,intimate,интимный,bedroom,спальня|warm.85 dark.4 dream.55 swing.6 dens.25 tempo.25 aggr.05|65-90|dorian,minor|fm,pad,piano|halftime|chorus,reverb-big
+tribal,племя,африка,africa,drum circle,primal,первобытный|dens.6 tempo.5 warm.6 swing.5 aggr.4 dark.4|100-130|pentatonic minor,minor|marimba,pluck,flute|halftime|delay
+monster,монстр,beast,зверь,demon,демон,devil,дьявол,satan,сатана,brutal,брутальный,savage,loud,громкий,extreme,экстрим|aggr.9 dark.85 grit.8 dens.7 tempo.6|130-170|phrygian dominant,harmonic|saw,reese,distort,808|trap|distort
+psychedelic,психоделика,психоделический,trip,трип,lsd,mushroom,грибы,hallucination,галлюцинация,kaleidoscope,калейдоскоп,surreal,сюрреализм,weird,странный,strange,absurd,абсурд|glitch.55 dream.8 space.7 swing.45 dens.5 warm.35 grit.3|90-130|lydian,melodic minor,phrygian dominant|fm,pad,reverse,chop|none|phaser,filter-sweep,delay
+victory,победа,win,triumph,триумф,fanfare,фанфары,champion,чемпион|aggr.5 warm.6 dens.7 tempo.65 dream.3 dark.05|120-150|major,mixolydian|brass,stab,saw,bright|four|
+christmas,рождество,новый год,new year,xmas,санта,santa,snowman,елка,ёлка|warm.8 dream.7 aggr.02 dens.4 tempo.45 dark.05|90-125|major,pentatonic major|glass,piano,harp,bright|halftime|reverb-small
+doll,кукла,porcelain,фарфор,puppet,марионетка,mannequin,манекен|dark.6 dream.65 glitch.3 warm.2 space.5 tempo.3|70-100|minor,harmonic|pluck,pad,glass|none|reverb-small
+fantasy,фэнтези,фентези,medieval,средневековье,knight,рыцарь,castle,замок,kingdom,королевство,dragon,дракон,elf,эльф,folk,фолк,fairy tale,сказка|dream.6 warm.55 dark.35 space.6 tempo.35 dens.4|80-110|dorian,minor,pentatonic minor|flute,harp,pluck,strings|halftime|reverb-big
+techno,техно,house,хаус,trance,транс,edm,эдм|tempo.8 dens.75 aggr.5 glitch.3|120-145|minor,phrygian|saw,stab|four|filter-sweep,gate
+boom bap,бумбэп,hip hop,хип-хоп,hiphop,rap,рэп,old school,олдскул|swing.5 warm.6 dens.4 tempo.35 dark.3|85-100|minor,dorian|piano,vinyl,pluck|halftime|tape
+autumn,осень,fall,осенний|warm.6 dark.4 dream.5 tempo.25|70-95|minor,dorian|piano,guitar,vinyl|halftime|tape
+spring,весна,весенний,flower,цветок,цветы,garden,сад|warm.7 dream.6 dark.05 tempo.45 dens.35|90-120|major,lydian|pluck,harp,flute|halftime|chorus
+morning,утро,утренний,breakfast,завтрак,wake,проснуться|warm.7 dream.4 tempo.35 dens.3 dark.05|75-105|major,mixolydian|piano,guitar,pluck|halftime|chorus
+y2k,2000s,нулевые,90s,девяностые,nineties,windows,виндовс,msn|warm.5 glitch.3 tempo.55 dens.55 grit.3 dream.4|100-140|minor,dorian|fm,pluck,bright|four|delay
+cat,кот,кошка,neko,неко,dog,собака,bear,мишка,teddy,плюшевый,kitten,котенок|dream.5 warm.8 aggr.05 tempo.5 dens.4|100-130|major,pentatonic major|pluck,bright,piano|halftime|chorus
+red,красный,crimson,алый,blood,кровь|aggr.6 warm.6 dark.5 grit.4|||saw|none|
+blue,синий,голубой,azure,sapphire,indigo|dark.35 warm.15 space.6 dream.5 tempo.3||dorian,minor|pad|none|reverb-big
+black,черный,чёрный,noir,нуар,shadow,тень,darkness,тьма,мрак,gloom|dark.9 grit.4 warm.2|||dark|none|reverb-big
+white,белый,pure,чистый,light,свет,bright light,angelic|dark.05 space.6 warm.25 dream.6 aggr.02|||pad,bright|none|reverb-big
+purple,фиолетовый,violet,лиловый,lavender,лаванда,magenta|dream.8 dark.45 space.6 warm.45|||pad|none|chorus
+gold,золото,sunshine,glory,слава,royal,королевский,king,король,queen,королева,crown,корона|warm.7 aggr.35 dens.5 tempo.5 dark.2|110-140|major,harmonic|brass,stab,bright|four|
+city,город,urban,urban,downtown,skyscraper,небоскреб,traffic,пробка,metropolis,мегаполис|dens.6 dark.5 tempo.5 warm.3 space.5 grit.3|90-130|minor,dorian|pad,fm,pluck|trap|delay
+travel,путешествие,journey,trip home,adventure,странствие,wander,скитание,nomad,кочевник,road trip|warm.6 dream.5 tempo.45 dens.4 space.6|85-115|major,mixolydian,dorian|guitar,pluck,pad|halftime|delay
+robotic,механический,mechanical,clockwork,часовой,часы,clock,watch,тикающий,tick|glitch.5 dens.5 tempo.5 warm.1 grit.4 swing.1|100-130|minor,phrygian|pluck,fm,glitch|four|gate
+whisper,шепот,asmr,асмр,secret,секрет,breath,дыхание|dens.05 aggr.0 dream.6 space.6 warm.5 grit.2|60-80|dorian,lydian|noise,pad|none|reverb-big
+chase,погоня,escape,побег,run,бег,hunt,охота,panic,паника,thriller,триллер,tension,напряжение,suspense|aggr.7 dark.7 tempo.8 dens.65 grit.5 glitch.3|130-165|harmonic,phrygian dominant,minor|stab,brass,glitch|break|gate
+sleepy,сонный,tired,усталый,lazy,ленивый,slowmo,chillout,расслабленный,relax,relaxed,relaxing,релакс|warm.8 dens.2 aggr.02 tempo.15 swing.5 dream.6|60-82|dorian,major,pentatonic major|piano,vinyl,pad|halftime|tape
+shine,сияние,glow,свечение,laser,лазер,prism,призма,crystal,кристалл,sparkling,сверкающий|dream.7 space.7 glitch.25 dens.45 tempo.55 dark.1 warm.3|110-150|lydian,major|glass,arp,bright|none|reverb-big,delay`;
+  const SEM_KNOWN = 'dark,темный,мрачный,soft,мягкий,fast,быстрый,slow,медленный,trap,трэп,drill,дрилл,phonk,фонк,lofi,лоуфай,jump,джамп,break,брейк,dnb,piano,пианино,bell,колокол,glitch,глитч,distort,distortion,bitcrush,биткраш,bright,яркий,clean,чистый,rage,рейдж,plugg,hardstyle,хардстайл,ambient,эмбиент,hyperpop,гиперпоп,experimental,экспериментальный,fuzz,seed,bpm,minor,major,минор,мажор,pentatonic,jazz,джаз,flute,флейта,strings,струнные,brass,медные,saw,supersaw,marimba,маримба,guitar,гитара,harp,арфа,glass,reese,noise,noisy,шум,crush,кассета,cassette,vinyl,винил,tape,hard,жесткий,sub,808,bass';
+  const SEM_STOP = 'the,a,an,of,in,on,at,to,with,and,or,for,my,me,i,it,is,be,like,some,just,please,make,create,generate,song,track,beat,music,style,vibe,feel,about,that,this,pls,и,в,на,с,к,по,из,от,для,про,под,над,не,то,это,как,что,мой,свой,трек,бит,песня,музыка,сделай,создай,хочу,пожалуйста,про,типа,вроде'.split(',');
+  const SEM_TAGS_FAM = ['keys', 'pluck', 'saw', 'strings', 'brass', 'organ', 'kitlead', 'soft', 'air'], SEM_DRUMS = ['trap', 'drill', 'break', 'four', 'halftime', 'none'], SEM_MODEN = { 'pentatonic minor': 'pentmin', 'pentatonic major': 'pentmaj', 'phrygian dominant': 'phrygdom', 'melodic minor': 'melmin', aeolian: 'minor', 'natural minor': 'minor', ionian: 'major', 'harmonic minor': 'harmonic', pentmin: 'pentmin', pentmaj: 'pentmaj', phrygdom: 'phrygdom', melmin: 'melmin', locrian: 'phrygian' };
+  const SEM_GPID = { phonk: 'darkphonk', drill: 'drill', rage: 'rage', plugg: 'plugg', jump: 'jump', hardstyle: 'jump', dnb: 'dnb', break: 'dnb', hyperpop: 'hyperpop', ambient: 'ambient', cinematic: 'cinematic', lofi: 'lofi', glitch: 'glitchcore' };
+  const SEM = { remote: null, idx: null, tried: false, hit: 0 };
+  const SEM_RU = { а: 'a', б: 'b', в: 'v', г: 'g', д: 'd', е: 'e', ж: 'zh', з: 'z', и: 'i', й: 'i', к: 'k', л: 'l', м: 'm', н: 'n', о: 'o', п: 'p', р: 'r', с: 's', т: 't', у: 'u', ф: 'f', х: 'h', ц: 'c', ч: 'ch', ш: 'sh', щ: 'sh', ъ: '', ы: 'i', ь: '', э: 'e', ю: 'u', я: 'a' };
+  const SEM_SUF = ['ами', 'ями', 'ого', 'его', 'ому', 'ему', 'ыми', 'ими', 'ией', 'ая', 'яя', 'ое', 'ее', 'ые', 'ие', 'ый', 'ий', 'ой', 'ам', 'ям', 'ах', 'ях', 'ом', 'ем', 'ов', 'ев', 'ей', 'ую', 'юю', 'ть', 'а', 'я', 'у', 'ю', 'ы', 'и', 'е', 'о', 'ь', 'ing', 'ers', 'ed', 'es', 'ly', 'er', 's'];
+  function semStem(w) { for (const s of SEM_SUF) if (w.length - s.length >= 3 && w.endsWith(s)) return w.slice(0, -s.length); return w; }
+  function semTr(w) { let o = ''; for (const ch of w) o += SEM_RU[ch] != null ? SEM_RU[ch] : ch; return o.replace(/ph/g, 'f').replace(/ck/g, 'k').replace(/[yj]/g, 'i').replace(/w/g, 'v').replace(/[cq]/g, 'k').replace(/x/g, 'ks').replace(/h(?=[^aeiou]|$)/g, '').replace(/(.)\1+/g, '$1'); }
+  function semTok(txt) { return String(txt || '').toLowerCase().replace(/ё/g, 'е').split(/[^a-zа-я0-9]+/).filter((w) => w && !/^\d+$/.test(w)).map((w) => { const s = semStem(w); return { w, s, t: semTr(s) }; }); }
+  function semLev(a, b, mx) { if (Math.abs(a.length - b.length) > mx) return mx + 1; let p = Array.from({ length: b.length + 1 }, (_, i) => i); for (let i = 1; i <= a.length; i++) { const c = [i]; let mn = i; for (let j = 1; j <= b.length; j++) { c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); if (c[j] < mn) mn = c[j]; } if (mn > mx) return mx + 1; p = c; } return p[b.length]; }
+  function semCoreEntries() {
+    return SEM_CORE.split('\n').map((ln) => { const f = ln.split('|'), a = {}; (f[1] || '').split(' ').filter(Boolean).forEach((x) => { const m = x.match(/^([a-z]+)\.(\d+)$/); if (m) a[m[1]] = +('.' + m[2]); });
+      const bp = (f[2] || '').match(/(\d+)-(\d+)/), L = (i) => (f[i] || '').split(',').map((x) => x.trim()).filter(Boolean); return { k: L(0), a, bpm: bp ? [+bp[1], +bp[2]] : null, modes: L(3), tags: L(4), drum: (f[5] || '').trim() || null, fx: L(6), w: 1 }; })
+      .concat([{ k: SEM_KNOWN.split(','), a: {}, w: 0 }]);
+  }
+  function semBuild() {   /* индекс: ключи → токены (основа + транслит) */
+    const R = SEM.remote, ents = semCoreEntries().concat(R && R.entries ? R.entries : []), stop = new Set(SEM_STOP.concat(R && R.stop ? R.stop : []).map((x) => semStem(String(x).toLowerCase())).concat(SEM_STOP)), mods = [];
+    for (const m of (R && R.mods ? R.mods : []).concat([{ k: ['very', 'очень', 'сильно', 'дико'], m: 1.4 }, { k: ['слегка', 'чуть', 'немного', 'slightly', 'little'], m: .6 }])) for (const k of m.k) mods.push({ toks: semTok(k), m: m.m });
+    SEM.idx = ents.map((e) => ({ e, keys: (e.k || []).map((k) => ({ toks: semTok(k) })).filter((x) => x.toks.length && x.toks.length <= 4) })); SEM.stop = stop; SEM.mods = mods;
+  }
+  async function semInit() {   /* лениво: app/lib/sem.json из main (таймаут 3,5 с) → Cache API ts-sem-v1 → встроенное ядро */
+    if (SEM.tried) return; SEM.tried = true; const url = libBase() + 'sem.json'; let data = null;
+    try { const ac = new AbortController(), to = setTimeout(() => ac.abort(), 3500); const r = await fetch(url, { signal: ac.signal }); clearTimeout(to); if (r.ok) { data = await r.json(); try { const c = await caches.open('ts-sem-v1'); await c.put(url, new Response(JSON.stringify(data))); } catch (e) { } } } catch (e) { }
+    if (!data) try { const c = await caches.open('ts-sem-v1'), m = await c.match(url); if (m) data = await m.json(); } catch (e) { }
+    if (data && Array.isArray(data.entries)) { SEM.remote = data; SEM.idx = null; }
+  }
+  function semHash(s) { let h = 2166136261 >>> 0; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h >>> 0; }
+  function semParse(txt) {
+    if (!SEM.idx) semBuild();
+    const toks = semTok(txt), nT = toks.length, stop = SEM.stop, used = new Array(nT).fill(0), cand = toks.map((x) => (stop.has(x.s) || stop.has(x.w) ? null : x));
+    const tq = (tk, kt) => { if (tk.s === kt.s || tk.t === kt.t) return 1; const L = Math.min(tk.t.length, kt.t.length); if (L >= 5) { const mx = L >= 8 ? 2 : 1, d = semLev(tk.t, kt.t, mx); if (d <= mx) return d === 1 ? .8 : .65; } return 0; };
+    const modAt = new Array(nT).fill(1); for (const md of SEM.mods) { const n = md.toks.length; for (let i = 0; i + n <= nT; i++) { let ok = true; for (let j = 0; j < n; j++) if (toks[i + j].s !== md.toks[j].s && toks[i + j].t !== md.toks[j].t) { ok = false; break; } if (ok) for (let j = 0; j < n; j++) { modAt[i + j] = md.m; used[i + j] = 1; } } }
+    const hits = [];
+    for (const it of SEM.idx) {
+      let best = 0, bi = -1, mt = []; const allm = [];
+      for (const key of it.keys) { const kt = key.toks, n = kt.length;
+        if (n === 1) { for (let i = 0; i < nT; i++) { if (!cand[i]) continue; const q = tq(cand[i], kt[0]); if (q >= .65) allm.push(i); if (q > best) { best = q; bi = i; mt = [i]; } } continue; }
+        for (let i = 0; i + n <= nT; i++) { let s = 0; for (let j = 0; j < n; j++) { const q = tq(toks[i + j], kt[j]); if (!q) { s = 0; break; } s += q; } if (s) { const sc = s / n * (1 + .3 * (n - 1)); if (sc > best) { best = sc; bi = i; mt = []; for (let j = 0; j < n; j++) mt.push(i + j); } } }
+        let found = 0, fq = 0; const fi = []; for (const k1 of kt) { let bq = 0, bj = -1; for (let i = 0; i < nT; i++) if (cand[i]) { const q = tq(cand[i], k1); if (q > bq) { bq = q; bj = i; } } if (bq) { found++; fq += bq; fi.push(bj); } }
+        if (found >= 2 && found < n && found / n >= .6) { const sc = .6 * fq / n; if (sc > best) { best = sc; bi = fi[0]; mt = fi; } } }
+      if (best >= .45) hits.push({ e: it.e, m: best * (it.e.w == null ? 1 : it.e.w), i: bi, mt: it.e.w === 0 ? allm : mt });
+    }
+    const ms = []; for (const h of hits) { for (const i of h.mt) used[i] = 1; if (h.m <= 0) continue; const m1 = h.i > 0 ? modAt[h.i - 1] : 1, m2 = h.i > 1 ? modAt[h.i - 2] : 1, mod = m1 !== 1 ? m1 : m2; h.m *= (1 + .14 * (nT > 1 ? h.i / (nT - 1) : 0)) * (mod === 1 ? 1 : mod); ms.push(h); }
+    ms.sort((a, b) => b.m - a.m); const top = ms.slice(0, 8), sum = top.reduce((a, h) => a + h.m, 0);
+    const acc = new Array(10).fill(0), ws = new Array(10).fill(0), modes = {}, tags = {}, fxw = {}, drums = {}, bps = []; let bw = 0;
+    for (const h of top) { const e = h.e, m = h.m;
+      for (const k of Object.keys(e.a || {})) { const i = DI[k]; if (i != null) { acc[i] += m * e.a[k]; ws[i] += m; } }
+      if (e.bpm && e.bpm.length === 2) { bps.push([e.bpm[0], e.bpm[1], m]); bw += m; }
+      for (const md of e.modes || []) { const mn = SEM_MODEN[md] || md; if (MODES[mn]) modes[mn] = (modes[mn] || 0) + m; }
+      for (const t of e.tags || []) { const tn = t === 'choir-less pad' ? 'pad' : t; tags[tn] = (tags[tn] || 0) + m; } for (const f of e.fx || []) fxw[f] = (fxw[f] || 0) + m; if (e.drum && e.drum !== 'none') drums[e.drum] = (drums[e.drum] || 0) + m; else if (e.drum === 'none') drums.none = (drums.none || 0) + m * .6; }
+    const unm = [], nz = new Array(10).fill(0); let nn = 0, h0 = 0;
+    toks.forEach((x, i) => { if (!used[i] && cand[i] && x.w.length >= 3) { unm.push(x.w); const hh = semHash(x.t); if (!h0) h0 = hh; let a = hh || 1; const r = () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; for (let k = 0; k < 10; k++) nz[k] += r() * 2 - 1; nn++; } });
+    const s = 1 - Math.exp(-sum * .7), amp = nn ? (.2 * (1 - .55 * s)) : 0; for (let k = 0; k < 10; k++) nz[k] = nn ? clampv(nz[k] / Math.sqrt(nn) * amp, -.3, .3) : 0;
+    const at = [], aw = []; for (let i = 0; i < 10; i++) { at.push(ws[i] ? acc[i] / ws[i] : .5); aw.push(ws[i] ? 1 - Math.exp(-ws[i] * .9) : 0); }
+    let bpm = null; if (bw > 0) { let lo = 0, hi = 0; for (const [a, b, m] of bps) { lo += a * m; hi += b * m; } bpm = [lo / bw, hi / bw]; if (hi - lo < 1) bpm = null; }
+    const tn = {}; for (const k of Object.keys(tags)) tn[k] = sum ? tags[k] / sum : 0; const fn = {}; for (const k of Object.keys(fxw)) fn[k] = sum ? fxw[k] / sum : 0;
+    let drum = null, dw = 0; for (const k of Object.keys(drums)) if (drums[k] > dw) { dw = drums[k]; drum = k; } if (nn && !drum && h0) { drum = SEM_DRUMS[h0 % SEM_DRUMS.length]; dw = .25; }
+    const fam = {}, FM = { piano: 'keys', ep: 'keys', fm: 'keys', pluck: 'pluck', guitar: 'pluck', harp: 'pluck', arp: 'pluck', saw: 'saw', supersaw: 'saw', lead: 'saw', strings: 'strings', brass: 'brass', organ: 'organ', stab: 'brass', pad: 'soft', flute: 'air', bell: 'mallet', glass: 'mallet', marimba: 'mallet' };
+    for (const k of Object.keys(tn)) if (FM[k]) fam[FM[k]] = Math.max(fam[FM[k]] || 0, tn[k] * Math.min(1, .35 + s)); if (nn && h0) { const f = SEM_TAGS_FAM[(h0 >>> 5) % SEM_TAGS_FAM.length]; fam[f] = (fam[f] || 0) + .3 * (1 - s * .6); }
+    let pid = null, pw = 0; for (const k of Object.keys(SEM_GPID)) if ((tn[k] || 0) > pw && tn[k] >= .3) { pw = tn[k]; pid = SEM_GPID[k]; }
+    const md = Object.keys(modes).map((k) => [k, modes[k]]); if (nn && !md.length && h0) md.push([Object.keys(MODES)[(h0 >>> 9) % Object.keys(MODES).length], .5]);
+    const fl = { dirty: (tn.distort || 0) >= .4 || (fn.distort || 0) >= .4, crush: (tn.bitcrush || 0) >= .4 || (fn.bitcrush || 0) >= .4, fuzz: (tn.fuzz || 0) >= .4, lofiw: (tn.lofi || 0) + (tn.tape || 0) + (fn.tape || 0) >= .5, clean: (tn.clean || 0) >= .5 || (fn.clean || 0) >= .5, noisy: (tn.noise || 0) >= .5, glitchc: (tn.glitch || 0) >= .5, bright: (tn.bright || 0) >= .6 };
+    if (fl.dirty) fl.clean = false;
+    return { n: top.length, nUnm: nn, s, at, aw, nz, bpm, modes: md, tags: tn, fx: fn, drum, dw: Math.min(1, dw / Math.max(sum, 1e-9)), fam, pid, flags: fl, top: top.slice(0, 3).map((h) => (h.e.k && h.e.k[0]) || '?'), unm, mood: [].concat(...top.slice(0, 3).map((h) => h.e.mood || [])).slice(0, 4), space: (fn['reverb-big'] || 0) - (fn['reverb-small'] || 0) * .5, sweep: (fn['filter-sweep'] || 0), gate: (fn.gate || 0) };
+  }
+
   function parsePrompt(txt) {
     const t = String(txt || '').toLowerCase().replace(/ё/g, 'е'), has = (r) => r.test(t), P = {};
     P.jump = has(/jump|джамп|hardstyle|хардстайл|rawstyle|hard-?tekk|hardtek|tekk|хард-?тек|hardcore|хардкор/); P.jflav = has(/hardstyle|хардстайл|rawstyle/) ? 'hard' : has(/tekk|hardtek|хард-?тек|hardcore|хардкор/) ? 'tekk' : 'jump';
@@ -9338,6 +9499,9 @@ function toast(msg) {
     P.pid = has(/glitch|webcore|глитч|вебкор/) ? 'glitchcore' : has(/hyper ?pop|гиперпоп|dreamy|дримми|dream pop/) ? 'hyperpop' : has(/ambient|эмбиент|атмосфер/) ? 'ambient' : has(/experiment|эксперимент|abstract|абстракт|weird|стран/) ? 'experimental' : has(/cinematic|кинематограф|киношн|film|score|оркестр/) ? 'cinematic' : null;
     P.raw = String(txt || ''); P.dirty = has(/distort|дисторш|дисторт|dirty|грязь|грязн|crunch|grit|overdrive|овердрайв|перегруз|saturat|сатурац|искажен/); P.noisy = has(/noisy|noise|шум|hiss|шипен|static|статик/); P.crush = has(/bit ?crush|crush|биткраш|кр[эе]ш|крашер|crusher|8-?bit|8 ?бит|decimat/); P.glitchc = has(/glitch|глитч/); P.fuzz = has(/fuzz|фузз/); P.bright = has(/bright|crisp|sparkl|presence|яркий|ярко|ярче|звонк|хрустящ/); P.clean = has(/\bclean\b|clear|чисто|чист|без грязи|без искаж|pristine/); P.lofiw = has(/lo-?fi|лоу-?фай|лофи|ло-фай|cassette|кассет|vhs|vinyl|винил|\btape\b|плен/);
     P.strings = has(/strings?|струн|скрипк|violin|cello|виолончел|orchestra|оркестр/); P.screech = has(/screech|hoover|скрич|визг/); P.kitl = has(/808 ?lead|808 ?pluck|kick ?lead|stab|стаб/);
+    P.sem = semParse(txt); const sf = P.sem.flags;   /* v9: ассоциативные слова → те же флаги, что и явные; явные слова приоритетнее (clean не перебивает явный dirty и наоборот) */
+    if (sf.clean && !P.dirty) P.clean = true; if (!P.clean) { P.dirty = P.dirty || sf.dirty; P.crush = P.crush || sf.crush; P.fuzz = P.fuzz || sf.fuzz; P.lofiw = P.lofiw || sf.lofiw; P.glitchc = P.glitchc || sf.glitchc; P.bright = P.bright || sf.bright; P.noisy = P.noisy || sf.noisy; }
+    P.sem.explicit = !!(P.pid || P.genre || P.jump || P.brkg);
     return P;
   }
 
@@ -9464,6 +9628,10 @@ function toast(msg) {
     if (pid && ANCH[pid]) for (let i = 0; i < 10; i++) v[i] = clampv(.4 * v[i] + .6 * ANCH[pid][i] + gauss(R) * .07, 0, 1);
     if (ex) { v[DI.glitch] = clampv(v[DI.glitch] + .15, 0, 1); v[DI.dens] = clampv(v[DI.dens] + gauss(R) * .15, 0, 1); }
     v[DI.grit] = .65 * v[DI.grit] + .35 * v[DI.aggr]; v[DI.dens] = .75 * v[DI.dens] + .25 * v[DI.tempo]; v[DI.space] = .75 * v[DI.space] + .25 * v[DI.dream]; v[DI.swing] = .8 * v[DI.swing] + .2 * v[DI.warm];   /* корреляции черт */
+    const sm = P.sem; if (sm && (sm.n || sm.nUnm)) {   /* v9: семантика — сдвиг осей к усреднённой цели записей (вес по качеству совпадения), притяжение к якорю жанра-тега, детерминированный «шум» незнакомых слов */
+      const ex = sm.explicit ? .55 : 1; for (let i = 0; i < 10; i++) { if (sm.aw[i] > 0) v[i] = clampv(v[i] + (sm.at[i] - v[i]) * clampv(sm.aw[i] * .8 * ex, 0, .85), 0, 1); v[i] = clampv(v[i] + sm.nz[i], 0, 1); }
+      if (sm.pid && ANCH[sm.pid] && !pid) for (let i = 0; i < 10; i++) v[i] = clampv(v[i] * (1 - (.22 + .25 * sm.s)) + ANCH[sm.pid][i] * (.22 + .25 * sm.s), 0, 1);
+    }
     if (P.dark) { up('dark', .72); dn('dream', .55); } if (P.soft) { dn('aggr', .3); up('dream', .55); dn('grit', .42); dn('tempo', .6); } if (P.fast) { up('tempo', .72); up('dens', .6); } if (P.slow) dn('tempo', .22);
     if (P.dirty) up('grit', .72); if (P.clean) dn('grit', .12); if (P.crush || P.glitchc) up('glitch', .65); if (P.lofiw) { up('warm', .7); up('swing', .55); dn('aggr', .32); } if (P.bell) up('dream', .62); if (P.fuzz) up('grit', .8);
     return v.map((x) => Math.round(x * 1000) / 1000);
@@ -9493,8 +9661,8 @@ function toast(msg) {
   }
   /* ---------- ДНК гармонии: лад из грамматики интервалов, прогрессии функциональной случайной походкой, развитие мотива ---------- */
   const NAMED = ['minor', 'harmonic', 'phrygian', 'dorian', 'major', 'mixolydian', 'lydian', 'phrygdom', 'melmin'];
-  function genScale(R, v, prof) {
-    const md = prof.modes.filter(([k]) => !PENT[k]); const parent = MODES[wpick(R, md)], sc = parent.slice(), ok = (s) => { for (let i = 1; i < s.length; i++) { const d = s[i] - s[i - 1]; if (d < 1 || d > 3) return false; } if (12 - s[s.length - 1] < 1 || 12 - s[s.length - 1] > 3) return false; let r = 0; for (let i = 1; i < s.length; i++) { r = s[i] - s[i - 1] === 1 ? r + 1 : 0; if (r >= 2) return false; } return s[2] >= 2 && s[2] <= 5; };
+  function genScale(R, v, prof, semP) {
+    const md = prof.modes.filter(([k]) => !PENT[k]); const parent = MODES[semP && MODES[semP] ? semP : wpick(R, md)], sc = parent.slice(), ok = (s) => { for (let i = 1; i < s.length; i++) { const d = s[i] - s[i - 1]; if (d < 1 || d > 3) return false; } if (12 - s[s.length - 1] < 1 || 12 - s[s.length - 1] > 3) return false; let r = 0; for (let i = 1; i < s.length; i++) { r = s[i] - s[i - 1] === 1 ? r + 1 : 0; if (r >= 2) return false; } return s[2] >= 2 && s[2] <= 5; };
     let k = 1 + wpick(R, [[0, 2.5], [1, 3], [2, 1.5]]) + (v[DI.glitch] > .6 ? 1 : 0), guard = 0;
     while (k > 0 && guard++ < 40) {
       const t = R(), s2 = sc.slice();
@@ -9528,6 +9696,15 @@ function toast(msg) {
   function mutKick(R, a, dens) {
     const s = new Set(a); const t = R(); if (t < .4 && s.size > 2) { s.delete(pickR(R, [...s].filter((x) => x > 0)) ); } else if (t < .8) { for (let k = 0; k < 8; k++) { const c = Math.floor(R() * 16); if (!s.has(c) && ![...s].some((o) => Math.abs(o - c) < 2)) { s.add(c); break; } } } else { const m = pickR(R, [...s].filter((x) => x > 0)); if (m != null) { s.delete(m); const c = clampv(m + pickR(R, [-2, -1, 1, 2]), 1, 15); if (!s.has(c)) s.add(c); } }
     return [...s].sort((x, y) => x - y);
+  }
+  function semDrum(D, k, R) {   /* v9: семантический стиль барабанов поверх ДНК ритма (кики остаются своими, меняется расстановка снейра/хэтов/роллов) */
+    if (k === 'halftime') { D.sn = [8]; D.four = Math.min(D.four, .3); D.off = false; }
+    else if (k === 'four') { D.four = Math.max(D.four, .85); D.sn = [4, 12]; D.hb = D.hb === 8 ? 4 : D.hb; }
+    else if (k === 'trap') { D.sn = [8]; D.rollBase = clampv(D.rollBase + .12, 0, .5); D.hb = D.hb === 8 ? 4 : D.hb; }
+    else if (k === 'drill') { D.sn = [8]; D.hb = R() < .6 ? 2 : 4; D.rollBase = clampv(D.rollBase + .15, 0, .5); D.ghostP = clampv(D.ghostP + .1, 0, .6); D.pass808 = true; D.kroll = false; }
+    else if (k === 'break') { D.sn = [4, 12]; D.hb = 2; D.ghostP = clampv(D.ghostP + .25, 0, .6); D.snExtra = clampv(D.snExtra + .25, 0, .7); }
+    else if (k === 'jump') { D.four = Math.max(D.four, .92); D.sn = [4, 12]; D.kroll = true; D.off = true; }
+    else if (k === 'none') { D.rollBase *= .3; D.ghostP *= .3; D.percP *= .5; D.snExtra *= .3; D.fillKinds = D.fillKinds.map(([n, w]) => [n, n === 'none' ? w + 3 : w]); }
   }
   function genDNA(R, v, S) {
     const four = clampv((v[DI.tempo] - .55) * 2.2 + (v[DI.aggr] - .6) * 1.2 - v[DI.swing] * .8 + gauss(R) * .12, 0, 1), sync = clampv(v[DI.dens] * .7 + v[DI.glitch] * .4 + (1 - four) * .3 + gauss(R) * .1, .1, 1);
@@ -9587,7 +9764,8 @@ function toast(msg) {
     const dk = v[DI.dark], ag = v[DI.aggr], dr = v[DI.dream], gl = v[DI.glitch], wm = v[DI.warm], sp = v[DI.space], dn = v[DI.dens], gr = v[DI.grit], P = c.P || {};
     const w = { keys: .4 + 1.6 * wm + .6 * dr, pluck: .5 + 1.2 * gl + .8 * dn + .6 * (1 - dk), saw: .3 + 2.2 * ag + .8 * gl, strings: .2 + 1.3 * sp + .8 * dk + dr, brass: .2 + 1.0 * ag * dk + .6 * dk, organ: .1 + .8 * dk + .5 * gr, kitlead: .1 + 1.2 * gl * ag + .6 * gr, soft: .3 + 1.5 * dr * (1 - ag) + .6 * wm, air: P.flute ? 1 : 0, mallet: c.bellOK ? 1.5 + 2 * dr : 0 };
     if (P.piano) w.keys *= 40; if (P.ep) w.keys *= 30; if (P.pluck || P.guitar) { w.pluck *= 20; } if (P.flute) w.air *= 30; if (P.strings) w.strings *= 26; if (P.screech || P.saw) w.saw *= 18; if (P.kitl) w.kitlead *= 26; if (P.brass) { w.brass *= 22; w.organ *= 22; } if (P.marimba || P.bell || P.glass) w.mallet *= 30;
-    if (P.soft) { w.saw *= .25; w.brass *= .3; } if (P.dark) w.mallet *= .5; return Object.keys(w).filter((k) => w[k] > 0).map((k) => [k, w[k]]);
+    if (P.soft) { w.saw *= .25; w.brass *= .3; } if (P.dark) w.mallet *= .5;
+    const sf = P.sem && P.sem.fam; if (sf) { for (const k of Object.keys(sf)) { const kk = k === 'keys' ? 'keys' : k === 'strings' ? 'strings' : k; if (w[kk] != null) w[kk] *= 1 + 6 * sf[k]; } if (sf.air && !w.air) w.air = .3 * sf.air; } return Object.keys(w).filter((k) => w[k] > 0).map((k) => [k, w[k]]);
   };
   function famLayers(R, fam, role, v, c) {   /* основные слои семейства (1–3 слоя); остальное доберёт fillLayers */
     const dk = v[DI.dark], ag = v[DI.aggr], st = role === 'S', o = { dark: dk };
@@ -9639,8 +9817,8 @@ function toast(msg) {
   const isToy = (nm) => leaves(nm).some((x) => TOYV.has(x.n));
   function genInst(R, role, v, c, famPick) {   /* → имя зарегистрированного стек-пресета, собранного из параметров */
     const P = c.P || {}; let fam = famPick, L, tag;
-    if (role === 'A') { fam = fam || wpick(R, [['pluck', .8 + v[DI.glitch] + v[DI.dens] * .6], ['saw', .4 + v[DI.aggr] * 1.6], ['keys', .4 + v[DI.warm] + v[DI.dream] * .5], ['soft', .7]]); L = famLayersA(R, fam, v); }
-    else if (role === 'P') { fam = fam || wpick(R, [['saw', 1 + v[DI.aggr]], ['str', .4 + v[DI.space] + v[DI.dark] * .5], ['air', .3 + v[DI.dream] * 1.6], ['tape', .3 + v[DI.warm] + v[DI.dark] * .6]]); L = famLayersP(R, fam, v); }
+    if (role === 'A') { const sf = P.sem && P.sem.fam || {}; fam = fam || wpick(R, [['pluck', (.8 + v[DI.glitch] + v[DI.dens] * .6) * (1 + 5 * (sf.pluck || 0))], ['saw', (.4 + v[DI.aggr] * 1.6) * (1 + 5 * (sf.saw || 0))], ['keys', (.4 + v[DI.warm] + v[DI.dream] * .5) * (1 + 5 * (sf.keys || 0))], ['soft', .7 * (1 + 3 * (sf.soft || 0))]]); L = famLayersA(R, fam, v); }
+    else if (role === 'P') { const sf = P.sem && P.sem.fam || {}; fam = fam || wpick(R, [['saw', (1 + v[DI.aggr]) * (1 + 4 * (sf.saw || 0))], ['str', (.4 + v[DI.space] + v[DI.dark] * .5) * (1 + 5 * (sf.strings || 0))], ['air', (.3 + v[DI.dream] * 1.6) * (1 + 4 * (sf.soft || 0) + 3 * (sf.air || 0))], ['tape', .3 + v[DI.warm] + v[DI.dark] * .6]]); L = famLayersP(R, fam, v); }
     else if (role === 'B') { fam = fam || wpick(R, [['reese', 1.5 + v[DI.aggr]], ['fm', .6], ['pizz', .6 + v[DI.warm]]]); L = fam === 'reese' ? [ly(gBass(R, 'reese'), 1), ly(gBass(R, 'sub'), .6)] : fam === 'fm' ? [ly(gFM(R, 'bass'), 1), ly(gBass(R, 'saw'), .5), ly(gBass(R, 'sub'), .4)] : [ly(gLib(R, null, { name: 'bassPizz' }), 1), ly(gBass(R, 'saw'), .4), ly(gBass(R, 'sub'), .3)]; }
     else { const ws = FAMW(v, c).filter(([k]) => (c.avoid || []).indexOf(k) < 0 || R() < .15); fam = fam || wpick(R, role === 'S' ? ws.filter(([k]) => /^(brass|keys|saw|pluck|strings)$/.test(k)).map(([k, w]) => [k, w]) : role === 'Lb' ? ws.filter(([k]) => /^(keys|strings|soft|pluck|air|mallet)$/.test(k)) : ws); L = famLayers(R, fam, role === 'Lb' ? 'L' : role, v, c); }
     const rl = role === 'Lb' ? 'L' : role, nTb = { L: 4, C: 3, A: 3, P: 3, S: 3, B: 3 }[rl], nT = clampv(Math.round(2.2 + .9 * v[DI.space] + .6 * v[DI.aggr] + (R() - .3) * .9), 3, nTb);
@@ -9705,15 +9883,18 @@ function toast(msg) {
   }
   function buildGenome(seed, P, t) {
     const RG = mkR(seed * 3571 + 977 + t * 7919), G = { t }, v = archVec(RG, P), prof = blendProf(v, RG, P), top = prof.top, w0 = prof.bl[0][1]; G.v = v; G.prof = prof;
-    G.bellOK = !!(P.bell || P.marimba || P.glass) || (v[DI.dream] > .6 && RG() < .1); const ctx = { P, bellOK: G.bellOK };
+    const sem = P.sem && P.sem.n ? P.sem : null; G.sem = sem;
+    G.bellOK = !!(P.bell || P.marimba || P.glass) || (v[DI.dream] > .6 && RG() < .1) || !!(sem && (sem.tags.bell || 0) + (sem.tags.glass || 0) + (sem.tags.marimba || 0) >= .5 && RG() < .35);   /* v8-правила: колокольный характер — только по словам или редким шансом; семантика даёт лишь шанс 35 % */ const ctx = { P, bellOK: G.bellOK };
     G.jmp = !!P.jump || (top === 'jump' && w0 > .5 && RG() < .8); G.brkg = !!P.brkg || (top === 'dnb' && w0 > .55 && RG() < .5); G.jflav = P.jflav || pickR(RG, ['jump', 'jump', 'hard', 'tekk']); const bk0 = P.dnb ? 2 : (RG() < .3 ? 1 : 2);
     G.bpm = clampv(P.bpm || (G.jmp ? ({ hard: 150, tekk: 156, jump: 141 }[G.jflav]) + RG() * 8 : G.brkg ? (bk0 === 1 ? 76 + RG() * 14 : 152 + RG() * 24) : prof.bpm[0] + RG() * (prof.bpm[1] - prof.bpm[0]) + gauss(RG) * 3), 60, 180);
+    if (sem && sem.bpm && !P.bpm && !G.jmp && !G.brkg) G.bpm = clampv(G.bpm + (sem.bpm[0] + RG() * (sem.bpm[1] - sem.bpm[0]) - G.bpm) * Math.min(.9, .5 + .45 * sem.s), 60, 180);
     const named = P.pent ? (P.major ? 'pentmaj' : (P.dark || !P.soft) ? 'pentmin' : 'pentmaj') : P.lydian ? 'lydian' : P.arab ? pickR(RG, ['phrygdom', 'harmonic', 'phrygian']) : P.jazz ? pickR(RG, ['dorian', 'melmin', 'mixolydian']) : P.major ? wpick(RG, [['major', 4], ['pentmaj', 2], ['lydian', 1.5], ['mixolydian', 1]]) : P.minor ? (P.dark ? pickR(RG, ['minor', 'phrygian', 'harmonic']) : wpick(RG, [['minor', 4], ['pentmin', 1.5], ['dorian', 1]])) : null;
-    if (named) { G.mode = named; G.scale = MODES[named].slice(); G.pent = PENT[named] || null; G.modeRu = MODE_RU[named] || named; } else { G.mode = 'gen'; G.scale = genScale(RG, v, prof); G.pent = null; G.modeRu = modeLabel(G.scale); }
+    let semParent = null; if (!named && sem && sem.modes.length && RG() < .4 + .5 * sem.s) { const sp = wpick(RG, sem.modes); if (PENT[sp]) { G.mode = sp; G.scale = MODES[sp].slice(); G.pent = PENT[sp]; G.modeRu = MODE_RU[sp] || sp; semParent = 'pent'; } else semParent = sp; }
+    if (named) { G.mode = named; G.scale = MODES[named].slice(); G.pent = PENT[named] || null; G.modeRu = MODE_RU[named] || named; } else if (semParent === 'pent') { /* пентатоника из семантики */ } else { G.mode = 'gen'; G.scale = genScale(RG, v, prof, semParent); G.pent = null; G.modeRu = modeLabel(G.scale); }
     G.root = Math.floor(RG() * 12); const nd = G.scale.length, A = genProg(RG, v, nd), B = RG() < .35 ? A : genProg(RG, v, nd, A.p[0]); G.progA = A.p; G.progB = B.p; G.borA = A.bor; G.borB = B.bor; G.scaleB = (A.bor.some((x) => x) || B.bor.some((x) => x)) ? borrowScale(RG, G.scale) : null;
     const dn = v[DI.dens], gl = v[DI.glitch], dr = v[DI.dream], ag = v[DI.aggr], wm = v[DI.warm], mk = [['walk', 2 + wm], ['arch', 1 + 2 * dr + wm], ['seq', 1 + dn], ['ostinato', .8 + gl + dn + (P.pent ? 8 : 0)], ['leap', .8 + 2 * ag]];
     G.mkind = wpick(RG, mk); G.mkindB = RG() < .5 ? G.mkind : wpick(RG, mk);
-    G.dna = genDNA(RG, v); G.swing = clampv(v[DI.swing] * .34, 0, .34); G.lay = r2(v[DI.swing] * .016 + v[DI.dark] * .003);
+    G.dna = genDNA(RG, v); if (sem && sem.drum && RG() < .35 + .55 * Math.min(1, sem.dw + sem.s * .4)) semDrum(G.dna, sem.drum, RG); G.swing = clampv(v[DI.swing] * .34, 0, .34); G.lay = r2(v[DI.swing] * .016 + v[DI.dark] * .003);
     G.heavy = !!P.b808 || !!prof.heavy; G.dens = clampv(.12 + .8 * dn + (P.fast ? .1 : 0) - (P.soft ? .08 : 0) + (RG() - .5) * .1 + (G.jmp ? .1 : 0), .12, 1);
     G.fx = genBus(RG, v, prof, P);
     G.lead = genInst(RG, 'L', v, ctx); const f0 = PRE[G.lead].tag; G.leadH0 = G.lead; G.leadH = RG() < .5 ? G.lead : genInst(RG, 'L', v, ctx, RG() < .6 ? f0 : null);
@@ -9732,13 +9913,15 @@ function toast(msg) {
     for (let t = Math.max(0, tr0); t < (tr0 >= 0 ? tr0 + 1 : NTRY); t++) {
       const g = buildGenome(seed, P, t); g.fp = fpOf(g); g.md = tr0 >= 0 ? 1 : histMin(g.fp, H); if (!G || g.md > G.md) G = g; if (g.md >= THR) { G = g; break; }
     }
-    S.genome = G; S.vec = G.v; S.fp = G.fp; S.tr = G.t; S.prof = G.prof; S.genre = G.prof.g; S.userGenre = !!P.genre; S.jmp = G.jmp; S.brkg = G.brkg; S.jflav = G.jflav; S.dna = G.dna;
+    S.genome = G; S.vec = G.v; S.fp = G.fp; S.tr = G.t; S.prof = G.prof; S.genre = G.prof.g; S.userGenre = !!P.genre; S.pgenre = P.genre || null; S.jmp = G.jmp; S.brkg = G.brkg; S.jflav = G.jflav; S.dna = G.dna;
     S.bpm = Math.round(G.bpm); S.spb = 240 / S.bpm; const sd0 = 60 / S.bpm / 4; S.brkK = Math.max(1, Math.min(3, Math.round(.1818 / sd0))); S.brkRate = .1818 / (S.brkK * sd0); S.brk = G.brkg || (G.v[DI.warm] < .8 && R() < .1 && S.brkRate > .78 && S.brkRate < 1.4);
     S.mode = G.mode; S.scale = G.scale; S.scaleM = G.scale; S.scaleB = G.scaleB; S.pent = G.pent; S.root = G.root; S.modeRu = G.modeRu; S.progA = G.progA; S.progB = G.progB; S.borA = G.borA; S.borB = G.borB; S.mkind = G.mkind; S.mkindB = G.mkindB;
     S.swing = G.swing; S.lay = G.lay; S.dirt = G.prof.dirt + (P.dark ? .15 : 0) - (P.soft ? .3 : 0); S.dens = G.dens; S.heavy = G.heavy; S.dark = !!P.dark; S.soft = !!P.soft;
     S.lead = G.lead; S.leadH = G.leadH; S.leadB = G.leadB; S.counter = G.counter; S.arp = G.arp; S.pad = G.pad; S.bassL = G.bassL; S.stab = G.stab; S.accent = G.accent; S.nLayers = G.nLayers;
-    S.tex = G.prof.tex; S.fx = G.fx; S.dirt = Math.max(.2, S.dirt + S.fx.dirt); S.pal = G.pal; S.wild = G.wild; S.rotKS = R() < .65; S.regL = wpick(R, [[0, 6], [-12, 1.8], [12, 1.6]]); S.regC = wpick(R, [[0, 6], [-12, 1.5], [12, 2]]); S.regA = wpick(R, [[0, 6], [-12, 1.8], [12, 1.8]]); S.regP = wpick(R, [[0, 6], [-12, 3]]); S.bassLow = R() < .5; S.lay1 = { kick: R() < .55, snare: R() < .5, hat: R() < .45 }; S.packs = []; S.kit = '';
+    S.tex = G.prof.tex; S.sem = G.sem; if (G.sem && !P.clean && ((G.sem.tags.vinyl || 0) >= .35 || (G.sem.tags.tape || 0) >= .4)) S.tex = Object.assign({}, S.tex, { bed: 'vinyl' }); S.fx = G.fx; S.dirt = Math.max(.2, S.dirt + S.fx.dirt); S.pal = G.pal; S.wild = G.wild; S.rotKS = R() < .65; S.regL = wpick(R, [[0, 6], [-12, 1.8], [12, 1.6]]); S.regC = wpick(R, [[0, 6], [-12, 1.5], [12, 2]]); S.regA = wpick(R, [[0, 6], [-12, 1.8], [12, 1.8]]); S.regP = wpick(R, [[0, 6], [-12, 3]]); S.bassLow = R() < .5; S.lay1 = { kick: R() < .55, snare: R() < .5, hat: R() < .45 }; S.packs = []; S.kit = '';
+    S.bdna = bassDNA(S);
     S.b8 = wpick(R, S.jmp ? [['synth', 4], ['layer', 2], ['sample', 1]] : P.b808 ? [['synth', 1.2], ['sample', 3], ['layer', 3]] : S.dna.pass808 ? [['synth', 2], ['sample', 4], ['layer', 2]] : [['synth', 2.5], ['sample', 4], ['layer', 2.5]]);
+    if (S.bdna.style === 'sub' && S.b8 === 'sample') S.b8 = 'layer';   /* длинные ноты: сэмпл один затухает — добавляем синтез с сустейном */
     S.form = makeForm(R, S); evoInit(S, P, ev);
     return S;
   }
@@ -9828,11 +10011,58 @@ function toast(msg) {
   function regShift(ty, m, off) {   /* регистр живых инструментов по треку: сдвиг на октаву, только если нота остаётся в диапазоне зон инструмента (так достижимы все зоны lib) */
     const p = PRE[ty], lb = p ? (p.eng === 'lib' ? p.lib : p.lib0) : null; if (!off || !lb || !LIB.idx || !LIB.idx.inst[lb]) return m; const Z = LIB.idx.inst[lb].zones, mm = m + off; return mm >= Z[0].root - 4 && mm <= Z[Z.length - 1].root + 5 ? mm : m;
   }
+  /* ---------- v9: генеративный бас/808 ---------- */
+  const BSTY = {   /* веса шагов 1/16 по стилям: bounce — трэп-синкопа, drill — 3-3-2 со слайдами, walk — восьмые с проходящими, pulse — оффбит/16-е, sub — редкие длинные */
+    bounce: [3, .15, .5, 1.1, .35, .3, 1.2, .4, 1.5, .15, 1, .6, .4, .3, 1, .45], drill: [3, 0, .3, 2.2, 0, .3, 1.9, 0, .5, .3, 2.2, 0, .4, .3, 1.1, .4], walk: [3, 0, 1.1, .2, 2, 0, 1.2, .2, 2.4, 0, 1.1, .2, 2, 0, 1, .6],
+    pulse: [.7, .1, 2.6, .1, .7, .1, 2.6, .1, .7, .1, 2.6, .1, .7, .1, 2.6, .3], sub: [3, 0, 0, .25, 0, 0, .35, 0, 1.4, 0, 0, .25, 0, 0, .5, 0] };
+  function bassDNA(S) {   /* ДНК баса из вектора архетипа: стиль, веса шагов, длины, глайды, октавные прыжки, проходящие, роллы, сустейн */
+    const v = S.vec, R = mkR(S.seed * 6151 + 977 + Math.floor(v.reduce((a, x, i) => a + x * (i + 3), 0) * 1000)), pid = S.prof.id, D = S.dna, dn = v[DI.dens], pm = S.P || {};
+    const hv = S.heavy ? 1 : 0, style = wpick(R, [['bounce', 1.6 + v[DI.aggr] * .6 + (1 - v[DI.dream]) * .5 + 3 * hv], ['drill', .3 + v[DI.dark] * v[DI.aggr] * 2.2 + (pid === 'drill' ? 4 : 0) + (S.pgenre === 'drill' ? 6 : 0) + hv * .8], ['walk', .2 + v[DI.swing] * 2 + v[DI.warm] * .8 + (pid === 'lofi' || S.pgenre === 'lofi' ? 1.5 : 0)],
+      ['pulse', .3 + v[DI.tempo] * 1.2 + v[DI.glitch] * .5 + (S.jmp ? 6 : D.off ? 2.5 : 0) + (S.brkg ? 2 : 0)], ['sub', .25 + v[DI.dream] * 1.6 + (1 - dn) * .7 + (pid === 'ambient' || pid === 'cinematic' ? 2.2 : 0) - hv * .2]]);
+    const T = { bounce: { n: [3, 6], mx: 6, gl: .55, oc: .2, ps: .3, gh: .18, rl: .55, sus: .1, dk: 1 }, drill: { n: [3, 6], mx: 8, gl: .8, oc: .12, ps: .25, gh: .1, rl: .5, sus: .1, dk: 1 }, walk: { n: [4, 7], mx: 3, gl: .18, oc: .1, ps: .6, gh: .12, rl: .1, sus: 0, dk: 1.1 },
+      pulse: { n: [4, 8], mx: 2, gl: .04, oc: .38, ps: .12, gh: .08, rl: .15, sus: 0, dk: 1.4 }, sub: { n: [2, 4], mx: 12, gl: .45, oc: .1, ps: .35, gh: .05, rl: 0, sus: .5, dk: .55 } }[style];
+    return { style, pr: BSTY[style].slice(), nmin: T.n[0], nmax: T.n[1], mx: T.mx, glP: Math.min(.8, T.gl * (1 + v[DI.aggr] * .4)), ocP: T.oc, psP: T.ps, ghP: T.gh, rlP: T.rl * (.7 + v[DI.glitch] + (S.heavy ? .3 : 0)), sus: T.sus, dk: T.dk, kl: 1.2, kl2: (style === 'pulse' ? .08 : .22) + .3 * v[DI.dens] * (style === 'pulse' ? .3 : 1) + (S.heavy ? .1 : 0), varP: .3 + .3 * v[DI.glitch], dn: dn };
+  }
+  function bassPat(R, B, kset, inten, o) {   /* шаблон такта: onsets по весам шагов (кик усиливает шаг, но не обязателен), роли ступеней, длины, призраки, слайды */
+    o = o || {}; const w = B.pr.map((x, s) => x * (1 + (kset.has(s) ? B.kl : 0)) * (.7 + .6 * R())); let n = Math.round(B.nmin + (B.nmax - B.nmin) * inten + (R() - .5) * 1.4); n = clampv(n, B.nmin, B.nmax); if (o.n) n = o.n;
+    const steps = []; if (B.style !== 'pulse' && R() < .93) { steps.push(0); w[0] = 0; w[1] *= .3; }
+    while (steps.length < n) { let s = 0; for (const x of w) s += x; if (s <= 0) break; let x = R() * s, k = 0; for (; k < 15; k++) { x -= w[k]; if (x <= 0) break; } steps.push(k); w[k] = 0; if (B.style !== 'pulse') { if (k > 0) w[k - 1] *= .3; if (k < 15) w[k + 1] *= .3; } }
+    steps.sort((a, b) => a - b);
+    const ents = steps.map((s, i) => { const nx = i + 1 < steps.length ? steps[i + 1] : 16, gap = nx - s; let role = i === 0 && s === 0 ? 'r' : wpick(R, [['r', 3.5], ['f', 1.3], ['o', B.ocP * 6], ['d', .55], ['b', .6], ['t', .45]]);
+      const gh = R() < B.ghP && gap >= 1 && s !== 0; let len = Math.min(gap, B.mx); if (B.style === 'sub') len = Math.min(gap, B.mx) ; else if (len > 2) len = Math.max(1, Math.round(len * (.7 + .3 * R()))); if (gh) len = Math.min(len, 2);
+      return { s, role, len, gh, v: kset.has(s) ? 1 : gh ? .5 : .76 + .16 * R(), leg: false, gl: .05 + .1 * R() }; });
+    ents.forEach((e, i) => { const pr = ents[i - 1]; if (pr && e.role !== pr.role && e.s - pr.s <= 6 && R() < B.glP) { e.leg = true; pr.len = e.s - pr.s; if (B.style === 'drill') e.gl = .09 + .1 * R(); } });
+    if (ents.length && R() < B.psP) ents[ents.length - 1].pass = true; return ents;
+  }
+  function bassBar(R, B, pat, c) {   /* реализация шаблона на такт: вариации, привязка к кику (подтягиваем недостающие удары), ответ лиду (сдвигаем с занятых шагов), ролл-филл, подход к следующему корню */
+    const S = c.S, sc = S.scale, fold = (m) => { while (m > 46) m -= 12; while (m < 31) m += 12; return m; }, root = fold(deg2m(S, c.root) - 24), rN = fold(deg2m(S, c.next) - 24);
+    const ent = pat.map((e) => Object.assign({}, e)), at = (s) => ent.find((e) => e.s === s), freeStep = (s) => !at(s);
+    if (R() < B.varP * (c.hook ? 1.4 : 1)) {   /* вариация: убрать слабую ноту / добавить синкопу */
+      if (ent.length > B.nmin && R() < .5) { const cand = ent.filter((e) => e.s !== 0 && !c.kicks.includes(e.s)); if (cand.length) ent.splice(ent.indexOf(pickR(R, cand)), 1); }
+      else { const s = pickR(R, [3, 6, 7, 10, 11, 13, 15]); if (freeStep(s) && freeStep(s - 1) && B.style !== 'sub') ent.push({ s, role: pickR(R, ['r', 'f', 'o', 'r']), len: 1 + (R() < .5 ? 1 : 0), gh: false, v: .7, leg: false, gl: .06 }); }
+    }
+    for (const k of c.kicks) if (freeStep(k) && freeStep(k - 1) && R() < B.kl2 * (B.style === 'sub' ? .3 : 1) && !(c.last && c.nextHook && k >= 12)) ent.push({ s: k, role: 'r', len: 2, gh: false, v: .9, leg: false, gl: .05 });
+    if (c.hook) for (const e of ent) if (e.s > 0 && c.occ[e.s] && !c.kicks.includes(e.s) && ent.length > B.nmin && R() < .3) { const ns = [e.s + 1, e.s - 1, e.s + 2, e.s - 2].find((q) => q > 0 && q < 16 && !c.occ[q] && freeStep(q)); if (ns != null) e.s = ns; }
+    ent.sort((a, b) => a.s - b.s);
+    if (c.last && c.nextHook) for (let i = ent.length - 1; i >= 0; i--) if (ent[i].s >= 12) ent.splice(i, 1);
+    let roll = null;
+    if (c.fill && B.rlP > 0 && R() < B.rlP * (c.hook ? 1.2 : .6) && !(c.last && c.nextHook)) { for (let i = ent.length - 1; i >= 0; i--) if (ent[i].s >= 12) ent.splice(i, 1); roll = pickR(R, B.dn > .6 || S.bpm > 150 ? ['trip', '16', '16', 'trip', '32'] : ['trip', '16', 'trip']); }
+    for (let i = 0; i < ent.length; i++) { const nx = ent[i + 1] ? ent[i + 1].s : (roll ? 12 : 16); ent[i].len = Math.max(1, Math.min(ent[i].len, nx - ent[i].s)); if (!roll || nx < 12) { /* держим до следующей */ } }
+    const iv = { r: 0, f: sc[4] != null ? sc[4] : 7, o: 12, d: (sc[4] != null ? sc[4] : 7) - 12, b: (sc[6] != null ? sc[6] : 10) - 12, t: sc[2] != null ? sc[2] : 3 };
+    const mOf = (e, last) => { let m; if (e.role === 'p' || (last && e.pass)) { const up = rN > root, d = R() < .5 ? 1 : 2; m = rN + (up ? -d : d); if (m === root) m = rN + (up ? 1 : -1) * 3; } else m = root + (iv[e.role] || 0); while (m > 52) m -= 12; while (m < 28) m += 12; return m; };
+    const out = []; ent.forEach((e, i) => { const m = mOf(e, i === ent.length - 1 && !roll); out.push({ s: e.s, d: e.len, m, v: e.v * (e.gh ? .7 : 1), leg: e.leg, gl: e.leg ? e.gl + .03 : .05, tl: 0, sus: e.len >= 6 ? B.sus : B.sus * .4, dk: B.dk }); });
+    if (B.style !== 'pulse' && out.length > 1 && R() < (c.hook ? .55 : .3)) { const cand = []; for (let i = 1; i < out.length; i++) if (!out[i].leg && out[i].s - out[i - 1].s <= 6 && out[i].m !== out[i - 1].m && Math.abs(out[i].m - out[i - 1].m) <= 12) cand.push(i); if (cand.length) { const i = pickR(R, cand); out[i].leg = true; out[i].gl = .05 + .1 * R(); out[i - 1].d = out[i].s - out[i - 1].s; } }   /* слайд между соседними нотами */
+    if (roll) { const m0 = root + (R() < .3 ? 12 : 0), up = R() < .55, seq = up ? [0, 0, 7, 12] : [12, 7, 0, 0], tr = roll === 'trip', n = roll === '32' ? 8 : tr ? 3 : 4, stp = roll === '32' ? .5 : tr ? 4 / 3 : 1;
+      for (let q = 0; q < n; q++) out.push({ s: 12 + q * stp, d: Math.max(.45, stp * .92), m: Math.min(52, m0 + (roll === '32' ? (q % 2 ? 12 : 0) : seq[tr ? q + 1 : q])), v: .7 + .08 * q, leg: false, gl: .03, sus: 0, dk: 1.6 }); }
+    return out;
+  }
+
   function compose(S) {
     const R = mkR(S.seed * 104729 + 5), spb = S.spb, sd = spb / 16, g = S.genre, E = { drums: [], bass: [], inst: [], fx: [], secs: [], bl: [], tex: [] }, F = S.form;
     const swingOff = (st) => (st % 2 ? S.swing * sd : 0), stepT = (bar, st) => bar * spb + st * sd + swingOff(st);
     const phA = genPhrase(R, S, { prog: S.progA, dens: Math.min(S.dens, .62), start: 0, kind: S.mkind });
     const phB = genPhrase(R, S, { prog: S.progB, dens: S.P.fast ? Math.min(1, S.dens + .2) : Math.min(.69, S.dens + .15), start: 2, hi: 11, kind: S.mkindB, motifBars: R() < .6 ? 1 : 2, stac: R() < .4 });
+    const B9 = S.bdna || bassDNA(S), BB = {}, RB = mkR(S.seed * 8191 + 5);
     const phA2 = mutatePhrase(R, phA, .35), phB2 = mutatePhrase(R, phB, .22);
     const PH = { A: [phA, phA2], A2: [phA2, mutatePhrase(R, phA2, .3)], B: [phB, mutatePhrase(R, phB, .15)], B2: [phB2, phB], F: [phA] };
     let bar0 = 0, nTrans = 0; const DN = S.dna, dsV = { a: DN.kA, b: DN.kB, hb: DN.hb, rollP: .7 }, dsH = { a: mutKick(R, DN.kB), b: DN.kA, hb: DN.hb === 4 && R() < .35 ? 2 : DN.hb, rollP: 1.2 };
@@ -9908,21 +10138,14 @@ function toast(msg) {
         if ((nm === 'verse' || isBrk) && j % 4 === 3 && R() < S.tex.chop * .6) { const sc = S.scale, pk5 = [0, sc[2], sc[4], sc[2] + 12, 12], k0 = Math.floor(R() * 2); E.tex.push({ k: 'chop', t: stepT(bar, pickR(R, [4, 8, 10])), semis: [pk5[k0], pk5[k0 + 1], pk5[k0 + 2], pk5[k0 + 1]].slice(0, R() < .5 ? 3 : 4) }); }
         /* --- пэд: аккорд на такт --- */
         if (sec.pad) [0, 2, 4].concat(hook || isBrk ? [6] : []).forEach((c, k) => { let m = deg2m(S, chordRoot + c); while (m > 64) m -= 12; while (m < 48) m += 12; m = regShift(S.pad, m, S.regP); E.inst.push({ t: bar * spb, d: spb * .98, m, v: .5, ty: S.pad, p: (k - 1.5) * .25, send: .5 * (pre(S.pad).snd || 1) }); });
-        /* --- 808 --- */
+        /* --- 808 / бас (v9): ДНК баса, шаблоны по секциям, привязка к кику, ответ лиду, роллы, слайды --- */
         if (sec.b808) {
-          let rootm = deg2m(S, chordRoot) - 24; while (rootm > 42) rootm -= 12; while (rootm < 30) rootm += 12; const v8 = sec.v808, five = rootm + (S.scale[4] || 7), oct = rootm + 12;
-          const gl = (t, d, m, v, leg, glt) => { E.bass.push({ t, d, m, v, leg: !!leg, gl: glt || .06, alt: v8 >= 2 ? 1 : 0, sg: si }); if (S.bassL && v8 >= 2) E.bl.push({ t, d, m: m + (S.bassLow ? 0 : 12), v }); };
-          if ((S.jmp || DN.off) && v8 !== 4) [2, 6, 10, 14].forEach((st, k) => gl(stepT(bar, st), 3 * sd, (k % 2 && v8 >= 2) ? rootm + 12 : rootm, .9, false, .03));   /* оффбит-бас */
-          else if (v8 === 4) gl(bar * spb, spb * .98, rootm, .8, j > 0);
-          else if (v8 === 0 || v8 === 1) { const ks = kicks.length ? kicks : [0]; ks.forEach((st, k) => { const nx = ks[k + 1] != null ? ks[k + 1] : 16, lenS = Math.min(nx - st, v8 === 1 ? 4 : 6); const m = (v8 === 1 && k === ks.length - 1 && ks.length > 2 && R() < .6) ? five - 12 : rootm; gl(stepT(bar, st), lenS * sd * .95, m, st === 0 ? 1 : .85, v8 === 1 && k > 0 && R() < .35, .05); }); }
-          else {   /* 2: хук — корень на «раз» + ответ в паузах лида со слайдом; 3: то же плюс слайды и синкопа */
-            gl(bar * spb, 5 * sd, rootm, 1, false);
-            const a1 = [8, 9, 10, 11, 12].find((s) => !occ[s]) || 10;
-            if (j % 2 === 1 || R() < .5) gl(stepT(bar, a1), 3 * sd, R() < .5 ? five : oct, .9, false, .06);
-            if (v8 === 3) { gl(stepT(bar, Math.min(15, a1 + 3)), 2 * sd, rootm + (j % 2 ? 12 : 0), .85, true, .09); if (R() < .5) gl(stepT(bar, 6), 2 * sd, rootm + 7, .8, true, .07); }
-            else if (R() < .4) gl(stepT(bar, 7), 2 * sd, rootm, .8, false);
-            if (DN.pass808) gl(stepT(bar, 3), 3 * sd, rootm + 3, .85, true, .1);
-          }
+          const v8 = sec.v808, kd = v8 === 4 ? 'brk' : hook ? 'hook' : nm === 'verse' ? 'verse' : 'oth', nextRoot = prog[(j + 1) % 4];
+          const BX = BB[kd] || (BB[kd] = (() => { const Bx = kd === 'brk' ? Object.assign({}, B9, { style: 'sub', pr: BSTY.sub.slice(), nmin: 2, nmax: 4, mx: 12, sus: .5, dk: .55, rlP: 0, ghP: 0 }) : B9, ks = new Set(kicks.length ? kicks : [0]), inten = kd === 'hook' ? .85 : kd === 'verse' ? .5 : kd === 'brk' ? .5 : .35;
+            return { B: Bx, pats: [bassPat(RB, Bx, ks, inten), bassPat(RB, Bx, ks, Math.min(1, inten + .15)), bassPat(RB, Bx, ks, Math.min(1, inten + .3))] }; })());
+          const pi = kd === 'hook' ? (v8 >= 3 ? [1, 2, 1, 2] : [0, 1, 0, 2])[j % 4] : kd === 'verse' ? (v8 === 1 ? [0, 1, 0, 1] : [0, 0, 1, 0])[j % 4] : j % 2 ? 1 : 0;
+          const bb = bassBar(RB, BX.B, BX.pats[pi % 3], { S, root: chordRoot, next: nextRoot, kicks, occ, hook, last, nextHook, fill: j % 4 === 3 || (last && !nextHook) });
+          for (const e of bb) { const t = stepT(bar, Math.floor(e.s)) + (e.s % 1) * sd, m = e.m; E.bass.push({ t, d: e.d * sd * .96, m, v: e.v, leg: e.leg, gl: e.gl, alt: v8 >= 2 ? 1 : 0, sg: si, sus: e.sus, dk: e.dk }); if (S.bassL && v8 >= 2) E.bl.push({ t, d: e.d * sd * .96, m: m + (S.bassLow ? 0 : 12), v: e.v }); }
         }
       }
       /* переходы на стыке с хуком */
@@ -10448,9 +10671,9 @@ function toast(msg) {
     S.bd = cl(sc(cfg.bd)); S.b8d = cl(sc(cfg.b8)); let mc = sc(cfg.mc);
     if (cm) { const gl = P.glitchc || R5() < .45; S.bd = R5() < .75 ? [gl ? 'gcrush' : 'crush', .5] : S.bd; S.b8d = R5() < .55 ? ['crush', .38] : S.b8d; mc = [['crush', 'crushn', 'dmp3'][Math.floor(R5() * 3)], Math.max(.38, mc && CRUSHT.has(mc[0]) ? mc[1] : 0)]; }   /* v7: режим биткраша — краш на лидах (веса ×8), на ударных/808/мастере выборочно */
     if (P.fuzz && !P.clean) { S.bd = S.bd || ['fuzz', .25]; S.b8d = ['fuzz', .3]; } if (P.lofiw && !P.clean) mc = ['cass', Math.max(.35, mc && mc[0] === 'cass' ? mc[1] : 0)]; S.mcol = cl(mc);
-    S.noise = !!P.noisy && !P.clean; S.xw = cfg.xf; if (P.clean) { S.dirt = Math.max(.1, S.dirt * .5); S.xw = Object.assign({}, cfg.xf, { gate: 0 }); } else if (P.dirty) S.dirt += .25; if (P.crush && !P.clean) S.fx = Object.assign({}, S.fx, { crush: (S.fx.crush || 0) + .03 });
+    S.noise = !!P.noisy && !P.clean; S.xw = cfg.xf; if (S.sem && !P.clean && (S.sem.sweep > .1 || S.sem.gate > .1)) S.xw = Object.assign({}, cfg.xf, { sweep: (cfg.xf.sweep || 0) + 1.2 * S.sem.sweep, gate: (cfg.xf.gate || 0) + 1.2 * S.sem.gate }); if (P.clean) { S.dirt = Math.max(.1, S.dirt * .5); S.xw = Object.assign({}, cfg.xf, { gate: 0 }); } else if (P.dirty) S.dirt += .25; if (P.crush && !P.clean) S.fx = Object.assign({}, S.fx, { crush: (S.fx.crush || 0) + .03 });
     const used = [...new Set(S.sv.concat([S.counter, S.arp, S.pad, S.stab, S.bassL].filter(Boolean)))], types = new Set(); for (const n of used) { const d = PRE[n] && PRE[n].fx && PRE[n].fx.dist; if (d) types.add(d[0]); } for (const c of [S.bd, S.b8d, S.mcol]) if (c) types.add(c[0]);
-    S.distTypes = [...types]; const cb = []; for (const n of used) { const d = PRE[n] && PRE[n].fx && PRE[n].fx.dist; if (d && CRUSHT.has(d[0])) cb.push(crushDesc(d[0], d[1], PRE[n].dph || 0).bits); } if (S.bd && CRUSHT.has(S.bd[0])) cb.push(crushDesc(S.bd[0], S.bd[1], .1).bits); if (S.b8d && CRUSHT.has(S.b8d[0])) cb.push(crushDesc(S.b8d[0], S.b8d[1], .2).bits); if (S.mcol && CRUSHT.has(S.mcol[0])) cb.push(crushDesc(S.mcol[0], S.mcol[1], .2).bits); S.crushBits = cb.length ? [Math.min.apply(null, cb), Math.max.apply(null, cb)] : null; S.spec = { v: 2, tr: S.tr, bred: bred ? { p: bred.p, gen: bred.gen, par: bred.par } : null };
+    S.distTypes = [...types]; const cb = []; for (const n of used) { const d = PRE[n] && PRE[n].fx && PRE[n].fx.dist; if (d && CRUSHT.has(d[0])) cb.push(crushDesc(d[0], d[1], PRE[n].dph || 0).bits); } if (S.bd && CRUSHT.has(S.bd[0])) cb.push(crushDesc(S.bd[0], S.bd[1], .1).bits); if (S.b8d && CRUSHT.has(S.b8d[0])) cb.push(crushDesc(S.b8d[0], S.b8d[1], .2).bits); if (S.mcol && CRUSHT.has(S.mcol[0])) cb.push(crushDesc(S.mcol[0], S.mcol[1], .2).bits); S.crushBits = cb.length ? [Math.min.apply(null, cb), Math.max.apply(null, cb)] : null; S.spec = { v: 2, tr: S.tr, bred: bred ? { p: JSON.parse(JSON.stringify(bred.p)), gen: bred.gen, par: bred.par } : null };   /* копия: калибровка на лету правит p.fx на месте — повтор seed N должен стартовать с до-калибровочного пресета */
     const gp = JSON.parse(JSON.stringify(PRE[v0])); delete gp.mut; delete gp.hide; gp.V = embedV(gp); S.gene = { id: hash36(JSON.stringify(gp) + '|' + seed), pid: S.prof.id, p: gp, w: 1, gen, seed, tags: [], t: Date.now() };
   }
   function planXfx(E, S) {   /* события-эффекты на шине музыки: реверс-хвост ревера перед хуком, трансгейт, фриз (гранулярное удержание) */
@@ -10559,12 +10782,12 @@ function toast(msg) {
     ev.sort((a, b) => a.t - b.t);
     for (let n = 0; n < ev.length; n++) {
       const e = ev[n], nx = ev[n + 1], i0 = Math.floor(e.t * SR), tgt = mtof(e.m); let end = Math.floor((e.t + e.d) * SR); if (nx) end = Math.min(end, Math.floor(nx.t * SR));
-      const len = end - i0; if (len <= 0) continue; const retrig = !(e.leg && fcur > 0), dec = (S.heavy ? 1.6 : 2.4) + (S.vec[DI.dark] > .7 && S.vec[DI.aggr] > .45 ? 1 : 0), gc = Math.exp(-1 / (SR * (e.gl || .06) / 3)); if (retrig) fcur = tgt * 1.9;
+      const len = end - i0; if (len <= 0) continue; const retrig = !(e.leg && fcur > 0), dec = ((S.heavy ? 1.6 : 2.4) + (S.vec[DI.dark] > .7 && S.vec[DI.aggr] > .45 ? 1 : 0)) * (e.dk || 1), gc = Math.exp(-1 / (SR * (e.gl || .06) / 3)); if (retrig) fcur = tgt * 1.9;
       const relN = Math.floor(.012 * SR), tauA = Math.exp(-1 / (SR * .018));
       const kd = Math.exp(-dec / SR), nrm = 1 / sat(drive); let eg = retrig ? 1 : Math.exp(-.3 * dec);
       for (let i = 0; i < len; i++) {
         const k = retrig ? tauA : gc; fcur = tgt + (fcur - tgt) * k; ph += fcur / SR; eg *= kd;
-        let env = eg * (retrig && i < 66 ? i / 66 : 1); if (len - i < relN) env *= (len - i) / relN;
+        let env = (e.sus ? e.sus + (1 - e.sus) * eg : eg) * (retrig && i < 66 ? i / 66 : 1); if (len - i < relN) env *= (len - i) / relN;
         const y = sat(drive * (sinc(ph) + .22 * sinc(2 * ph + .08))) * nrm, j = i0 + i; if (j < out.length) out[j] += y * env * e.v * .62 * (gain || 1);
       }
     }
@@ -10661,6 +10884,22 @@ function toast(msg) {
   function delayFx(inp, N, spb, outL, outR, fbk, lvl, ing, lt, rt) {
     const dl = Math.max(8, Math.floor(spb * (lt || .75) * SR)), dr = Math.max(8, Math.floor(spb * (rt || 1) * SR)), bL = new Float32Array(dl), bR = new Float32Array(dr); let iL = 0, iR = 0, sL = 0, sR = 0;
     for (let i = 0; i < N; i++) { const x = inp[i] * ing, yl = bL[iL], yr = bR[iR]; sL += (yl - sL) * .35; sR += (yr - sR) * .35; bL[iL] = x + sR * fbk; bR[iR] = sL * fbk; if (++iL >= dl) iL = 0; if (++iR >= dr) iR = 0; outL[i] += yl * lvl; outR[i] += yr * lvl; }
+  }
+  function bassBus(bs, S) {   /* v9: бас-шина. Саб (<~120 Гц) остаётся чистым; гармоники для телефона — параллельная полоса 100–1400 Гц из насыщенного низа, тип искажения шины (S.b8d) только на ней: ничего не гейтит и не режет ноты */
+    const N = bs.length, lo = runBq(runBq(bs, biq('lp', 300, .7071, 0)), biq('lp', 300, .7071, 0)), sb = runBq(bs, biq('lp', 110, .7071, 0)); let a = 0, c = 0; for (let i = 0; i < N; i += 3) { a += lo[i] * lo[i]; c += sb[i] * sb[i]; }
+    const rl = Math.sqrt(a / (N / 3)) + 1e-9, rs = Math.sqrt(c / (N / 3)) + 1e-9; if (rs < 1e-5) return null; const gr = S.vec[DI.grit], dr = 2.4 + 3.2 * gr + (S.heavy ? 1 : 0), k = 1 / (2.2 * rl);
+    for (let i = 0; i < N; i++) { const x = lo[i] * k; lo[i] = sat(x * dr + .18 * x * x * dr) - sat(.18 * .0); }
+    let h = runBq(runBq(lo, biq('hp', 110, .7071, 0)), biq('lp', 1400, .7071, 0)); const d = S.b8d; if (d && d[1] > .05 && d[0]) distMatch(d[0], Math.min(.8, d[1] * 1.2), h, null, 1, 0, { light: true, exc: 0, pres: .35, split: 1 });
+    let e = 0; for (let i = 0; i < N; i += 3) e += h[i] * h[i]; const rh = Math.sqrt(e / (N / 3)) + 1e-9, tgt = Math.pow(10, (-5.2 + 3 * gr + (S.heavy ? 1 : 0) + (d ? 1.2 * d[1] : 0)) / 20), g = Math.min(8, rs * tgt / rh);
+    for (let i = 0; i < N; i++) bs[i] += h[i] * g; return { harmDb: +(20 * Math.log10(tgt)).toFixed(1) };
+  }
+  function bassStats(E, S) {   /* v9: метрики баса для тестов/инфо: онсеты на такт по секциям, разные высоты на 4 такта, доля глайдов, ритмическая энтропия */
+    const spb = S.spb, bySec = {}, pit = [], steps = new Array(16).fill(0); let nb = 0;
+    for (const sc of E.secs) { const n = Math.round((sc.t1 - sc.t0) / spb), c = E.bass.filter((e) => e.t >= sc.t0 - 1e-6 && e.t < sc.t1 - 1e-6).length, k = sc.name; bySec[k] = bySec[k] || { c: 0, n: 0 }; bySec[k].c += c; bySec[k].n += n; }
+    const bars = {}; for (const e of E.bass) { const b = Math.floor(e.t / spb + 1e-6); (bars[b] = bars[b] || []).push(e); steps[Math.round((e.t / spb - b) * 16) % 16]++; }
+    for (let b0 = 0; b0 + 3 < E.totalBars; b0 += 4) { const ms = new Set(); for (let k = 0; k < 4; k++) for (const e of bars[b0 + k] || []) ms.add(Math.round(e.m)); if (ms.size) pit.push(ms.size); }
+    const tot = steps.reduce((a, b) => a + b, 0) || 1, ent = -steps.reduce((a, c) => a + (c ? c / tot * Math.log2(c / tot) : 0), 0), on = {}; for (const k of Object.keys(bySec)) on[k] = bySec[k].n ? +(bySec[k].c / bySec[k].n).toFixed(2) : 0;
+    return { style: S.bdna.style, on, pit4: pit.length ? +(pit.reduce((a, b) => a + b, 0) / pit.length).toFixed(2) : 0, glide: E.bass.length ? +(E.bass.filter((e) => e.leg).length / E.bass.length).toFixed(2) : 0, ent: +ent.toFixed(2), n: E.bass.length };
   }
   function duckCurve(N, times, depth, tau, hold) {
     const env = new Float32Array(N).fill(1), span = Math.floor(tau * SR * 5);
@@ -10761,7 +11000,7 @@ function toast(msg) {
     h.push(s); try { localStorage.setItem('ts_lseeds', JSON.stringify(h.slice(-200))); } catch (e) { } return s;
   }
   async function generate(prompt, opts) {
-    opts = opts || {}; const P = parsePrompt(prompt), prog0 = opts.onProgress || (() => { }), t0 = Date.now(), tm = {}; let tl = t0; const prog = (p, m) => { const n = Date.now(); tm[m] = (tm[m] || 0) + n - tl; tl = n; prog0(p, m); };
+    opts = opts || {}; try { await semInit(); } catch (e) { } const P = parsePrompt(prompt), prog0 = opts.onProgress || (() => { }), t0 = Date.now(), tm = {}; let tl = t0; const prog = (p, m) => { const n = Date.now(); tm[m] = (tm[m] || 0) + n - tl; tl = n; prog0(p, m); };
     const seed = opts.seed != null ? opts.seed : P.seed != null ? P.seed : freshSeed();
     const spec = opts.spec || (P.seed != null && !opts.noStore ? specLoad(seed, P) : null);
     await libInit(); await smpInit(); const S = plan(P, seed, { pool: opts.pool, spec }), E = compose(S); assign(E, S); prog(.05, 'Беру ударные…'); await tick();
@@ -10787,7 +11026,9 @@ function toast(msg) {
     const duM = duckCurve(N, kicks, S.fx.duck, .13, .012), duB = duckCurve(N, kicks, .75, .06, .018), duP = duckCurve(N, kicks, clampv(S.fx.duck + .22, .3, .75), .2, .015);   /* пэд приседает глубже (сайдчейн) */
     for (let i = 0; i < N; i++) { mL[i] = mL[i] * duM[i] + pL[i] * duP[i]; mR[i] = mR[i] * duM[i] + pR[i] * duP[i]; bs[i] *= duB[i]; }
     E.fx.push(...planXfx(E, S)); applyFx(E, [mL, mR, bs], S); try { window.TSVIZ && TSVIZ.hook(E, S); } catch (e) { }   /* TS-VIZ: события для визуала */
-    if (S.bd) distMatch(S.bd[0], S.bd[1], dL, dR, .7, .1, { split: 140, pres: .8, exc: .8 }); if (S.b8d) distMatch(S.b8d[0], S.b8d[1], bs, null, .8, .2, { split: 85, pres: .7, exc: .6 });   /* v6: цвет шин ударных и 808 */
+    if (S.bd) distMatch(S.bd[0], S.bd[1], dL, dR, .7, .1, { split: 140, pres: .8, exc: .8 }); S.bbus = bassBus(bs, S);   /* v6: цвет шин ударных и 808 */
+    if (opts.keepStems) window.TSL.lastBass = E.bass.map((e) => ({ t: e.t, d: e.d, m: e.m, v: e.v, leg: e.leg }));
+    if (opts.keepStems) window.TSL.stems = { bs: bs.slice(), kicks: kicks.slice(), SR };   /* тесты: стем 808 после ducking+искажений */
     S.sweepOn = !!(S.xw && S.xw.sweep && mkR(seed * 77 + 1)() < Math.min(.9, S.xw.sweep * .7)); if (S.sweepOn) busSweep(mL, mR, S);
     const rv = reverb(snd, N, S.fx, S.dark || S.vec[DI.warm] > .75); delayFx(dsn, N, S.spb / 4, mL, mR, S.fx.dfb, S.fx.dlv, .5, S.fx.dl[0], S.fx.dl[1]);
     prog(.75, 'Сведение…'); await tick();
@@ -10810,6 +11051,9 @@ function toast(msg) {
     const info = { instM, spec: S.spec, evo: Object.assign({ n: S.evo.gen }, S.evo), dist: { types: S.distTypes, crushBits: S.crushBits, brw: S.brw, drums: S.bd, b808: S.b8d, master: S.mcol, dk: +S.dk.toFixed(2), noise: S.noise, sweep: S.sweepOn, xfx: E.fx.map((x) => x.k).filter((k) => k === 'gate' || k === 'revtail' || k === 'freeze') }, seed, profile: S.prof.ru, pid: S.prof.id, accent: S.accent, nLayers: S.nLayers, scache: { hit: SC.hit, miss: SC.miss, mb: +(SC.bytes / 1048576).toFixed(1) }, stab: S.stab, tex: { bed: S.tex.bed, n: ntex }, bpm: S.bpm, key: NOTE[S.root] + ' ' + S.modeRu, mode: S.mode, genome: { v: S.vec, tr: S.tr, md: +S.genome.md.toFixed(3), rep: S.genome.rep, bell: S.genome.bellOK, bl: S.prof.bl.map((x) => [x[0], +x[1].toFixed(2)]), dna: { kA: S.dna.kA, kB: S.dna.kB, hb: S.dna.hb, sn: S.dna.sn, four: +S.dna.four.toFixed(2) }, scale: S.scale, progA: S.progA, progB: S.progB, bor: !!S.scaleB, donors: [S.lead, S.counter, S.stab].filter(Boolean).map((n) => PRE[n] && PRE[n].donor).filter(Boolean) }, fp: S.fp, genre: S.genre, userGenre: S.userGenre, lead: S.lead, counter: S.counter, inst, mkind: S.mkind + '/' + S.mkindB, kit: S.kit, packs: S.packs.slice(), nPacks: S.packs.length, wild: +S.wild.toFixed(2), b8: S.b8, fx: S.fx.name, duck: +S.fx.duck.toFixed(2),
       dur: N / SR, secs: E.secs.map((s) => ({ name: s.name, t0: s.t0, t1: s.t1 })), lufs: mi.lufs, peak: mi.peak, secAdj: mi.secAdj, stems, ms: Date.now() - t0, tm, form: S.form.map((f) => f.name + f.bars).join(' '), samples, nBuf: kit.nBuf, bufMB: +kit.mb.toFixed(2), cache: st, usedHits: used.size, nUsed: used.size, lib: LIB.stat, brkOn: !!kit.brk, rtys: Object.keys(rty).map((k) => rty[k]), kitFiles: samples.join(' ') };
     info.line = 'seed ' + seed + ' · ' + info.key + ' · ' + S.bpm + ' bpm · ' + 'профиль ' + S.prof.ru + (S.accent ? ' (акцент ' + S.accent + ')' : '') + ' · ДНК ритма k' + S.dna.kA.length + '/h' + S.dna.hb + ' · ' + ' · ' + [rootOf(S.lead), rootOf(S.leadH) !== rootOf(S.lead) ? rootOf(S.leadH) : '', rootOf(S.counter), rootOf(S.pad), rootOf(S.arp)].filter(Boolean).join('/') + ' · 808 ' + S.b8 + ' · fx ' + S.fx.name + (S.distTypes.length ? ' (' + S.distTypes.map((t) => DT_RU[t] || t).join('/') + ')' : '') + (S.crushBits ? ' · краш ' + (S.crushBits[0] === S.crushBits[1] ? S.crushBits[0] : S.crushBits[0] + '–' + S.crushBits[1]) + ' бит' : '') + (S.bw1 ? ' · ярко' : '') + ' · эволюция ' + S.evo.gen + ' · паки ' + S.kit + ' (' + S.packs.length + ') · ' + kit.nBuf + ' сэмплов' + (LIB.stat && LIB.stat.inst.length ? ' · живые: ' + LIB.stat.inst.join('/') : '');
+    info.bass = Object.assign(bassStats(E, S), { harmDb: S.bbus && S.bbus.harmDb });
+    info.sem = { top: P.sem.top, unmatched: P.sem.unm, n: P.sem.n, s: +P.sem.s.toFixed(2), bpm: P.sem.bpm && P.sem.bpm.map(Math.round), modes: P.sem.modes.slice(0, 3).map((x) => x[0]), drum: P.sem.drum, fam: P.sem.fam, remote: !!SEM.remote, mood: P.sem.mood };
+    if (P.sem.top.length || P.sem.unm.length) info.line += ' · понял: ' + (P.sem.top.length ? P.sem.top.join(' + ') : '—') + (P.sem.unm.length ? ' · шум: ' + P.sem.unm.slice(0, 3).join(', ') : '');
     window.TSL.lastInfo = info;
     if (!opts.noStore) { try { poolAdd(S.gene); specSave(seed, P, S.spec); histSave(S.fp); } catch (e) { } }
     return { L, R: Rr, sr: SR, info };
@@ -10851,7 +11095,7 @@ function toast(msg) {
     fx.push('send'); return { layers: nl, fx, nfx: fx.length };
   }
   function distTest(type, a, f0) { const n = SR, l = new Float32Array(n); for (let i = 0; i < n; i++) l[i] = .3 * Math.sin(TAU * f0 * i / SR); const r = l.slice(); distMatch(type, a, l, r, 1, 0); return b64f(l); }
-  window.TSL = { crushDesc, mutatePreset, mutObj, crossover, poolGet, poolRate, poolAdd, specLoad, rootOf, distTest, DT, regPreset, auditSetup, auditRender, auditDescribe, smpInit, assign, KITC, pickZone, parsePrompt, plan, compose, generate, wavBlob, mp3Blob, lufs, SR, cacheStats, PRE, PROFILES, buildGenome, archVec, blendProf, genInst, fpOf, fpDist, histPush, histMin, histLoad, calibName, instBr, isToy, TOYV, ANCH, DIMS, texBed, texRev, texChop, leaves, synthNote, synthSt, ALLP, libInit, libLoad, LIB, vLib, resolveTy, lastInfo: null };
+  window.TSL = { semParse, semInit, SEM, semTok, bassDNA, bassPat, bassBar, BSTY, crushDesc, mutatePreset, mutObj, crossover, poolGet, poolRate, poolAdd, specLoad, rootOf, distTest, DT, regPreset, auditSetup, auditRender, auditDescribe, smpInit, assign, KITC, pickZone, parsePrompt, plan, compose, generate, wavBlob, mp3Blob, lufs, SR, cacheStats, PRE, PROFILES, buildGenome, archVec, blendProf, genInst, fpOf, fpDist, histPush, histMin, histLoad, calibName, instBr, isToy, TOYV, ANCH, DIMS, texBed, texRev, texChop, leaves, synthNote, synthSt, ALLP, libInit, libLoad, LIB, vLib, resolveTy, lastInfo: null };
 })();
 
 </script>

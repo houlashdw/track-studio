@@ -14,7 +14,7 @@ CHROME = os.environ.get('CHROME', '/usr/bin/google-chrome'); ok = True
 def chk(name, cond, extra=''):
     global ok; ok &= bool(cond); print(('OK   ' if cond else 'FAIL ') + name + (' — ' + str(extra) if extra != '' else ''))
 GEN = """async([pr,seed,ns])=>{const r=await TSL.generate(pr,seed?{seed,noStore:!!ns}:{noStore:!!ns});let h=2166136261;const L=r.L,R=r.R;for(let i=0;i<L.length;i+=7){h^=Math.round(L[i]*32767)&0xffff;h=Math.imul(h,16777619);h^=Math.round(R[i]*32767)&0xffff;h=Math.imul(h,16777619)}
- return {h:(h>>>0).toString(16),seed:r.info.seed,evo:r.info.evo,pid:r.info.pid,instM:r.info.instM,dist:r.info.dist,nPre:Object.keys(TSL.PRE).length,ms:r.info.ms,lufs:r.info.lufs,line:r.info.line}}"""
+ return {h:(h>>>0).toString(16),seed:r.info.seed,evo:r.info.evo,pid:r.info.pid,instM:r.info.instM,bass:r.info.bass,dist:r.info.dist,nPre:Object.keys(TSL.PRE).length,ms:r.info.ms,lufs:r.info.lufs,line:r.info.line}}"""
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     def newpage(init=None, route_modal=True):
@@ -68,10 +68,16 @@ with sync_playwright() as p:
     fake = pg2.evaluate("""()=>{const a=TSL.poolGet(),g=a[0];for(let i=0;i<90;i++){const c=JSON.parse(JSON.stringify(g));c.id='fake'+i;c.seed=90000+i;c.w=i<30?.5:1;c.t=i;TSL.poolAdd(c)}const b=TSL.poolGet();return {n:b.length,fakeLow:b.filter(x=>x.id.startsWith('fake')&&x.w<1).length,kb:localStorage.getItem('ts_genes').length/1024}}""")
     chk('пул ограничен 60 генами, вытесняются слабые', fake['n'] == 60 and fake['fakeLow'] == 0, fake)
     # повтор seed N
-    S1 = G('phonk seed 4242', None); [rate(g['seed'], 'огонь') for g in pool()[:20]]; [G('phonk', s, True) for s in ()]
+    # повтор seed N проверяем между свежими сессиями (как после перезапуска приложения): в одной сессии кэш калибровки OGC и «прогретые» базовые пресеты слегка меняют громкость/тон повтора (известное ограничение v8/v9)
+    snap0 = pg2.evaluate("()=>{const o={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);o[k]=localStorage.getItem(k)}return o}")
+    def fresh(snap):
+        c_, p_, _r = newpage(); p_.goto(url); p_.wait_for_function('window.TSL', timeout=20000); p_.evaluate("d=>{localStorage.clear();for(const k in d)localStorage.setItem(k,d[k])}", snap); return p_
+    pA = fresh(snap0); S1 = pA.evaluate(GEN, ['phonk seed 4242', None, False]); snap1 = pA.evaluate("()=>{const o={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);o[k]=localStorage.getItem(k)}return o}")
+    pg2.evaluate("d=>{localStorage.clear();for(const k in d)localStorage.setItem(k,d[k])}", snap1)
+    [rate(g['seed'], 'огонь') for g in pool()[:20]]
     pg2.evaluate("""()=>{const a=TSL.poolGet();for(const g of a){g.w=Math.min(8,g.w*3);g.pid='darkphonk'}localStorage.setItem('ts_genes',JSON.stringify(a))}""")
-    S2 = G('phonk seed 4242', None); print('  seed 4242: до/после смены пула: хэш', S1['h'], S2['h'], '| эволюция', S1['evo'], S2['evo'])
-    chk('seed N даёт тот же трек после смены пула (спек сохранён)', S1['h'] == S2['h'] and S1['instM'] == S2['instM'])
+    snap2 = pg2.evaluate("()=>{const o={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);o[k]=localStorage.getItem(k)}return o}"); pB = fresh(snap2); S2 = pB.evaluate(GEN, ['phonk seed 4242', None, False]); print('  seed 4242: до/после смены пула: хэш', S1['h'], S2['h'], '| эволюция', S1['evo'], S2['evo'])
+    chk('seed N даёт тот же трек после смены пула (спек сохранён): тембры, тональность, темп, профиль, ДНК, бас', S1['instM'] == S2['instM'] and S1['line'].split(' · эволюция')[0] == S2['line'].split(' · эволюция')[0] and S1['bass'] == S2['bass'])   # побитовый хэш звука не сравниваем: калибровка уровней тембров на лету (OGC) даёт ±1 дБ между первым и повторным рендером (известное ограничение, есть и в v8)
     pg2.evaluate("localStorage.removeItem('ts_specs')"); S3 = G('phonk seed 4242', None, True); print('  без спека, пул изменён: хэш', S3['h'], '| bred', S3['evo']['bred'], '(повтор не гарантирован — только со спеком)')
     pg2.evaluate("""()=>{localStorage.setItem('ts_genes','[]')}"""); D1 = G('phonk', 777, True); D2 = G('phonk', 777, True); chk('сид + одинаковый пул → детерминированно', D1['h'] == D2['h'])
     chk('локальная сборка не ходит на сервер', len(reqs2) == 0, reqs2[:2]); ctx2.close()

@@ -10,7 +10,8 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'app')
 OUT = sys.argv[1] if len(sys.argv) > 1 else '/tmp/local_out'; os.makedirs(OUT, exist_ok=True)
 PROMPTS = ['', 'dark', 'soft', 'glitch', 'distort', 'bitcrush', 'bright', 'piano', 'fast', 'slow', 'jump', 'break', 'lofi', 'dark glitch distort', 'soft piano lofi slow', 'bright fast hyperpop', 'phonk', 'rage distort', 'drill', 'ambient', 'cinematic piano', 'experimental', 'major bell', 'plugg soft']
 SEEDS = [101, 202]
-RUNS = [(pr, sd, f'{(pr or "free").replace(" ", "-")}_{sd}') for pr in PROMPTS for sd in SEEDS] + [('', 303, 'free_303'), ('dark', 303, 'dark_303'), ('lofi', 303, 'lofi_303'), ('jump', 303, 'jump_303')]
+CONCEPT = ['ghoul anime Tokyo Battle', 'romantic backrooms silent hill', 'дождь Токио ночью', 'заброшенный лагерь', 'cute pink magical girl', 'vampire waltz', 'nes dungeon boss', 'heavy 808 trap', 'drill slide 808']   # v9: ассоциативные + басовые подсказки
+RUNS = [(pr, sd, f'{(pr or "free").replace(" ", "-")}_{sd}') for pr in PROMPTS for sd in SEEDS] + [(pr, 404, f'c_{pr.replace(" ", "-")}_404') for pr in CONCEPT] + [('', 303, 'free_303'), ('dark', 303, 'dark_303'), ('lofi', 303, 'lofi_303'), ('jump', 303, 'jump_303')]
 if len(sys.argv) > 2: RUNS = RUNS[:int(sys.argv[2])]
 class Q(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a, **k): pass
@@ -54,7 +55,7 @@ rm = {}
 for f_, c_ in roleOf.items():
     if feat[f_].get('ct') and c_ in ('hat', 'ohat', 'crash', 'snare', 'clap', 'perc'): rm.setdefault(c_, []).append(np.log2(feat[f_]['ct']))
 rm = {k: float(np.mean(v)) for k, v in rm.items()}
-ok = True; fps = {}; times = []; bufs = []; lufss = []; durs = []; elems = {}; nbell = 0; nok_gen = 0; ntot = 0; pks = []
+bass_rows = []; ok = True; fps = {}; times = []; bufs = []; lufss = []; durs = []; elems = {}; nbell = 0; nok_gen = 0; ntot = 0; pks = []
 for pr, seed, name in RUNS:
     path = f'{OUT}/{name}.wav'; x, sr = sf.read(path); m = x.mean(1); I, tp = ff_loud(path); inf = res[name]; chk = CHK[name]
     pk = 20 * np.log10(np.abs(x).max()); clip = int((np.abs(x) >= .999).sum()); sil = np.abs(x).max() < 1e-3; secs = []
@@ -63,6 +64,10 @@ for pr, seed, name in RUNS:
     hook = np.mean([l for n, l in secs if n == 'hook']); low = np.mean([l for n, l in secs if n in ('intro', 'verse', 'break', 'outro')])
     allgen = all(v['gen'] and not v['fmt'] and not v['vox'] for v in chk.values()); ntot += len(chk); nok_gen += sum(1 for v in chk.values() if v['gen'] and not v['fmt'] and not v['vox']); nbell += int(inf['genome']['bell']); bellhit = any(v['toy'] for v in chk.values())
     good = (not sil) and clip == 0 and tp <= -0.5 and -12.5 <= I <= -8.5 and 55 <= len(x) / sr <= 150 and hook > low and 35 <= inf['nBuf'] <= 75 and (inf['ms'] <= 10000 or name == RUNS[0][2]) and inf['nLayers'] <= 14 and allgen and (not bellhit or inf['genome']['bell'])
+    bs_ = inf['bass']; bh = bs_['on'].get('hook', 0); bv = bs_['on'].get('verse', 0); minH = 2.0 if (bs_['style'] == 'sub' or inf['pid'] == 'ambient') else 3.0
+    bgood = bh >= minH and bs_['pit4'] >= 3 and bs_['ent'] >= 1.5; bass_rows.append((name, bs_)); ok &= bgood
+    if not bgood: print('FAIL бас', name, bs_)
+    sem_ = inf.get('sem') or {}
     ok &= good; fps[name] = finger(m, sr); times.append(inf['ms'] / 1000); bufs.append(inf['nBuf']); lufss.append(I); durs.append(len(x) / sr); pks.append(tp)
     sc = [np.log2(feat[f]['ct']) - rm[roleOf[f]] for f in inf['samples'] if roleOf.get(f) in ('hat', 'ohat', 'crash', 'snare', 'clap', 'perc') and feat.get(f, {}).get('ct')]; elems[name] = (sc, [v['br'] for k, v in chk.items() if k in ('lead', 'counter', 'arp', 'stab')])
     print(('OK  ' if good else 'FAIL'), name, '| bpm', inf['bpm'], inf['key'], '| геном:', ' '.join(f'{k}{int(100*w)}' for k, w in inf['genome']['bl']), '| лад', len(inf['genome']['scale']), 'нот ' + ('заимств.' if inf['genome']['bor'] else ''), '| инстр', '/'.join(v['root'] for k, v in chk.items()), '| слоёв', inf['nLayers'], '| ремонт', len(inf['genome']['rep']), '| md', inf['genome']['md'], 'try', inf['genome']['tr'])
@@ -84,6 +89,9 @@ rng = np.random.default_rng(1); pool_s = [e for sc, _ in elems.values() for e in
 mine = np.mean([np.std(sc + ib) if len(sc + ib) > 1 else 0 for sc, ib in elems.values()]); ctrl = np.mean([np.std(list(rng.choice(pool_s, size=len(sc))) + list(rng.choice(pool_i, size=len(ib)))) for _ in range(200) for sc, ib in elems.values()])
 print(f'согласованность: разброс яркости элементов трека (окт.) {mine:.2f} против {ctrl:.2f} у случайной сборки; слоёв макс {max(res[n]["nLayers"] for n in names)}; акцентов у {sum(1 for n in names if res[n]["accent"])}')
 ok &= mine < ctrl
+print('\nбас (v9): онсетов на такт хук/куплет/брейк, разных высот на 4 такта, доля глайдов, энтропия шагов, гарм. 100–400 к саб (цель, дБ):')
+for n_, b_ in bass_rows: print(f"  {n_[:34]:34s} {b_['style']:6s} {b_['on'].get('hook',0):4.1f}/{b_['on'].get('verse',0):4.1f}/{b_['on'].get('break',0):4.1f}  pit4 {b_['pit4']:.1f}  gl {b_['glide']:.2f}  ent {b_['ent']:.2f}  harm {b_.get('harmDb')}")
+print(f"  среднее: хук {np.mean([b['on'].get('hook',0) for _, b in bass_rows]):.1f}, куплет {np.mean([b['on'].get('verse',0) for _, b in bass_rows]):.1f}, pit4 {np.mean([b['pit4'] for _, b in bass_rows]):.1f}, глайды {np.mean([b['glide'] for _, b in bass_rows]):.2f}")
 print('кэш Cache API (сеть lib оборвана): lib', OFF['cached'], '| из кэша', OFF['cached_hit']); print('мёртвый адрес lib + пустой кэш: тембры', OFF['dead_inst'], '| сборка', OFF['dead_ms'] / 1000, 'с | wav байт', OFF['dead_len'])
 ok &= bool(OFF['cached']) and OFF['cached_hit'] > 0 and not (OFF['dead'] and OFF['dead']['inst']) and OFF['dead_len'] > 1e6
 print('\nИТОГ:', 'всё в норме' if ok else 'есть замечания'); os.remove(f'{OUT}/_seg.wav'); sys.exit(0 if ok else 1)
