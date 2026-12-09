@@ -139,6 +139,7 @@ def main():
     ap.add_argument("--voice-id", default="")
     ap.add_argument("--stab", type=float, default=0.35)
     ap.add_argument("--style", type=float, default=0.4)
+    ap.add_argument("--variants", type=int, default=1, help="N озвучек блока с seed_of(id)+k, файлы <id>_v<k>")
     ap.add_argument("--gen-id", default="", help="generated_voice_id выбранного превью (создать голос из него)")
     ap.add_argument("--design-only", action="store_true", help="только превью (+previews.json), голос не создаётся")
     a = ap.parse_args()
@@ -147,6 +148,9 @@ def main():
     key = os.environ.get("ELEVENLABS_API_KEY", "").strip()
     lines = a.lines or os.path.join(HERE, f"lines_{a.lang}.txt")
     blocks = parse(lines)
+    a.variants = max(1, min(10, a.variants))
+    if a.variants > 1:
+        blocks = [b | {"id": f"{b['id']}_v{k}", "base": b["id"], "k": k} for b in blocks for k in range(a.variants)]
     total_chars = sum(len(b["text"]) for b in blocks)
     if total_chars > MAX_CHARS:
         raise SystemExit(f"в файле строк {total_chars} символов > {MAX_CHARS}")
@@ -156,7 +160,7 @@ def main():
     if a.limit:
         todo = todo[:a.limit]
     need = sum(credits(b["text"], a.model) for b in todo)
-    plan = {"lang": a.lang, "model": a.model, "blocks_total": len(blocks), "blocks_todo": len(todo),
+    plan = {"lang": a.lang, "model": a.model, "variants": a.variants, "blocks_total": len(blocks), "blocks_todo": len(todo),
             "chars_total": total_chars, "credits_needed": need, "with_guard": round(need * GUARD)}
     log("план:", json.dumps(plan, ensure_ascii=False))
 
@@ -192,7 +196,7 @@ def main():
     man["voice_id"] = vid
     settings = {"stability": a.stab, "similarity_boost": 0.75, "style": a.style, "speed": 1.0, "use_speaker_boost": True}
     for n, b in enumerate(todo, 1):
-        body = {"text": b["text"], "model_id": a.model, "voice_settings": settings, "seed": seed_of(b["id"])}
+        body = {"text": b["text"], "model_id": a.model, "voice_settings": settings, "seed": seed_of(b.get("base", b["id"])) + b.get("k", 0)}
         if not a.model.startswith("eleven_multilingual_v2"):   # у multilingual_v2 language_code не поддерживается
             body["language_code"] = a.lang
         r, h = el.call("POST", f"/v1/text-to-speech/{vid}/with-timestamps?output_format=mp3_44100_128", body)

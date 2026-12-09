@@ -9,6 +9,7 @@ on:
       vid: { description: 'готовый voice_id (пусто = нет)', default: '' }
       st: { description: 'stability,style (пусто = 0.35,0.4)', default: '' }
       model: { description: 'model id (пусто = multilingual_v2)', default: '' }
+      var: { description: 'вариантов на блок (1-10)', default: '1' }
       gen: { description: 'generated_voice_id превью (пусто = новый дизайн)', default: '' }
       dry: { description: 'dry-run без трат кредитов: 1/0', default: '1' }
 permissions:
@@ -31,6 +32,7 @@ jobs:
           GEN: '${{ inputs.gen }}'
           ST: '${{ inputs.st }}'
           MODEL: '${{ inputs.model }}'
+          VAR: '${{ inputs.var }}'
           LINESF: '${{ inputs.linesf }}'
           VID: '${{ inputs.vid }}'
         run: |
@@ -43,6 +45,7 @@ jobs:
           case "$VID" in ''|*[!A-Za-z0-9_-]*) ;; *) A+=(--voice-id "$VID");; esac
           case "$ST" in ''|*[!0-9.,]*) ;; *) A+=(--stab "${ST%,*}" --style "${ST#*,}");; esac
           case "$MODEL" in ''|*[!A-Za-z0-9_]*) ;; *) A+=(--model "$MODEL");; esac
+          case "$VAR" in ''|*[!0-9]*) ;; *) A+=(--variants "$VAR");; esac
           case "$GEN" in ''|*[!A-Za-z0-9_-]*) ;; *) A+=(--gen-id "$GEN");; esac
           set -o pipefail; python3 tools/eleven/make_bank.py "${A[@]}" 2>&1 | tee /tmp/el/run.log
       - name: Шифрование и выдача
