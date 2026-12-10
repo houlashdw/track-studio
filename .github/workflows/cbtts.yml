@@ -1,0 +1,42 @@
+name: cbtts
+# озвучка строк Chatterbox Multilingual (MIT) на бесплатной T4 Kaggle; свой текст зашифрован ключом in-key; результат зашифрован → ветка cbtts-out
+on:
+  workflow_dispatch:
+    inputs:
+      lyr: { description: 'JSON {lines:[{id,text}],variants:[{seed,ex,cfg}]}, зашифрованный tools/enc_lyr.py', default: '' }
+permissions:
+  contents: write
+concurrency: { group: ktrack, cancel-in-progress: false }   # ноутбук Kaggle один
+jobs:
+  r:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      KAGGLE_USERNAME: '${{ secrets.KAGGLE_USERNAME }}'
+      KAGGLE_KEY: '${{ secrets.KAGGLE_KEY }}'
+      MODAL_TOKEN_ID: '${{ secrets.MODAL_TOKEN_ID }}'
+      MODAL_TOKEN_SECRET: '${{ secrets.MODAL_TOKEN_SECRET }}'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.11' }
+      - name: Зависимости
+        run: |
+          sudo apt-get -qq update && sudo apt-get -qq install -y ffmpeg >/dev/null
+          pip install -q modal kaggle six
+          case "$KAGGLE_KEY" in KGAT*) echo "KAGGLE_API_TOKEN=$KAGGLE_KEY" >> $GITHUB_ENV;; esac
+      - name: Свой текст (расшифровка ключом из тома)
+        env: { LYR_ENC: '${{ inputs.lyr }}' }
+        run: |
+          umask 077; modal volume get ts-ace /keys/in.pem /tmp/in.pem >/dev/null
+          python3 -c "import os,base64,subprocess as S; k,e=os.environ['LYR_ENC'].split(':'); open('/tmp/lk','wb').write(base64.b64decode(k)); open('/tmp/le','wb').write(base64.b64decode(e)); p=S.run(['openssl','pkeyutl','-decrypt','-inkey','/tmp/in.pem','-pkeyopt','rsa_padding_mode:oaep','-in','/tmp/lk'],capture_output=True,check=True).stdout; S.run(['openssl','enc','-d','-aes-256-cbc','-pbkdf2','-iter','200000','-in','/tmp/le','-out','/tmp/job.json','-pass','pass:'+p.decode()],check=True)"
+          rm -f /tmp/in.pem /tmp/lk; echo "задание принято"
+      - name: Chatterbox на Kaggle
+        env: { PUSH_URL: 'https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git' }
+        run: mkdir -p /tmp/cb && python3 tools/cb_tts.py /tmp/job.json /tmp/cb 2>&1 | tail -80
+      - name: Шифрование и выдача
+        if: always()
+        run: |
+          bash tools/enc_out.sh /tmp/cb o
+          cd o && git init -q -b cbtts-out && git config user.name gha && git config user.email gha@users.noreply.github.com
+          git add -A && git commit -q -m "cbtts" && git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" cbtts-out
