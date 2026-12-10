@@ -72,6 +72,7 @@ jobs:
           umask 077; modal volume get ts-ace /keys/in.pem /tmp/in.pem >/dev/null
           python3 -c "import os,base64,subprocess as S; k,e=os.environ['LYR_ENC'].split(':'); open('/tmp/lk','wb').write(base64.b64decode(k)); open('/tmp/le','wb').write(base64.b64decode(e)); p=S.run(['openssl','pkeyutl','-decrypt','-inkey','/tmp/in.pem','-pkeyopt','rsa_padding_mode:oaep','-in','/tmp/lk'],capture_output=True,check=True).stdout; S.run(['openssl','enc','-d','-aes-256-cbc','-pbkdf2','-iter','200000','-in','/tmp/le','-out','/tmp/lyr.txt','-pass','pass:'+p.decode()],check=True)"
           rm -f /tmp/in.pem /tmp/lk; echo "свой текст: $(wc -l < /tmp/lyr.txt) строк"
+          python3 -c "t=open('/tmp/lyr.txt').read().split('\n=====\n'); [open('/tmp/lyr_%d.txt'%i,'w').write(x) for i,x in enumerate(t)]; print('вариантов текста:',len(t))"
       - name: Треки
         env: { GEMINI_API_KEY: '${{ secrets.GEMINI_API_KEY }}', MODE: '${{ inputs.mode }}', BEAT_PROMPT: '${{ inputs.beat }}', BEAT_SEED: '${{ inputs.bseed }}', CHROME: /usr/bin/google-chrome, STYLE: '${{ inputs.style }}', FXM: '${{ inputs.fx }}', PUSH_URL: 'https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git' }
         run: |
@@ -81,7 +82,7 @@ jobs:
             for V in on off; do
               case "$FXM" in on) [ $V = off ] && continue;; off) [ $V = on ] && continue;; esac
               if [ $V = off ]; then export TS_FX_OFF=1 TS_TAG=_base; else unset TS_FX_OFF; export TS_TAG=""; fi
-              T0=$(date +%s); python3 tools/ktrack.py "${PACK:-/tmp/nopack/x}" /tmp/tt "$S" "${{ inputs.genre }}" /tmp/lyr.txt "$ST" 2>&1 | grep -vE "^\s*$" | grep -vE "QUEUED|RUNNING" | tail -60 || echo "seed $S: ошибка"; echo "seed $S ($V): $(( $(date +%s) - T0 )) с"
+              T0=$(date +%s); python3 tools/ktrack.py "${PACK:-/tmp/nopack/x}" /tmp/tt "$S" "${{ inputs.genre }}" $( [ -f /tmp/lyr_$((I-1)).txt ] && echo /tmp/lyr_$((I-1)).txt || echo /tmp/lyr.txt ) "$ST" 2>&1 | grep -vE "^\s*$" | grep -vE "QUEUED|RUNNING" | tail -60 || echo "seed $S: ошибка"; echo "seed $S ($V): $(( $(date +%s) - T0 )) с"
             done
           done
           ls -la /tmp/tt

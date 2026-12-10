@@ -6,7 +6,7 @@ on:
       lyr: { description: 'JSON {lines:[{id,text}],variants:[{seed,ex,cfg}]}, зашифрованный tools/enc_lyr.py', default: '' }
 permissions:
   contents: write
-concurrency: { group: ktrack, cancel-in-progress: false }   # ноутбук Kaggle один
+concurrency: { group: cbtts, cancel-in-progress: false }   # свой слот: параллельно с ktrack (у Kaggle 2 GPU-сессии)
 jobs:
   r:
     runs-on: ubuntu-latest
