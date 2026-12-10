@@ -7,7 +7,7 @@ body.simple [data-tab="fx"], body.simple [data-tab="teach"], body.simple #lyrWra
 </style></head><body>
 <title>Трек Студия</title>
 <!-- TS-OTA -->
-<meta name="ts-version" content="23">
+<meta name="ts-version" content="24">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
@@ -224,6 +224,7 @@ body.clean #make{margin:0;font:600 16px var(--f-body);border-radius:12px;min-hei
 .nrow{display:flex;gap:8px;flex-wrap:wrap}.nrow button{flex:1}
 .seg2{grid-template-columns:repeat(2,1fr)}
 body:not(.localmode) #dirtLocRow,body:not(.localmode) #voxLocRow{display:none}
+#txtLoc{width:100%;box-sizing:border-box;background:var(--bg2,#14161c);color:inherit;border:1px solid var(--line,#333);border-radius:8px;padding:8px;font-size:13px;line-height:1.35;font-family:inherit;resize:vertical;min-height:84px}#voxLocRow[data-vox="off"] #txtLoc,#voxLocRow[data-vox="chop"] #txtLoc{display:none}
 body.localmode #langRow,body.localmode #lyrWrap,body.localmode #newOpts .tgl,body.localmode #cloudKey{display:none!important}
 #localInfo{font-size:12px;color:var(--mut);margin:0;word-break:break-word}
 </style>
@@ -589,7 +590,7 @@ const VOICE_PACK = { rows: 320, ids: ["af_heart", "jf_alpha", "af_sky", "af_jess
         <div class="seg3 nseg seg2" id="modeLoc" role="group" aria-label="Где собирать трек"><button type="button" data-v="local" class="on">Локально</button><button type="button" data-v="server">Сервер (с голосом)</button></div>
         <p class="hint" id="locHint" hidden>Локально: без интернета, CPU. По умолчанию инструментал; «Голос: Вокалоид» добавляет синтетический поющий голос по мелодии (слоги, без слов); «Нарезка» — короткие синтез-выкрики на стыках и в хуке. Живой ИИ-голос — в режиме «Сервер».</p>
         <div id="dirtLocRow"><span class="nlab">Грязь</span><div class="seg3 nseg" id="dirtLoc" role="group" aria-label="Грязь и искажения (локально)"><button type="button" data-v="clean">Чисто</button><button type="button" data-v="norm" class="on">Норм</button><button type="button" data-v="hard">Жёстко</button></div></div>
-        <div id="voxLocRow"><span class="nlab">Голос</span><div class="seg3 nseg seg2" id="voxLoc" role="group" aria-label="Голос (локально)"><button type="button" data-v="off" class="on">Нет</button><button type="button" data-v="voc">Вокалоид</button><button type="button" data-v="chop">Нарезка</button><button type="button" data-v="vc">Вокалоид + нарезка</button></div></div>
+        <div id="voxLocRow"><span class="nlab">Голос</span><div class="seg3 nseg seg2" id="voxLoc" role="group" aria-label="Голос (локально)"><button type="button" data-v="off" class="on">Нет</button><button type="button" data-v="voc">Вокалоид</button><button type="button" data-v="chop">Нарезка</button><button type="button" data-v="vc">Вокалоид + нарезка</button><button type="button" data-v="txt">Рэп / Текст</button></div><textarea id="txtLoc" rows="6" spellcheck="false" placeholder="Текст для голоса (режимы «Вокалоид» и «Рэп / Текст»). Строки куплета — по одной на строку; пустая строка или [hook] / [припев] — начало хука, [verse] / [куплет] — куплет. Без хука последние строки станут хуком. Ударение: заглавная гласная (дОма) или ё. Пусто — голос поёт слоги."></textarea></div>
         <label class="tgl" for="instrOn"><input type="checkbox" id="instrOn"><i></i><span>Только инструментал</span></label>
         <div id="langRow"><span class="nlab">Язык голоса</span><div class="seg3 nseg" id="cloudLangSeg"><button type="button" data-v="auto" class="on">Авто</button><button type="button" data-v="ja">日本語</button><button type="button" data-v="en">English</button></div></div>
       </div>
@@ -11294,6 +11295,176 @@ shine,сияние,glow,свечение,laser,лазер,prism,призма,cry
     for (let i = 0; i < notes.length; i++) { const n = notes[i], nx = notes[i + 1]; if (nx && nx.t - (n.t + n.d) < .05) n.d = Math.max(.06, Math.min(n.d, nx.t - n.t - nx.cd - .004)); else n.d = Math.max(.06, n.d * .97); n.syl = (n.c || '') + n.v1 + (n.v2 || ''); }
     return notes;
   }
+  /* ---------- v16: текст → фонемы → слоги → раскладка на сетку бита (ru/en, офлайн, правила + мини-словарь) ---------- */
+  const TX_RUF = new Set('и а но да не ни на в во с со к ко у о об от по за из до ты мы вы он она оно я же ли бы то что как где там тут все это для без над под при про ну уж вот так'.split(' '));
+  const TX_ENF = new Set('the a an and or but of to in on at is it i my me you your we he she they his her its be do so as if with for from by are was'.split(' '));
+  const RU_V = { 'а': 'a', 'о': 'o', 'у': 'u', 'э': 'e', 'ы': 'i', 'и': 'i', 'е': 'e', 'ё': 'o', 'ю': 'u', 'я': 'a' };
+  const RU_C = { 'б': 'b', 'в': 'v', 'г': 'g', 'д': 'd', 'ж': 'sh', 'з': 'z', 'к': 'k', 'л': 'l', 'м': 'm', 'н': 'n', 'п': 'p', 'р': 'r', 'с': 's', 'т': 't', 'ф': 'f', 'х': 'h', 'ч': 'ch', 'ш': 'sh', 'щ': 'sh' };
+  const TX_VL = new Set(['k', 'p', 's', 't', 'f', 'h', 'sh', 'ch']), TX_DEV = { b: 'p', v: 'f', g: 'k', d: 't', z: 's' }, TX_VOI = { p: 'b', k: 'g', t: 'd', s: 'z', f: 'v' };
+  const EN_DICT = {};
+  ('the:th a;a:a;an:a n;and:a n d;of:a v;to:t u;in:i n;on:o n;is:i z;it:i t;i:ai;my:m ai;me:m i;you:y u;your:y o r;we:w i;he:h i;she:sh i;they:th ei;his:h i z;her:h e r;be:b i;do:d u;so:s ou;no:n ou;oh:ou;yeah:y e;yo:y o;with:w i th;for:f o r;from:f r a m;by:b ai;up:a p;out:au t;all:o l;are:a r;was:w a z;what:w a t;when:w e n;where:w e r;who:h u;why:w ai;how:h au;now:n au;down:d au n;town:t au n;crown:k r au n;love:l a v;live:l i v;give:g i v;have:h a v;come:k a m;some:s a m;done:d a n;one:w a n;none:n a n;two:t u;three:th r i;four:f o r;five:f ai v;night:n ai t;light:l ai t;fight:f ai t;right:r ai t;sight:s ai t;tonight:t u n ai t;fire:f ai r;desire:d i z ai r;higher:h ai r;tire:t ai r;heart:h a r t;dark:d a r k;hard:h a r d;star:s t a r;car:k a r;far:f a r;bar:b a r;world:w e r l d;girl:g e r l;word:w e r d;work:w e r k;burn:b e r n;turn:t e r n;learn:l e r n;earth:e r th;hurt:h e r t;dead:d e d;head:h e d;bread:b r e d;said:s e d;say:s ei;way:w ei;day:d ei;play:p l ei;stay:s t ei;pray:p r ei;away:a w ei;again:a g e n;money:m a n i;honey:h a n i;baby:b ei b i;crazy:k r ei z i;lady:l ei d i;city:s i t i;pretty:p r i t i;never:n e v a r;ever:e v a r;could:k u d;would:w u d;should:sh u d;good:g u d;look:l u k;book:b u k;blood:b l a d;flood:f l a d;mood:m u d;food:f u d;cool:k u l;soul:s ou l;gold:g ou l d;cold:k ou l d;old:ou l d;told:t ou l d;hold:h ou l d;home:h ou m;alone:a l ou n;know:n ou;show:sh ou;grow:g r ou;low:l ou;slow:s l ou;flow:f l ou;go:g ou;gonna:g o n a;wanna:w o n a;gotta:g o t a;dont:d ou n t;cant:k a n t;wont:w ou n t;aint:ei n t;im:ai m;death:d e th;breath:b r e th;young:y a n;enough:i n a f;through:th r u;though:th ou;thought:th o t;tough:t a f;laugh:l a f;eyes:ai z;eye:ai;lie:l ai;die:d ai;cry:k r ai;sky:s k ai;fly:f l ai;try:t r ai;high:h ai;bright:b r ai t;mind:m ai n d;find:f ai n d;kind:k ai n d;blind:b l ai n d;behind:b i h ai n d;time:t ai m;mine:m ai n;shine:sh ai n;line:l ai n;life:l ai f;ride:r ai d;side:s ai d;inside:i n s ai d;wild:w ai l d;child:ch ai l d;smile:s m ai l;while:w ai l;this:th i s;that:th a t;them:th e m;then:th e n;there:th e r;here:h i r;were:w e r;been:b i n;into:i n t u;over:ou v a r;under:a n d a r;dream:d r i m;dreams:d r i m z;fall:f o l;walk:w o k;talk:t o k;water:w o t a r;paper:p ei p a r;people:p i p a l;little:l i t a l;beautiful:b y u t i f a l;music:m y u z i k;rain:r ei n;lights:l ai t s;ice:ai s;rice:r ai s;nice:n ai s;iron:ai a r n;real:r i l;feel:f i l;free:f r i;beat:b i t;street:s t r i t;feet:f i t;sleep:s l i p;deep:d i p;keep:k i p;cause:k o z;because:b i k o z;always:o l w ei z;maybe:m ei b i;only:ou n l i;also:o l s ou;every:e v r i;something:s a m th i n;nothing:n a th i n;anything:e n i th i n;everything:e v r i th i n;feelin:f i l i n;lovin:l a v i n').split(';').forEach((e) => { const k = e.indexOf(':'); EN_DICT[e.slice(0, k)] = e.slice(k + 1); });
+  const EN_EV = { ai: ['a', 'i'], ei: ['e', 'i'], au: ['a', 'u'], oi: ['o', 'i'], ou: ['o', 'u'] }, EN_VW = new Set(['a', 'i', 'u', 'e', 'o', 'ai', 'ei', 'au', 'oi', 'ou']);
+  function enRules(s) {   /* буквы → токены (гласные: a i u e o + дифтонги ai ei au oi ou; согласные из VCONS) */
+    const out = [], n = s.length, vow = (c) => 'aeiou'.includes(c), cons = (c) => c && /[a-z]/.test(c) && !'aeiouy'.includes(c);
+    let i = 0;
+    while (i < n) {
+      const c = s[i], r = s.slice(i), nx = s[i + 1] || '', n2 = s[i + 2] || '';
+      let m;
+      if (i === 0 && (m = /^(kn|wr|wh|gn|ps)/.exec(r))) { out.push({ kn: 'n', wr: 'r', wh: 'w', gn: 'n', ps: 's' }[m[1]]); i += 2; continue; }
+      if (/^tch/.test(r)) { out.push('ch'); i += 3; continue; } if (/^igh/.test(r)) { out.push('ai'); i += 3; continue; }
+      if (/^(tion|sion|cian)/.test(r)) { out.push('sh', 'a', 'n'); i += 4; continue; }
+      if (/^ch/.test(r)) { out.push('ch'); i += 2; continue; } if (/^sh/.test(r)) { out.push('sh'); i += 2; continue; } if (/^th/.test(r)) { out.push('th'); i += 2; continue; }
+      if (/^ph/.test(r)) { out.push('f'); i += 2; continue; } if (/^ck/.test(r)) { out.push('k'); i += 2; continue; } if (/^gh/.test(r)) { i += 2; continue; }
+      if (/^ng/.test(r)) { if (i + 2 >= n || cons(s[i + 2])) out.push('n'); else out.push('n', 'g'); i += 2; continue; } if (/^nk/.test(r)) { out.push('n', 'k'); i += 2; continue; }
+      if (/^qu/.test(r)) { out.push('k', 'w'); i += 2; continue; }
+      if (/^(ee|ea)/.test(r)) { out.push('i'); i += 2; continue; } if (/^oo/.test(r)) { out.push('u'); i += 2; continue; } if (/^ou/.test(r)) { out.push('au'); i += 2; continue; }
+      if (/^ow/.test(r)) { out.push(i + 2 >= n || !/[nld]/.test(n2) ? 'ou' : 'au'); i += 2; continue; }
+      if (/^(ai|ay|ei|ey)/.test(r)) { out.push('ei'); i += 2; continue; } if (/^(oi|oy)/.test(r)) { out.push('oi'); i += 2; continue; } if (/^(au|aw)/.test(r)) { out.push('o'); i += 2; continue; }
+      if (/^ie/.test(r)) { out.push(i + 2 >= n ? 'ai' : 'i'); i += 2; continue; } if (/^oa/.test(r)) { out.push('ou'); i += 2; continue; } if (/^(ue|ew|ui)/.test(r)) { out.push('u'); i += 2; continue; }
+      if (/^(ar)/.test(r)) { out.push('a', 'r'); i += 2; continue; } if (/^or/.test(r)) { out.push('o', 'r'); i += 2; continue; }
+      if (/^(er|ir|ur)/.test(r)) { out.push(i + 2 >= n && i > 0 ? 'a' : 'e', 'r'); i += 2; continue; }
+      if (/^le$/.test(r) && i > 0 && cons(s[i - 1])) { out.push('a', 'l'); i += 2; continue; }
+      if (c === 'e' && i === n - 1 && i > 1 && cons(s[i - 1])) { i++; continue; }   /* немое e */
+      if (vow(c)) {
+        const magic = cons(nx) && n2 === 'e' && (i + 3 === n); const L = { a: magic ? 'ei' : 'a', e: magic ? 'i' : 'e', i: magic ? 'ai' : 'i', o: magic ? 'ou' : 'o', u: magic ? 'u' : 'a' }[c];
+        if (c === 'u' && magic) out.push('y', 'u'); else out.push(L); i++; continue;
+      }
+      if (c === 'y') { if (i === 0) out.push('y'); else if (i === n - 1) out.push(n <= 3 ? 'ai' : 'i'); else out.push('i'); i++; continue; }
+      if (c === nx && cons(c)) { i++; continue; }   /* двойная согласная */
+      if (c === 'c') { out.push('eiy'.includes(nx) && nx ? 's' : 'k'); i++; continue; } if (c === 'g') { out.push(nx && 'ei'.includes(nx) && i > 0 ? 'd' : 'g'); if (nx && 'ei'.includes(nx) && i > 0) out.push('sh'); i++; continue; }
+      if (c === 'j') { out.push('d', 'sh'); i++; continue; } if (c === 'x') { out.push('k', 's'); i++; continue; } if (c === 'q') { out.push('k'); i++; continue; }
+      if (c === 's') { out.push(i > 0 && i < n - 1 && vow(s[i - 1]) && vow(nx) ? 'z' : 's'); i++; continue; }
+      if ('bdfhklmnprtvwz'.includes(c)) { out.push(c); i++; continue; }
+      i++;
+    }
+    return out;
+  }
+  function enPhones(w) {   /* → токены */
+    let s = w.toLowerCase().replace(/[^a-z]/g, ''); if (!s) return [];
+    if (EN_DICT[s]) return EN_DICT[s].split(' ');
+    if (s.length > 4 && /ing$/.test(s)) { let b = s.slice(0, -3); if (/(.)\1$/.test(b)) b = b.slice(0, -1); else if (EN_DICT[b + 'e']) b += 'e'; return enPhones(b).concat(['i', 'n']); }
+    if (s.length > 3 && /ed$/.test(s) && !EN_DICT[s]) { const b = s.slice(0, -1), p = enPhones(b), last = p[p.length - 1]; if (last === 't' || last === 'd') return p.concat(['i', 'd']); return p.concat([TX_VL.has(last) ? 't' : 'd']); }
+    if (s.length > 3 && /s$/.test(s) && !/(ss|us|is)$/.test(s)) { const p = enPhones(s.slice(0, -1)), last = p[p.length - 1]; if (['s', 'z', 'sh', 'ch'].includes(last)) return p.concat(['i', 'z']); return p.concat([TX_VL.has(last) ? 's' : 'z']); }
+    return enRules(s);
+  }
+  function ruPhones(w) {   /* → {it: [{c}|{v,v2,L,s}], mark: индекс ударной гласной или -1} */
+    const chars = [], U = w !== w.toUpperCase();
+    for (let i = 0; i < w.length; i++) { const ch = w[i]; if (ch === '́') { if (chars.length) chars[chars.length - 1].s = 1; continue; } const lo = ch.toLowerCase(); if (!/[а-яё]/.test(lo)) continue; chars.push({ c: lo, s: lo === 'ё' || (U && ch !== lo && i > 0) ? 1 : 0 }); }
+    const it = [], isV = (c) => RU_V[c] != null;
+    for (let i = 0; i < chars.length; i++) {
+      const { c, s } = chars[i], prev = i ? chars[i - 1].c : '';
+      if (c === 'ь' || c === 'ъ') continue;
+      if (isV(c)) { const afterV = !prev || isV(prev) || prev === 'ь' || prev === 'ъ'; const gl = (c === 'я' || c === 'ю' || c === 'ё') ? !(prev && 'жшчщц'.includes(prev)) : (c === 'е' && afterV); if (gl) it.push({ c: 'y' }); it.push({ v: RU_V[c], s, L: c }); }
+      else if (c === 'й') { const l = it[it.length - 1], nx = i + 1 < chars.length ? chars[i + 1].c : ''; if (l && l.v && !l.v2 && l.v !== 'i' && !isV(nx)) l.v2 = 'i'; else it.push({ c: 'y' }); }
+      else if (c === 'ц') { it.push({ c: 't' }, { c: 's' }); } else if (RU_C[c]) it.push({ c: RU_C[c] });
+    }
+    for (let i = it.length - 1; i >= 0; i--) {   /* оглушение/озвончение (справа налево) */
+      const x = it[i]; if (!x.c) continue; const nx = it[i + 1];
+      if (!nx) { if (TX_DEV[x.c]) x.c = TX_DEV[x.c]; } else if (nx.c) { if (TX_VL.has(nx.c) && TX_DEV[x.c]) x.c = TX_DEV[x.c]; else if (['b', 'g', 'd', 'z'].includes(nx.c) && TX_VOI[x.c]) x.c = TX_VOI[x.c]; }
+    }
+    return it;
+  }
+  const TX_ONS = (a, b) => (b === 'y') || (/^(r|l|w|v|n|m)$/.test(b) && /^(p|b|t|d|k|g|f|s|z|sh|th|v|h)$/.test(a)) || (/^(s|z|sh)$/.test(a) && /^(p|t|k|m|n|v|f|b|d|g|l|w)$/.test(b));
+  function txSyl(it, stMark, fn, lang, w) {   /* элементы слова → слоги; ударение: ё/метка → иначе по длине; безударные ru-гласные редуцируются */
+    const nuc = []; it.forEach((x, i) => { if (x.v) nuc.push(i); }); const n = nuc.length; if (!n) return null;
+    let st = -1; for (let k = 0; k < n; k++) if (it[nuc[k]].s) st = k;
+    if (st < 0 && !fn) { if (lang === 'ru') st = n <= 2 ? 0 : n <= 4 ? 1 : 2; else st = n === 1 ? 0 : n === 2 ? (/^(a|be|de|re|ex|in|un|con|com|dis|pre|pro|mis|en)/.test(w) && w.length >= 5 ? 1 : 0) : /tion$/.test(w) ? n - 2 : n === 3 ? 0 : 1; }
+    const out = [];
+    for (let k = 0; k < n; k++) {
+      const v = it[nuc[k]], a = k ? nuc[k - 1] + 1 : 0, b = nuc[k]; let on = [];
+      const run = it.slice(a, b).map((x) => x.c);
+      if (!k) on = run.slice(-3); else { let o = run.length ? [run[run.length - 1]] : []; while (o.length < 3 && run.length > o.length && TX_ONS(run[run.length - 1 - o.length], o[0])) o.unshift(run[run.length - 1 - o.length]); on = o; if (run.length > o.length && out.length) out[out.length - 1].cod = run.slice(0, run.length - o.length).slice(0, 2).join(' '); }
+      let V = v.v; const stress = k === st;
+      if (!stress && lang === 'ru' && n > 0) { if (v.L === 'о') V = 'a'; else if (v.L === 'е' || v.L === 'я') V = 'i'; }
+      out.push({ on: on.join(' '), v: V, v2: v.v2 || null, cod: '', st: stress, w });
+    }
+    const tail = it.slice(nuc[n - 1] + 1).map((x) => x.c); if (tail.length) out[n - 1].cod = tail.slice(0, 3).join(' ');
+    return out;
+  }
+  function txG2P(text) {   /* строка → {syl: [{on,v,v2,cod,st,w,wf,wl}], lang} ; слова без гласных («в», «к») прилипают к соседу, цифры/символы пропускаются */
+    const words = String(text || '').match(/[A-Za-zА-Яа-яЁё́']+/g) || []; let cy = 0, la = 0; for (const x of words) { if (/[А-Яа-яЁё]/.test(x)) cy++; else la++; }
+    const syl = []; let pro = [];
+    words.forEach((raw, wi) => {
+      const ru = /[А-Яа-яЁё]/.test(raw), w = raw.replace(/'/g, '').toLowerCase(); let ss;
+      if (ru) { const it = ruPhones(raw.replace(/'/g, '')), fn = TX_RUF.has(w); ss = txSyl(it, -1, fn, 'ru', w); if (!ss) { pro = pro.concat(it.filter((x) => x.c).map((x) => x.c)); return; } }
+      else { const p = enPhones(w), it = []; for (let i = 0; i < p.length; i++) { const t = p[i]; if (EN_VW.has(t)) { const d = EN_EV[t]; it.push({ v: d ? d[0] : t, v2: d ? d[1] : null, L: t }); } else if (VCONS[t]) it.push({ c: t }); } ss = txSyl(it, -1, TX_ENF.has(w), 'en', w); if (!ss) { pro = pro.concat(it.filter((x) => x.c).map((x) => x.c)); return; } }
+      if (pro.length) { ss[0].on = pro.concat(ss[0].on ? ss[0].on.split(' ') : []).slice(-3).join(' '); pro = []; }
+      ss.forEach((q, k) => { q.wf = k === 0; q.wl = k === ss.length - 1; q.wi = wi; syl.push(q); });
+    });
+    if (pro.length && syl.length) { const l = syl[syl.length - 1]; l.cod = (l.cod ? l.cod.split(' ') : []).concat(pro).slice(0, 2).join(' '); }
+    return { syl, lang: cy >= la ? 'ru' : 'en', nw: words.length };
+  }
+  function txParse(text) {   /* блоки: [hook]/[припев]/[chorus] и [verse]/[куплет] или пустая строка (куплет → хук → куплет …); нет хука → последние 1–2 строки */
+    const blocks = []; let cur = null, blank = true;
+    const open = (k, tag) => { cur = { k, tag: !!tag, lines: [] }; blocks.push(cur); };
+    for (const raw of String(text || '').replace(/\r/g, '').split('\n')) {
+      let t = raw.trim(), m = /^\[\s*([^\]]*?)\s*\]\s*(.*)$/.exec(t);
+      if (m) { const g = m[1].toLowerCase(), k = /hook|chorus|припев|хук/.test(g) ? 'hook' : /verse|куплет|вер[сз]/.test(g) ? 'verse' : null; if (k) { open(k, 1); blank = false; t = m[2].trim(); if (!t) continue; } else t = m[2].trim(); }
+      if (!t) { blank = true; continue; }
+      if (!/[A-Za-zА-Яа-яЁё]/.test(t)) continue;
+      if (!cur) open('verse'); else if (blank && cur.lines.length) open(cur.k === 'verse' ? 'hook' : 'verse');
+      blank = false; cur.lines.push(t);
+    }
+    const bl = blocks.filter((b) => b.lines.length), all = [].concat(...bl.map((b) => b.lines)); let verse = [].concat(...bl.filter((b) => b.k === 'verse').map((b) => b.lines)), hooks = bl.filter((b) => b.k === 'hook').map((b) => b.lines), inf = false;
+    if (!hooks.length && all.length) { inf = true; if (all.length >= 3) { const h = all.slice(-Math.min(2, Math.floor(all.length / 3) + 1)); hooks = [h]; verse = all.slice(0, all.length - h.length); } else hooks = [all.slice(-1)]; }
+    if (!verse.length) verse = hooks[0] ? hooks[0].slice() : [];
+    return { verse, hooks, all, inferred: inf };
+  }
+  const TXFLOW = { darkphonk: ['stopstart', 'straight'], rage: ['double', 'triplet'], plugg: ['triplet', 'straight'], lofi: ['lazy', 'straight'], drill: ['drill', 'triplet'], glitchcore: ['stopstart', 'double'], hyperpop: ['double', 'straight'], jump: ['double', 'straight'], cinematic: ['lazy', 'straight'], dnb: ['double', 'straight'], ambient: ['lazy', 'lazy'], experimental: ['stopstart', 'triplet', 'drill', 'double'] };
+  const TXTPL = { straight: [0, 2, 4, 6, 8, 10, 12, 14], lazy: [0, 4, 6, 8, 12, 14], drill: [0, 3, 6, 8, 11, 14], stopstart: [0, 1, 2, 3, 8, 10, 11, 14], double: [0, 1, 2, 4, 5, 6, 8, 9, 10, 12, 13, 14], triplet: [0, 3, 6, 9, 12, 15] }, TXGAP = { straight: 2, lazy: 3.2, drill: 2.7, stopstart: 1.8, double: 1.4, triplet: 2.7 };
+  function txtFlow(S, V) {
+    const R = mkR(V.sd + 71), id = S.prof.id, base = (S.genre === 'drill' || (S.bdna && S.bdna.style === 'drill')) ? TXFLOW.drill : (TXFLOW[id] || TXFLOW.experimental); return { a: base[0], b: base[1] || base[0], pb: .3 + .2 * R() };
+  }
+  function txtPlan(S, E, V) {   /* → ноты-слоги [{t,d,m,vel,c,cc,cd,v1,v2,hook,ver,last,txt,st,...}] + .txi; слог ↔ позиция сетки 1/16 (динамическое программирование: ударные — на кик/снейр/сильные доли) */
+    const spb = S.spb, sd = spb / 16, sw = S.swing || 0, R = mkR(V.sd + 29), stepT = (bar, st) => bar * spb + st * sd + (st % 2 ? sw * sd : 0), tx = V.txt || {}, doc = txParse(tx.s), FL = txtFlow(S, V);
+    const ks = new Map(), ldm = new Map(); for (const e of E.drums) { if (e.id !== 'kick' && e.id !== 'snare' && e.id !== 'clap') continue; let bs = 0, bd = 1e9; for (let s = 0; s < 16; s++) { const d = Math.abs(stepT(e.b, s) - e.t); if (d < bd) { bd = d; bs = s; } } if (bd < sd * .6) { const k = e.b * 16 + bs, o = ks.get(k); if (!o || e.id === 'kick' || e.id === 'snare') ks.set(k, { t: e.t, id: e.id }); } }
+    const lead = E.inst.filter((e) => e.ld).sort((a, b) => a.t - b.t); for (const e of lead) { const b = Math.floor(e.t / spb + .02); let bs = 0, bd = 1e9; for (let s = 0; s < 16; s++) { const d = Math.abs(stepT(b, s) - e.t); if (d < bd) { bd = d; bs = s; } } if (bd < sd * .45) ldm.set(b * 16 + bs, 1); }
+    const reg = V.reg == null ? 60 : V.reg, secOf = (t) => E.secs.find((s) => t >= s.t0 - 1e-6 && t < s.t1 - 1e-6); const hm = []; for (const e of lead) { const sc = secOf(e.t); if (sc && sc.name === 'hook') hm.push(e.m); } hm.sort((a, b) => a - b); const med = hm.length ? hm[hm.length >> 1] : reg; let sh = 0; while (med + sh > reg + 6) sh -= 12; while (med + sh < reg - 6) sh += 12;
+    const leadM = (t) => { let lo = 0, hi = lead.length - 1, r = -1; while (lo <= hi) { const m = (lo + hi) >> 1; if (lead[m].t <= t + .04) { r = m; lo = m + 1; } else hi = m - 1; } if (r < 0) r = 0; if (!lead.length) return reg; let m = lead[r].m + sh; while (m > reg + 9) m -= 12; while (m < reg - 12) m += 12; return m; };
+    const t0 = 47 + ((((S.root - 47) % 12) + 12) % 12), sc = S.scale || [0, 2, 3, 5, 7, 8, 10], U = [...new Set([sc[sc.length - 1] - 12, 0, sc[1], sc[2]].filter((x) => x >= -3 && x <= 4))].sort((a, b) => a - b), it0 = U.indexOf(0);
+    const notes = [], info = { lines: 0, syl: 0, lang: '', dropped: 0, nSt: 0, hit: 0, exact: 0, errMs: 0, flows: {} }; let lang0 = 'ru', cy = 0, la = 0; for (const l of doc.all) for (const ch of l) { if (/[А-Яа-яЁё]/.test(ch)) cy++; else if (/[A-Za-z]/.test(ch)) la++; } info.lang = cy >= la ? 'ru' : 'en';
+    const cache = new Map(), sylOf = (line) => { if (!cache.has(line)) cache.set(line, txG2P(line).syl); return cache.get(line).map((x) => Object.assign({}, x)); };
+    const ctot = (s) => { let t = 0; const k = s ? s.split(' ') : []; for (const x of k) t += VCONS[x].cd * (k.length > 1 ? .8 : 1); return t; };
+    let vp = 0, hp = 0, hi = 0, slotId = 0, nVerse = 0;
+    for (const sec of E.secs) {
+      if (sec.name !== 'verse' && sec.name !== 'hook') continue; const isH = sec.name === 'hook', bar0 = Math.round(sec.t0 / spb), bars = Math.max(1, Math.round((sec.t1 - sec.t0) / spb));
+      const per = isH ? 99 : bars >= 16 ? 8 : 4, lb = isH ? (bars >= 8 ? 2 : 1) : Math.max(1, Math.min(2, Math.floor(bars / per))), nSlots = isH ? Math.floor(bars / lb) : Math.min(per, Math.floor(bars / lb));
+      let hookL = null; if (isH) { hookL = doc.hooks[Math.min(hi, doc.hooks.length - 1)] || doc.verse; hi++; } if (!isH) nVerse++;
+      for (let k = 0; k < nSlots; k++) {
+        const line = isH ? hookL[k % hookL.length] : doc.verse[(vp++) % doc.verse.length]; if (!line) continue;
+        let sy = sylOf(line); if (!sy.length) continue; const W = lb * 16 - 2, b0 = bar0 + k * lb;
+        while (sy.length > Math.floor(W * .92)) {   /* ужимаем: склеиваем безударные */
+          let bi = -1; for (let j = sy.length - 2; j >= 0; j--) if (!sy[j].st && !sy[j].wl) { bi = j; break; } if (bi < 0) for (let j = sy.length - 1; j >= 0; j--) if (!sy[j].st && !(sy[j].wf && sy[j].wl && j === sy.length - 1)) { bi = j; break; } if (bi < 0) bi = 0;
+          const q = sy[bi]; if (!q.wf && bi > 0 && sy[bi - 1].wi === q.wi) { const p = sy[bi - 1]; p.cod = (p.cod ? p.cod.split(' ') : []).concat(q.on ? q.on.split(' ') : []).slice(0, 2).join(' '); p.wl = q.wl; } else if (!q.wl && sy[bi + 1] && sy[bi + 1].wi === q.wi) { const nx = sy[bi + 1]; nx.on = (q.on ? q.on.split(' ') : []).concat(nx.on ? nx.on.split(' ') : []).slice(-3).join(' '); nx.wf = q.wf; }
+          sy.splice(bi, 1); info.dropped++;
+        }
+        const n = sy.length, flow = R() < FL.pb ? FL.b : FL.a, tpl = new Set(TXTPL[flow]), ge = W / n, gp = TXGAP[flow], tg = clampv(.4 * gp + .6 * ge, 1, 6); info.flows[flow] = (info.flows[flow] || 0) + 1;
+        const posC = (j, p) => { const bar = b0 + (p >> 4), st = p & 15, g = bar * 16 + st, kk = ks.has(g), ll = ldm.has(g), s = sy[j].st || sy[j].wf && sy[j].wl && !TX_ENF.has(sy[j].w) && !TX_RUF.has(sy[j].w);
+          let c = s ? (kk ? 0 : ll && isH ? .5 : st === 0 ? .35 : st === 8 ? .5 : (st === 4 || st === 12) ? .7 : st % 2 === 0 ? 1.3 : 2.3) : (kk ? .8 : ll && isH ? .3 : st % 2 ? .35 : .2);
+          if (!tpl.has(st) && !(flow === 'triplet' && p % 3 === 0) && !kk) c += .6; else c -= .15; if (j === 0) c += .25 * p; if (j === n - 1) c += .4 * Math.max(0, W - 4 - p); return c + (R() - .5) * .1; };
+        const INF = 1e9, D = [], P = []; for (let j = 0; j < n; j++) { D.push(new Float64Array(W).fill(INF)); P.push(new Int16Array(W).fill(-1)); }
+        for (let p = 0; p <= W - n; p++) D[0][p] = posC(0, p);
+        for (let j = 1; j < n; j++) for (let p = j; p <= W - (n - j); p++) { const pc = posC(j, p), within = sy[j - 1].wi === sy[j].wi; let best = INF, bq = -1; for (let q = j - 1; q < p; q++) { if (D[j - 1][q] >= INF) continue; const g = p - q, gap = .3 * (g - tg) * (g - tg) / tg + (within ? .5 * Math.max(0, g - 2) : 0) + (g === 1 && flow !== 'double' && flow !== 'stopstart' ? .9 : 0), c = D[j - 1][q] + gap; if (c < best) { best = c; bq = q; } } if (bq >= 0) { D[j][p] = best + pc; P[j][p] = bq; } }
+        let bp = -1, bc = INF; for (let p = n - 1; p < W; p++) if (D[n - 1][p] < bc) { bc = D[n - 1][p]; bp = p; } if (bp < 0) continue;
+        const pos = new Array(n); for (let j = n - 1, p = bp; j >= 0; j--) { pos[j] = p; p = P[j][p]; }
+        const tms = pos.map((p) => { const bar = b0 + (p >> 4), st = p & 15, g = stepT(bar, st), e = ks.get(bar * 16 + st); return e && Math.abs(e.t - g) < .012 ? e.t : g; });
+        /* высота */
+        const ty = ['fall', 'arch', 'flat'][Math.floor(R() * 3)], ms = pos.map((p, j) => { if (isH) return leadM(tms[j]); const fr = n > 1 ? j / (n - 1) : 1, lv = ty === 'fall' ? 1 - fr : ty === 'arch' ? 1 - Math.abs(2 * fr - 1) : .5; let ix; if (j === n - 1) ix = it0; else if (sy[j].st) ix = it0 + Math.round(lv * (U.length - 1 - it0) + (R() < .3 ? 1 : 0)); else ix = it0 + (lv > .6 && R() < .4 ? 1 : 0) - (R() < .3 ? 1 : 0); return t0 + U[clampv(ix, 0, U.length - 1)]; });
+        /* длительности и согласные */
+        const cdA = [], dA = [], ccA = []; for (let j = 0; j < n; j++) { const gp0 = j ? tms[j] - tms[j - 1] : 1, on = ctot(sy[j].on), cdv = Math.min(on, Math.max(.012, gp0 * .5)); cdA.push(on > 0 ? cdv : 0); ccA.push(sy[j].cod); }
+        for (let j = 0; j < n; j++) { const last = j === n - 1; let d; if (last) { const room = (lb * 16 - pos[j] - 1) * sd; d = Math.min(spb * .8, Math.max(.2, room * .95)); } else { const gap = tms[j + 1] - tms[j]; d = (gap - cdA[j + 1] - ctot(ccA[j]) - .006) * (flow === 'stopstart' || flow === 'double' ? .88 : .96); if (d < .07 && ccA[j]) { ccA[j] = ''; d = (gap - cdA[j + 1] - .006) * .92; } d = Math.max(.045, d); } dA.push(d); }
+        slotId++;
+        for (let j = 0; j < n; j++) {
+          const q = sy[j], bar = b0 + (pos[j] >> 4), st = pos[j] & 15, g = stepT(bar, st), gi = bar * 16 + st, kk = ks.has(gi), nb = ks.has(gi - 1) || ks.has(gi + 1);
+          const o = { t: tms[j], d: dA[j], m: ms[j], vel: q.st ? .95 : .72, hook: isH, ver: !isH, bar, ph: slotId, k: j, leg: false, last: j === n - 1, c: q.on, cc: ccA[j], cd: cdA[j] || 0, v1: q.v, v2: q.v2, txt: 1, st: q.st, step: st, dbl: isH && (q.st || j === n - 1), syl: (q.on || '') + q.v + (q.v2 || '') + (ccA[j] || '') };
+          notes.push(o); info.syl++; info.errMs = Math.max(info.errMs, Math.abs(o.t - g) * 1000); if (q.st) { info.nSt++; if (kk) info.exact++; if (kk || nb) info.hit++; }
+        }
+        info.lines++;
+      }
+    }
+    info.hit = info.nSt ? +(info.hit / info.nSt).toFixed(3) : 0; info.exact = info.nSt ? +(info.exact / info.nSt).toFixed(3) : 0; info.errMs = +info.errMs.toFixed(1); info.flow = FL.a + (FL.b !== FL.a ? '/' + FL.b : ''); info.dbl = notes.filter((n) => n.dbl).length;
+    notes.txi = info; return notes;
+  }
   /* ---------- v13: «выкрики-нарезка» — короткие синтезированные вставки (ad-lib / vocal chop), только наш формантный синтез ---------- */
   const CHX = [
     { id: 'ya', k: 'o', s: [{ c: 'y', v: 'a', d: .15, dm: 0 }] }, { id: 'yo', k: 'o', s: [{ c: 'y', v: 'o', d: .16, dm: 0 }] },
@@ -11356,15 +11527,16 @@ shine,сияние,glow,свечение,laser,лазер,prism,призма,cry
     return out.sort((a, b) => a.t - b.t);
   }
   function voxRender(S, E, V, N, sungOn, chopOn) {   /* → {L,R, sr, sd, notes, chops}: сырой голос (до обработки) + посылки; sungOn — пропетая линия, chopOn — вставки-выкрики (v13) */
-    sungOn = sungOn !== false; const R = mkR(V.sd + 17), plan = voxPlan(S, E, V), notes = sungOn ? plan : [], vL = new Float32Array(N), vR = new Float32Array(N), sgR = new Uint8Array(N), sgD = new Uint8Array(N), hL = new Float32Array(N), hR = new Float32Array(N), gl = S.prof.glitch || 0; let ph = 0, prev = null, nh = 0;
+    sungOn = sungOn !== false; const R = mkR(V.sd + 17), plan = V.txt && V.txt.s && sungOn !== false ? txtPlan(S, E, V) : voxPlan(S, E, V), notes = sungOn ? plan : [], vL = new Float32Array(N), vR = new Float32Array(N), sgR = new Uint8Array(N), sgD = new Uint8Array(N), hL = new Float32Array(N), hR = new Float32Array(N), gl = S.prof.glitch || 0; let ph = 0, prev = null, nh = 0;
     const put = (X, Y, x, i0, g, pan) => { const ang = (pan + 1) * Math.PI / 4, gl_ = Math.cos(ang) * g, gr = Math.sin(ang) * g; for (let i = 0; i < x.length; i++) { const j = i0 + i; if (j >= 0 && j < N) { X[j] += x[i] * gl_; Y[j] += x[i] * gr; } } };
     for (const n of notes) {
-      const o = { t: n.t, d: n.d, m: n.m, vel: n.vel, c: n.c, cd: n.cd, v1: n.v1, v2: n.v2, g0: n.leg && prev ? clampv(prev.m - n.m, -1, 1) : 0, ph0: n.leg && prev ? prev.ph : null, dc: 0 };
+      const o = { t: n.t, d: n.d, m: n.m, vel: n.vel, c: n.c, cc: n.cc, cd: n.cd, v1: n.v1, v2: n.v2, g0: n.leg && prev ? clampv(prev.m - n.m, -1, 1) : 0, ph0: n.leg && prev ? prev.ph : null, dc: 0 };
       const r = vxNote(V, o, R); ph = r.ph; prev = { m: n.m, ph };
       if (n.last && n.d >= .16 && gl > .25 && R() < .45) { if (R() < .5 && n.d >= .3) vxTapeStop(r.x, Math.floor(Math.min(.25, n.d * .8) * SR)); else vxStutter(r.x, Math.floor((r.x.length - .3 * SR) > 0 ? r.x.length - .3 * SR : 0), Math.floor(.06 * SR)); n.fxn = 1; }
-      put(vL, vR, r.x, r.i0, n.ver ? .72 : 1, 0);
+      put(vL, vR, r.x, r.i0, n.txt ? (n.hook ? 1 : .82) : n.ver ? .72 : 1, 0);
+      if (n.txt && n.dbl) { const hv = Object.assign({}, V, { fs: V.fs * .96, tf: V.tf * .85, vd: 0 }), q = vxNote(hv, { t: n.t, d: n.d, m: n.m - 12 < 40 ? n.m : n.m - 12, vel: n.vel * .9, c: n.c, cc: n.cc, cd: n.cd, v1: n.v1, v2: n.v2, g0: 0, ph0: null, dc: 0 }, R); put(hL, hR, q.x, q.i0, dbg(V.dv == null ? -9 : V.dv), (nh++ % 2 ? .45 : -.45)); }   /* v16: дубль хука (октава ниже, −9 дБ) */
       const s0 = Math.max(0, r.i0), s1 = Math.min(N, r.i0 + r.x.length + (n.last ? Math.floor(.25 * SR) : 0)), rk = 1.5 - .5 * (V.mix == null ? 1 : V.mix), rs = Math.min(255, Math.round(V.rs * rk * (n.last ? 1.5 : 1) * 250)), ds = Math.min(255, Math.round(V.ds * (n.last ? 3.2 : .3) * 250)); const onE = Math.round(n.t * SR) + Math.floor(.05 * SR); for (let i = s0; i < s1; i++) { const rr = i < onE ? Math.round(rs * .25) : rs; if (sgR[i] < rr) sgR[i] = rr; if (sgD[i] < ds) sgD[i] = ds; }   /* v12: на онсете (согласная + 50 мс) почти нет ревера */
-      if (n.hook && n.d >= .24 && !n.fxn && n.m - 12 >= 40) {   /* гармония на хуке: октава или терция, только гласные, тише и в стороне */
+      if (n.hook && !n.txt && n.d >= .24 && !n.fxn && n.m - 12 >= 40) {   /* гармония на хуке: октава или терция, только гласные, тише и в стороне */
         const t3 = S.pent ? (S.pent.includes((((n.m + 3 - S.root) % 12) + 12) % 12) ? 3 : 4) : (/min|phryg|dor|harm|мин|фриг|дор/i.test(String(S.mode) + String(S.modeRu)) ? 3 : 4), hm = V.harm === 'oct' ? n.m - 12 : n.m + t3 - 12;   /* ниже основного голоса, не выше */
         const hv = Object.assign({}, V, { fs: V.fs * .96, tf: V.tf * .8, vd: 0 }), q = vxNote(hv, { t: n.t, d: n.d, m: hm, vel: n.vel * .9, c: '', cd: 0, v1: n.v1, v2: null, g0: 0, ph0: null, dc: 0 }, R); put(hL, hR, q.x, q.i0, dbg(V.hv), (nh++ % 2 ? .45 : -.45)); }
     }
@@ -11375,7 +11547,7 @@ shine,сияние,glow,свечение,laser,лазер,prism,призма,cry
         if (c.fx === 'pp') put(vL, vR, c.x, i0 + Math.round(S.spb / 8 * SR), g * .45, -c.pan);
         const thr = c.fx === 'thr', s1 = Math.min(N, i0 + c.x.length + Math.floor((thr ? .5 : .12) * SR)), rs = thr ? 120 : 45, ds = thr ? 150 : c.fx === 'pp' ? 40 : 12; for (let i = Math.max(0, i0); i < s1; i++) { if (sgR[i] < rs) sgR[i] = rs; if (sgD[i] < ds) sgD[i] = ds; } }
     }
-    return { L: vL, R: vR, sgR, sgD, notes, chops };
+    return { L: vL, R: vR, sgR, sgD, notes, chops, txi: sungOn && plan.txi ? plan.txi : null };
   }
   function voxEQ(M, V) {   /* v12: срез 300 Гц (−2,5 дБ), присутствие 2,8 кГц, воздух 5 кГц, затем мягкий компрессор 2,2:1 (слоги ровнее) */
     const mx = V.mix == null ? 1 : V.mix; runBq(M, biq('pk', 300, .9, -2.5), M); runBq(M, biq('pk', 1900, .8, 2.5 * (.5 + .5 * mx)), M); runBq(M, biq('pk', 3000, .9, 7 * (.5 + .5 * mx)), M); runBq(M, biq('hs', 4800, .7071, 3), M);
@@ -11432,14 +11604,15 @@ shine,сияние,glow,свечение,laser,лазер,prism,призма,cry
     for (let i = 0; i < N; i++) { mL[i] = mL[i] * duM[i] + pL[i] * duP[i]; mR[i] = mR[i] * duM[i] + pR[i] * duP[i]; bs[i] *= duB[i]; }
     const voxOn = opts.vox != null ? !!opts.vox : !!P.vox, chopOn = opts.chop != null ? !!opts.chop : !!P.chop; let vx = null, VP = null;
     if (voxOn || chopOn) {   /* v10: вокалоид-голос; параметры хранятся в spec.vox (повтор seed N) */
-      prog(.66, 'Голос…'); await tick(); VP = S.spec && S.spec.vox ? S.spec.vox : voxParams(S); if (opts.voxReg != null) VP.reg = opts.voxReg; if (opts.voxMix != null) VP.mix = opts.voxMix; if (S.spec) S.spec.vox = VP; const tv0 = performance.now(); vx = voxRender(S, E, VP, N, voxOn, chopOn); vx.tr = performance.now() - tv0; vx.sung = voxOn; vx.chopOn = chopOn; E.vox = vx.notes.map((n) => ({ t: n.t, d: n.d, m: n.m, v: n.vel, k: 'sung' })).concat(vx.chops.map((c) => ({ t: c.t, d: c.x.length / SR, m: c.m, v: .8, k: 'chop', id: c.id })));
+      prog(.66, 'Голос…'); await tick(); VP = S.spec && S.spec.vox ? S.spec.vox : voxParams(S); if (opts.voxReg != null) VP.reg = opts.voxReg; if (opts.voxMix != null) VP.mix = opts.voxMix; if (S.spec) S.spec.vox = VP;
+      if (voxOn) { const T = opts.txt != null ? String(opts.txt) : (VP.txt && VP.txt.s) || ''; if (/[A-Za-zА-Яа-яЁё]{2}/.test(T)) { let h = 2166136261; for (let i = 0; i < T.length; i++) h = Math.imul(h ^ T.charCodeAt(i), 16777619); VP.txt = { s: T.slice(0, 2400), h: (h >>> 0).toString(16) }; } else if (opts.txt != null) delete VP.txt; }   /* v16: текст пользователя; хранится в spec.vox.txt (повтор seed N) */ const tv0 = performance.now(); vx = voxRender(S, E, VP, N, voxOn, chopOn); vx.tr = performance.now() - tv0; vx.sung = voxOn; vx.chopOn = chopOn; E.vox = vx.notes.map((n) => ({ t: n.t, d: n.d, m: n.m, v: n.vel, k: 'sung' })).concat(vx.chops.map((c) => ({ t: c.t, d: c.x.length / SR, m: c.m, v: .8, k: 'chop', id: c.id })));
     }
     E.fx.push(...planXfx(E, S)); applyFx(E, [mL, mR, bs], S);
     if (vx) {
       const tv1 = performance.now(), vact = voxBus(vx, S, E, VP, kicks, N); vx.tb = performance.now() - tv1; let ea = 0, c = 0; for (const sc of E.secs) if (sc.name === 'hook') for (let i = Math.floor(sc.t0 * SR); i < Math.min(N, Math.floor(sc.t1 * SR)); i += 3) { ea += mL[i] * mL[i]; c++; }
       const rh = Math.sqrt(ea / Math.max(1, c)), rmsB = (x) => { let a = 0, n = 0; for (let i = 0; i < x.length; i += 3) { a += x[i] * x[i]; n++; } return 10 * Math.log10(a / Math.max(1, n) + 1e-12); };
       const tD = -15.5 + S.prof.bal[0], tB = (S.heavy ? -14.5 : -16) + S.prof.bal[1], tM = -18.5 + S.prof.bal[2], tot = 10 * Math.log10(Math.pow(10, tD / 10) + Math.pow(10, tB / 10) + Math.pow(10, tM / 10)), gM0 = tM - rmsB(mL);   /* оценка итогового баланса: голос ставим относительно ВСЕГО микса в хуке (сумма шин по целевым RMS + ~1,5 дБ хука), не только музыкальной шины */
-      const vpd = Math.floor(.04 * SR), svv = opts.keepStems ? new Float32Array(N) : null, gv = clampv(dbg(tot + 1.5 + VP.lv - gM0 + (voxOn ? 0 : -5.5)) / (vact + 1e-9), 0, 40), L2 = vx.L, R2 = vx.R; let bad = 0;
+      const vpd = Math.floor(.04 * SR), svv = opts.keepStems ? new Float32Array(N) : null, gv = clampv(dbg(tot + 1.5 + VP.lv - gM0 + (voxOn ? (vx.txi ? 1.5 : 0) : -5.5)) / (vact + 1e-9), 0, 40), L2 = vx.L, R2 = vx.R; let bad = 0;
       for (let i = 0; i < N; i++) { const a = L2[i] * gv, b = R2[i] * gv; if (!isFinite(a) || !isFinite(b)) { L2[i] = R2[i] = 0; bad++; continue; } L2[i] = a; R2[i] = b; const m = (a + b) * .5, sr = vx.sgR[i], sd = vx.sgD[i]; if (sr && i + vpd < N) { snd[i + vpd] += m * sr / 250; if (svv) svv[i + vpd] += m * sr / 250; } if (sd) dsn[i] += m * sd / 250; }
       vx.sv = svv; vx.gv = gv; vx.bad = bad; vx.vact = vact; vx.rh = rh;
       {   /* v11: музыка (лид/арп/пэд) уступает голосу 1,5–4 кГц, пока он звучит: ≈ −2,5 дБ в полосе, быстрая атака, мягкий релиз (без «дыхания») */
@@ -11447,7 +11620,7 @@ shine,сияние,glow,свечение,laser,лазер,prism,призма,cry
         for (let i = 0; i < N; i++) { const a = Math.abs((L2[i] + R2[i]) * .5); ev += (a > ev ? ka : kr) * (a - ev); env[i] = Math.min(1, ev / ref); }
         for (const X of [mL, mR]) { const bp = runBq(runBq(X, biq('hp', 1500, .7071, 0)), biq('lp', 4000, .7071, 0)); for (let i = 0; i < N; i++) X[i] -= dip * env[i] * bp[i]; }
         vx.td = performance.now() - td0; }
-      if (opts.keepStems) window.TSL.lastVox = { chops: vx.chops.map((c) => ({ t: c.t, d: c.x.length / SR, id: c.id, kind: c.kind, fx: c.fx, ch: c.ch, sec: c.sec, m: c.m })), notes: vx.notes.map((n) => ({ t: n.t, d: n.d, m: n.m, c: n.c, v1: n.v1, v2: n.v2, hook: n.hook, k: n.k })), params: VP };
+      if (opts.keepStems) window.TSL.lastVox = { chops: vx.chops.map((c) => ({ t: c.t, d: c.x.length / SR, id: c.id, kind: c.kind, fx: c.fx, ch: c.ch, sec: c.sec, m: c.m })), notes: vx.notes.map((n) => ({ t: n.t, d: n.d, m: n.m, c: n.c, cc: n.cc, v1: n.v1, v2: n.v2, hook: n.hook, k: n.k, st: n.st, step: n.step, txt: n.txt, syl: n.syl, dbl: n.dbl })), params: VP };
     }
     try { window.TSVIZ && TSVIZ.hook(E, S); } catch (e) { }   /* TS-VIZ: события для визуала */
     if (S.bd) distMatch(S.bd[0], S.bd[1], dL, dR, .7, .1, { split: 140, pres: .8, exc: .8 }); S.bbus = bassBus(bs, S);   /* v6: цвет шин ударных и 808 */
@@ -11464,6 +11637,12 @@ shine,сияние,glow,свечение,laser,лазер,prism,призма,cry
     if (vx && opts.keepStems) {   /* тесты: шина, к которой присоединяется голос (моно, до мастера) и энергия ревер-хвоста ТОЛЬКО от голоса */
       const mx = new Float32Array(N); for (let i = 0; i < N; i++) mx[i] = (dL[i] + dR[i]) * .5; const rvv = reverb(vx.sv, N, S.fx, S.dark || S.vec[DI.warm] > .75); let ew = 0, ed = 0; for (let i = 0; i < N; i++) { const w = (rvv[0][i] + rvv[1][i]) * .5 * 1.2 * S.fx.lv * gM, d = (vx.L[i] + vx.R[i]) * .5 * gM; ew += w * w; ed += d * d; }
       window.TSL.stemsMx = { mx, wetDry: ew / Math.max(1e-12, ed) }; }
+    if (vx && vx.txi) {   /* v16: текстовый голос должен читаться поверх бита: на хуке голос/микс в полосе 1–4 кГц ≥ +3 дБ (подтяжка до +3,5 дБ) */
+      const nt = vx.notes.filter((n) => n.hook && n.d >= .1), rat = [];
+      for (const n of nt) { const a0 = Math.floor((n.t + .03) * SR), b0 = Math.min(N, Math.floor((n.t + Math.min(n.d, .35)) * SR)); if (b0 - a0 < 400) continue; const vs = new Float32Array(b0 - a0), ms = new Float32Array(b0 - a0); for (let i = 0; i < vs.length; i++) { vs[i] = (vx.L[a0 + i] + vx.R[a0 + i]) * .5 * gM; ms[i] = (dL[a0 + i] + dR[a0 + i]) * .5; }
+        const bp = (x) => { const y = runBq(runBq(x, biq('hp', 1000, .7071, 0)), biq('lp', 4000, .7071, 0)); let e = 0; for (let i = 0; i < y.length; i++) e += y[i] * y[i]; return Math.sqrt(e / y.length) + 1e-9; }; rat.push(20 * Math.log10(bp(vs) / bp(ms))); }
+      rat.sort((x, y) => x - y); const med = rat.length ? rat[rat.length >> 1] : 3, ex = clampv(3.0 - med, 0, 3.5); vx.exDb = +ex.toFixed(1); vx.v2m0 = +med.toFixed(1);
+      if (ex > 0) { const k = dbg(ex); for (let i = 0; i < N; i++) { vx.L[i] *= k; vx.R[i] *= k; } } }
     if (vx) { const vl = vx.L, vr = vx.R; { let em = 0, nm = 0, ev = 0, nv = 0; for (const sc of E.secs) if (sc.name === 'hook') for (let i = Math.floor(sc.t0 * SR); i < Math.min(N, Math.floor(sc.t1 * SR)); i += 3) { const m = (dL[i] + dR[i]) * .5, v = (vl[i] + vr[i]) * .5 * gM; em += m * m; nm++; if (Math.abs(v) > 3e-4) { ev += v * v; nv++; } } vx.rel = 10 * Math.log10((ev / Math.max(1, nv)) / (em / Math.max(1, nm)) + 1e-12); }   /* уровень голоса (активные выборки) к миксу хука до мастера, дБ */
       for (let i = 0; i < N; i++) { dL[i] += vl[i] * gM; dR[i] += vr[i] * gM; } if (opts.keepStems) { const st = window.TSL.stems || (window.TSL.stems = { SR }); const o = new Float32Array(N); for (let i = 0; i < N; i++) o[i] = (vl[i] + vr[i]) * .5 * gM; st.vx = o; st.mx = window.TSL.stemsMx.mx; st.wetDry = window.TSL.stemsMx.wetDry; } }   /* голос идёт на ту же шину-баланс, что и музыка (gM): вокал-бас уже выровнен по RMS хука */
     if (S.prof.wid !== 1) { const wd = S.prof.wid; for (let i = 0; i < N; i++) { const a = (dL[i] + dR[i]) * .5, b = (dL[i] - dR[i]) * .5 * wd; dL[i] = a + b; dR[i] = a - b; } }   /* ширина стерео профиля (M/S) */
@@ -11483,7 +11662,7 @@ shine,сияние,glow,свечение,laser,лазер,prism,призма,cry
     info.line = 'seed ' + seed + ' · ' + info.key + ' · ' + S.bpm + ' bpm · ' + 'профиль ' + S.prof.ru + (S.accent ? ' (акцент ' + S.accent + ')' : '') + ' · ДНК ритма k' + S.dna.kA.length + '/h' + S.dna.hb + ' · ' + ' · ' + [rootOf(S.lead), rootOf(S.leadH) !== rootOf(S.lead) ? rootOf(S.leadH) : '', rootOf(S.counter), rootOf(S.pad), rootOf(S.arp)].filter(Boolean).join('/') + ' · 808 ' + S.b8 + ' · fx ' + S.fx.name + (S.distTypes.length ? ' (' + S.distTypes.map((t) => DT_RU[t] || t).join('/') + ')' : '') + (S.crushBits ? ' · краш ' + (S.crushBits[0] === S.crushBits[1] ? S.crushBits[0] : S.crushBits[0] + '–' + S.crushBits[1]) + ' бит' : '') + (S.bw1 ? ' · ярко' : '') + ' · эволюция ' + S.evo.gen + ' · паки ' + S.kit + ' (' + S.packs.length + ') · ' + kit.nBuf + ' сэмплов' + (LIB.stat && LIB.stat.inst.length ? ' · живые: ' + LIB.stat.inst.join('/') : '') + (LIB.stat && LIB.stat.inst.some((n) => n === 'wurli' || n === 'pianet' || n === 'cp80') ? ' · кредит: Greg Sullivan (sullivang.net), CC BY 3.0' : '');
     info.bass = Object.assign(bassStats(E, S), { harmDb: S.bbus && S.bbus.harmDb });
     if (vx) { const ns = vx.notes; info.chop = vx.chopOn ? { n: vx.chops.length, bySec: E.secs.map((s, i) => ({ name: s.name, bars: Math.round((s.t1 - s.t0) / S.spb), n: vx.chops.filter((c) => c.sec === i).length, lim: CHSEC(s, S.spb) })), ids: vx.chops.map((c) => c.id + (c.fx !== 'none' ? '/' + c.fx : '')).join(' '), lv: VP.ch.lv, fsb: VP.ch.fsb, ch: VP.ch } : null;
-    info.vox = { sung: !!vx.sung, chopOn: !!vx.chopOn, reg: VP.reg == null ? 60 : VP.reg, mix: VP.mix == null ? 1 : VP.mix, fs: VP.fs, tf: VP.tf, br: VP.br, vd: VP.vd, sf: VP.sf, lv: VP.lv, harm: VP.harm, verse: VP.verse, n: ns.length, nHook: ns.filter((n) => n.hook).length, syl: ns.slice(0, 16).map((n) => n.syl).join(' '), motif: VP.motif.map((m) => m.c + m.v).join(' '), gv: +vx.gv.toFixed(3), bad: vx.bad, rel: +(vx.rel || 0).toFixed(1), td: Math.round(vx.td || 0), ms: [Math.round(vx.tr), Math.round(vx.tb)].concat((vx.tp || []).map(Math.round)), hookRms: +(20 * Math.log10(vx.rh + 1e-9)).toFixed(1) }; info.line += vx.sung ? ' · голос: вокалоид (fs ' + VP.fs + ', слоги ' + VP.motif.map((m) => m.c + m.v).join('-') + ')' + (vx.chopOn ? ' + нарезка ' + vx.chops.length : '') : ' · нарезка-выкрики ' + vx.chops.length + ' (' + [...new Set(vx.chops.map((c) => c.id))].join('/') + ')'; } else info.vox = null;
+    info.vox = { sung: !!vx.sung, chopOn: !!vx.chopOn, reg: VP.reg == null ? 60 : VP.reg, mix: VP.mix == null ? 1 : VP.mix, fs: VP.fs, tf: VP.tf, br: VP.br, vd: VP.vd, sf: VP.sf, lv: VP.lv, harm: VP.harm, verse: VP.verse, n: ns.length, nHook: ns.filter((n) => n.hook).length, syl: ns.slice(0, 16).map((n) => n.syl).join(' '), motif: VP.motif.map((m) => m.c + m.v).join(' '), gv: +vx.gv.toFixed(3), bad: vx.bad, rel: +(vx.rel || 0).toFixed(1), td: Math.round(vx.td || 0), ms: [Math.round(vx.tr), Math.round(vx.tb)].concat((vx.tp || []).map(Math.round)), hookRms: +(20 * Math.log10(vx.rh + 1e-9)).toFixed(1), txt: vx.txi ? Object.assign({ h: VP.txt && VP.txt.h, v2m0: vx.v2m0, exDb: vx.exDb }, vx.txi) : null }; info.line += vx.sung ? ' · голос: вокалоид (fs ' + VP.fs + ', слоги ' + VP.motif.map((m) => m.c + m.v).join('-') + ')' + (vx.chopOn ? ' + нарезка ' + vx.chops.length : '') : ' · нарезка-выкрики ' + vx.chops.length + ' (' + [...new Set(vx.chops.map((c) => c.id))].join('/') + ')'; if (vx.txi) info.line += ' · текст ' + vx.txi.lang + ': ' + vx.txi.lines + ' строк, ' + vx.txi.syl + ' слогов, на бит ' + Math.round(vx.txi.hit * 100) + '% (' + vx.txi.flow + ')'; } else info.vox = null;
     info.sem = { top: P.sem.top, unmatched: P.sem.unm, n: P.sem.n, s: +P.sem.s.toFixed(2), bpm: P.sem.bpm && P.sem.bpm.map(Math.round), modes: P.sem.modes.slice(0, 3).map((x) => x[0]), drum: P.sem.drum, fam: P.sem.fam, remote: !!SEM.remote, mood: P.sem.mood };
     const isSmp = (nm) => { if (!nm) return null; const lf = leaves(nm).filter((x) => PRE[x.n].eng === 'lib'); if (!lf.length) return 'synth'; return lf.some((x) => LIB.stat && LIB.stat.inst.indexOf(PRE[x.n].lib) >= 0) ? 'sample' : 'fb'; };   /* v15: что реально играет — сэмпл lib или синтез-замена */
     info.instReq = { src: { lead: isSmp(S.lead), hook: isSmp(S.leadH), counter: isSmp(S.counter), arp: isSmp(S.arp), stab: isSmp(S.stab), bass: isSmp(S.bassL) }, words: P.instInfo.words, roles: P.inst, label: P.instInfo.label, amb: !!P.amb, nodrums: !!P.nodrums, drone: !!S.drone, got: { lead: rootOf(S.lead), hook: rootOf(S.leadH), brk: rootOf(S.leadB), counter: rootOf(S.counter), arp: rootOf(S.arp), pad: rootOf(S.pad), stab: S.stab ? rootOf(S.stab) : null, bass: S.bassL ? rootOf(S.bassL) : null } };
@@ -11551,7 +11730,7 @@ shine,сияние,glow,свечение,laser,лазер,prism,призма,cry
     const V = { fs: fs || 1.18, tf: 4800, br: .006, vd: 0, vr: 5.5, jit: .0004, sf: .3, bw: 1, oq: .6 }, r = vxNote(V, { t: 0, d: d || 1, m: midi || 50, vel: .9, c: (ctx && ctx.c) || '', cd: ctx && ctx.c ? VCONS[ctx.c].cd : 0, v1: vow, v2: (ctx && ctx.v2) || null, g0: 0, ph0: 0, dc: 0 }, mkR(5)); return { b64: b64f(r.x), n: r.x.length, i0: Math.floor((ctx && ctx.c ? VCONS[ctx.c].cd : 0) * SR) };
   }
   function distTest(type, a, f0) { const n = SR, l = new Float32Array(n); for (let i = 0; i < n; i++) l[i] = .3 * Math.sin(TAU * f0 * i / SR); const r = l.slice(); distMatch(type, a, l, r, 1, 0); return b64f(l); }
-  window.TSL = { voxSay, voxTest, voxParams, VOW: VOWL, semParse, semInit, SEM, semTok, bassDNA, bassPat, bassBar, BSTY, crushDesc, mutatePreset, mutObj, crossover, poolGet, poolRate, poolAdd, specLoad, rootOf, distTest, DT, regPreset, auditSetup, auditRender, auditDescribe, smpInit, assign, KITC, pickZone, parsePrompt, plan, compose, generate, wavBlob, mp3Blob, lufs, SR, cacheStats, parseInst, PRE, PROFILES, buildGenome, archVec, blendProf, genInst, fpOf, fpDist, histPush, histMin, histLoad, calibName, instBr, isToy, TOYV, ANCH, DIMS, texBed, texRev, texChop, leaves, synthNote, synthSt, ALLP, libInit, libLoad, LIB, vLib, resolveTy, lastInfo: null };
+  window.TSL = { txG2P, txParse, txtPlan, voxSay, voxTest, voxParams, VOW: VOWL, semParse, semInit, SEM, semTok, bassDNA, bassPat, bassBar, BSTY, crushDesc, mutatePreset, mutObj, crossover, poolGet, poolRate, poolAdd, specLoad, rootOf, distTest, DT, regPreset, auditSetup, auditRender, auditDescribe, smpInit, assign, KITC, pickZone, parsePrompt, plan, compose, generate, wavBlob, mp3Blob, lufs, SR, cacheStats, parseInst, PRE, PROFILES, buildGenome, archVec, blendProf, genInst, fpOf, fpDist, histPush, histMin, histLoad, calibName, instBr, isToy, TOYV, ANCH, DIMS, texBed, texRev, texChop, leaves, synthNote, synthSt, ALLP, libInit, libLoad, LIB, vLib, resolveTy, lastInfo: null };
 })();
 
 </script>
@@ -11571,8 +11750,8 @@ shine,сияние,glow,свечение,laser,лазер,prism,призма,cry
     setBusy(true); const rr = $('#rateRow'); if (rr) rr.hidden = true; $('#shareBtn').disabled = true; $('#cloudSave').disabled = true; $('#localWav').hidden = true; $('#localInfo').hidden = true;
     msg.textContent = pre + 'Собираю локально…';
     try {
-      const dv = ls('ts_ldirt', 'norm'), lvx = ls('ts_lvox', 'off'), dw = (dv === 'clean' ? ' clean' : dv === 'hard' ? ' distort dirty crunch' : '') + (lvx === 'voc' || lvx === 'vc' ? ' vocaloid' : '') + (lvx === 'chop' || lvx === 'vc' ? ' chop' : '');   /* v7: чипы «Грязь» просто добавляют слова к подсказке (норм = по профилю) */
-      const r = await TSL.generate(prompt + dw, { onProgress: (p, m) => { if (tok === LM.tok) msg.textContent = pre + 'Локально: ' + String(m).replace('…', '') + ' ' + Math.round(p * 100) + '%'; } });
+      const dv = ls('ts_ldirt', 'norm'), lvx = ls('ts_lvox', 'off'), dw = (dv === 'clean' ? ' clean' : dv === 'hard' ? ' distort dirty crunch' : '') + (lvx === 'voc' || lvx === 'vc' || lvx === 'txt' ? ' vocaloid' : '') + (lvx === 'chop' || lvx === 'vc' ? ' chop' : '');   /* v7: чипы «Грязь» просто добавляют слова к подсказке (норм = по профилю) */
+      const r = await TSL.generate(prompt + dw, { txt: (lvx === 'voc' || lvx === 'vc' || lvx === 'txt') ? ls('ts_ltext', '') : '', onProgress: (p, m) => { if (tok === LM.tok) msg.textContent = pre + 'Локально: ' + String(m).replace('…', '') + ' ' + Math.round(p * 100) + '%'; } });
       if (tok !== LM.tok) return;
       const wav = TSL.wavBlob(r.L, r.R); if (CLOUD.url) URL.revokeObjectURL(CLOUD.url); CLOUD.url = URL.createObjectURL(wav); LM.wav = wav;
       CLOUD.local = true; CLOUD.seed = r.info.seed; CLOUD.genre = r.info.genre; CLOUD.prompt = prompt; CLOUD.own = ''; CLOUD.blob = null;
@@ -11580,7 +11759,7 @@ shine,сияние,glow,свечение,laser,лазер,prism,призма,cry
       const li = $('#localInfo'); li.textContent = r.info.line + ' · ' + Math.round(r.info.dur) + ' с · ' + (r.info.ms / 1000).toFixed(1) + ' с сборки'; li.hidden = false; window.__lastLocal = r.info;
       try { coverFresh(); } catch (e2) { console.error(e2); }
       try { rateShow(); } catch (e6) { }
-      setBusy(false); const sec = Math.round((Date.now() - t0) / 1000); msg.textContent = pre + 'Готово за ' + sec + ' с, ' + (r.info.vox ? (r.info.vox.sung ? 'с голосом-вокалоидом' : 'с нарезкой-выкриками') : 'только инструментал') + '. Кодирую mp3…';
+      setBusy(false); const sec = Math.round((Date.now() - t0) / 1000); msg.textContent = pre + 'Готово за ' + sec + ' с, ' + (r.info.vox ? (r.info.vox.sung ? (r.info.vox.txt ? 'с голосом по тексту' : 'с голосом-вокалоидом') : 'с нарезкой-выкриками') : 'только инструментал') + '. Кодирую mp3…';
       const mp3 = await TSL.mp3Blob(r.L, r.R, 160, (f) => { if (tok !== LM.tok) throw 'stale'; msg.textContent = pre + 'Готово за ' + sec + ' с, ' + (r.info.vox ? (r.info.vox.sung ? 'с голосом' : 'с нарезкой') : 'только инструментал') + '. Кодирую mp3… ' + Math.round(f * 100) + '%'; });
       if (tok !== LM.tok) return;
       CLOUD.blob = mp3; $('#shareBtn').disabled = false; $('#cloudSave').disabled = false; $('#localWav').hidden = false; msg.textContent = pre + 'Готово за ' + sec + ' с, ' + (r.info.vox ? (r.info.vox.sung ? 'с голосом' : 'с нарезкой') : 'только инструментал') + '. mp3 готов.';
@@ -11607,7 +11786,8 @@ shine,сияние,glow,свечение,laser,лазер,prism,призма,cry
   }, true);
   setTimeout(() => {
     document.querySelectorAll('#modeLoc button').forEach((b) => { b.onclick = () => { LM.mode = b.dataset.v; ss('ts_mode', LM.mode); applyMode(); }; });
-    document.querySelectorAll('#voxLoc button').forEach((b) => { b.classList.toggle('on', b.dataset.v === ls('ts_lvox', 'off')); b.onclick = () => { ss('ts_lvox', b.dataset.v); document.querySelectorAll('#voxLoc button').forEach((x) => x.classList.toggle('on', x === b)); }; });
+    const vrow = $('#voxLocRow'), tarea = $('#txtLoc'); if (vrow) vrow.dataset.vox = ls('ts_lvox', 'off'); if (tarea) { tarea.value = ls('ts_ltext', ''); tarea.oninput = () => ss('ts_ltext', tarea.value); }   /* v16: текст голоса */
+    document.querySelectorAll('#voxLoc button').forEach((b) => { b.classList.toggle('on', b.dataset.v === ls('ts_lvox', 'off')); b.onclick = () => { ss('ts_lvox', b.dataset.v); if (vrow) vrow.dataset.vox = b.dataset.v; document.querySelectorAll('#voxLoc button').forEach((x) => x.classList.toggle('on', x === b)); }; });
     document.querySelectorAll('#dirtLoc button').forEach((b) => { b.classList.toggle('on', b.dataset.v === ls('ts_ldirt', 'norm')); b.onclick = () => { ss('ts_ldirt', b.dataset.v); document.querySelectorAll('#dirtLoc button').forEach((x) => x.classList.toggle('on', x === b)); }; });
     applyMode();
   }, 0);
