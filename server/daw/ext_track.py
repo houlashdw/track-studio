@@ -39,6 +39,15 @@ def mix_down(beat, vox, out_wav, vgain_db, dip=3.5, log=print):
     return float(np.mean(g))
 
 
+def band_gain(beat, vox, want=4.0, lo=1000, hi=4000, sr=22050):
+    """усиление голоса так, чтобы медиана (голос − бит) в 1–4 кГц по звучащим кадрам была want дБ — та же мера, что у tools/listen.py (разборчивость решает средняя полоса, не общая громкость)"""
+    def band(x, f1, f2):
+        S = np.abs(librosa.stft(x, n_fft=2048, hop_length=1024)) ** 2; fr = librosa.fft_frequencies(sr=sr, n_fft=2048); m = (fr >= f1) & (fr < f2); return 10 * np.log10(S[m].sum(0) + 1e-12)
+    xb = librosa.load(beat, sr=sr, mono=True)[0]; xv = librosa.load(vox, sr=sr, mono=True)[0]; n = min(len(xb), len(xv)); xb, xv = xb[:n], xv[:n]
+    vb, mb, vf = band(xv, lo, hi), band(xb, lo, hi), band(xv, 80, 12000); act = vf > np.percentile(vf, 95) - 35
+    return float(want - np.median((vb - mb)[act]))
+
+
 def master(inp, out_mp3, target, dur, bpm):
     """громкость и потолок: замер, усиление, лимитер на 4× сэмплрейте (истинный пик), фейды"""
     g = target - track.lufs(inp)
@@ -64,7 +73,7 @@ def make_track_ext(render, genre, seed, work, sing, target=-9.5, log=print, vsty
         for j, raw in enumerate(raws):
             i = base + j; open(W('vox_raw%d.mp3' % i), 'wb').write(raw); x, _ = librosa.load(W('vox_raw%d.mp3' % i), sr=voxprep.SR, mono=True)
             f0, m0 = voxprep.grid_fit(x, bpm, gt0)
-            try: y = voxprep.hpf(voxprep.quantize(x, bpm, gt0, strength=.5, maxshift=.03))
+            try: y = voxprep.hpf(voxprep.quantize(x, bpm, gt0, strength=float(os.environ.get('TS_QSTR', .5)), maxshift=float(os.environ.get('TS_QMAX', .03))))
             except Exception as e: log('  квантизация не вышла: %s' % e); y = voxprep.hpf(x)
             pk_ = np.abs(y).max(); y = y * (.9 / pk_) if pk_ > .9 else y; y = y.astype(np.float32)
             f1, m1 = voxprep.grid_fit(y, bpm, gt0); sf.write(W('vox%d.wav' % i), y, voxprep.SR, subtype='PCM_24')
@@ -108,7 +117,7 @@ def make_track_ext(render, genre, seed, work, sing, target=-9.5, log=print, vsty
         y = np.concatenate([z, y[:-n]]) if dt > 0 else np.concatenate([y[n:], z]); sf.write(W('vox.wav'), y, srv, subtype='PCM_24'); vinfo['nudge_ms'] = round(dt); log('  голос в карман: %+.0f мс' % dt)
     tick('подгонка')
     # сведение
-    vox_chain(W('vox.wav'), W('vox_fx.wav'), bpm); vv = track.fader(W('beat.wav'), W('vox_fx.wav'), want)
+    vox_chain(W('vox.wav'), W('vox_fx.wav'), bpm); vf = track.fader(W('beat.wav'), W('vox_fx.wav'), want + 3); vb = band_gain(W('beat.wav'), W('vox_fx.wav'), float(os.environ.get('TS_VOX_MID', '5.5'))); vv = min(vf, vb); log('  уровень голоса: широкополосно %+.1f дБ, по 1–4 кГц %+.1f дБ → %+.1f' % (vf, vb, vv))
     mix_down(W('beat.wav'), W('vox_fx.wav'), W('mix.wav'), vv); g = master(W('mix.wav'), W('mix.mp3'), target, bdur, bpm)
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', W('vox_fx.wav'), '-af', 'volume=%.2fdB' % (vv + g), '-b:a', '160k', W('vox_fx.mp3')], check=False)   # стем голоса — с тем же усилением, что в миксе (для слушателя)
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', W('beat.wav'), '-af', 'volume=%.2fdB' % g, '-b:a', '192k', W('beat.mp3')], check=True)
