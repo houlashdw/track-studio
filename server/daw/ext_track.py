@@ -42,7 +42,7 @@ def mix_down(beat, vox, out_wav, vgain_db, dip=3.5, log=print):
 def master(inp, out_mp3, target, dur, bpm):
     """громкость и потолок: замер, усиление, лимитер на 4× сэмплрейте (истинный пик), фейды"""
     g = target - track.lufs(inp)
-    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', inp, '-af', 'aresample=176400,volume=%.2fdB,alimiter=limit=0.88:attack=1:release=80:level=disabled,aresample=44100,alimiter=limit=0.93:attack=0.5:release=50:level=disabled,afade=t=in:d=0.05,afade=t=out:st=%.2f:d=%.2f' % (g, max(0, dur - 2.0), 2.0), '-b:a', '192k', out_mp3], check=True)
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', inp, '-af', 'aresample=176400,volume=%.2fdB,alimiter=limit=0.88:attack=1:release=80:level=disabled,aresample=44100,alimiter=limit=0.89:attack=0.5:release=50:level=disabled,afade=t=in:d=0.05,afade=t=out:st=%.2f:d=%.2f' % (g, max(0, dur - 2.0), 2.0), '-b:a', '192k', out_mp3], check=True)
     return g
 
 
@@ -51,7 +51,9 @@ def make_track_ext(render, genre, seed, work, sing, target=-9.5, log=print, vsty
     os.makedirs(work, exist_ok=True); W = lambda n: os.path.join(work, n); T = {}; t0 = time.time()
     tick = lambda k: (T.__setitem__(k, round(time.time() - t0, 1)), log('  ⏱ %s: %.0f с' % (k, time.time() - t0)))
     wav0, bi = render(0); bpm = float(bi['bpm']); secs = [tuple(s) for s in bi['secs']]; k0, md, modeName = key_from_info(bi)
-    shutil.copy(wav0, W('beat0.wav')); subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', W('beat0.wav'), '-b:a', '192k', W('beat0.mp3')], check=True); tick('бит')
+    shutil.copy(wav0, W('beat0.wav'))
+    # ACE перерисовывает всё вместе с битом: тугой громкий мастер (−9,5 LUFS) глушит голос → ему отдаём бит тише и без самого верха
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', W('beat0.wav'), '-af', 'volume=%.1fdB,lowpass=f=12000' % float(os.environ.get('TS_ACE_BEAT_DB', '-9')), '-b:a', '192k', W('beat0.mp3')], check=True); tick('бит')
     key = '%s %s' % (track.NOTE[k0], md) if k0 is not None else track.key_of(track.chroma(W('beat0.wav')))[0]
     log('бит локалки: %s bpm, %s (%s), секции %s' % (bpm, key, modeName, secs))
     beat_bytes = open(W('beat0.mp3'), 'rb').read(); bdur = track.wav_dur(W('beat0.wav'))
@@ -108,7 +110,8 @@ def make_track_ext(render, genre, seed, work, sing, target=-9.5, log=print, vsty
     # сведение
     vox_chain(W('vox.wav'), W('vox_fx.wav'), bpm); vv = track.fader(W('beat.wav'), W('vox_fx.wav'), want)
     mix_down(W('beat.wav'), W('vox_fx.wav'), W('mix.wav'), vv); g = master(W('mix.wav'), W('mix.mp3'), target, bdur, bpm)
-    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', W('vox_fx.wav'), '-b:a', '160k', W('vox_fx.mp3')], check=False)
-    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', W('beat.wav'), '-b:a', '192k', W('beat.mp3')], check=True); tick('мастер')
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', W('vox_fx.wav'), '-af', 'volume=%.2fdB' % (vv + g), '-b:a', '160k', W('vox_fx.mp3')], check=False)   # стем голоса — с тем же усилением, что в миксе (для слушателя)
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', W('beat.wav'), '-af', 'volume=%.2fdB' % g, '-b:a', '192k', W('beat.mp3')], check=True)
+    tick('мастер')
     info = dict(beat=dict((k, bi2.get(k)) for k in ('line', 'bpm', 'dur', 'secs', 'profile', 'prompt', 'seed', 'shift')), vox=vinfo, fader=round(vv, 1), master_gain=round(g, 1), loud=round(track.lufs(W('mix.mp3')), 1), dur_check=dict(plan=round(bdur, 1), final=round(track.wav_dur(W('mix.mp3')), 1)), t=T, mix='ext/ffmpeg')
     return open(W('mix.mp3'), 'rb').read(), info

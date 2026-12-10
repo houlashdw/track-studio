@@ -11,6 +11,7 @@ on:
       fx: { description: 'каталог FX Reaper: on / off (стоковая цепочка) / both (оба, второй с суффиксом _base)', default: 'on' }
       takes: { description: 'дублей голоса на трек (отбор по сходству с P2, ASR, призраку)', default: '2' }
       refab: { description: '1 = нечётные дубли с референсом тембра P2 (A/B), all = все дубли с референсом', default: '' }
+      ab: { description: 'mode=localbeat: 1 = A/B дублей (язык ru/unknown, 30/50 шагов)', default: '' }
       listen: { description: 'разбор Gemini: 1/0', default: '1' }
       beat: { description: 'mode=localbeat: подсказка локального движка для бита', default: 'phonk dark 808 distort' }
       bseed: { description: 'mode=localbeat: сид бита (пусто — сид трека)', default: '' }
@@ -24,6 +25,7 @@ jobs:
     env:
       TS_TAKES: '${{ inputs.takes }}'
       TS_REFAB: '${{ inputs.refab }}'
+      TS_EXT_AB: '${{ inputs.ab }}'
       TS_VOXPICK_DIR: /tmp/ts_voxpick
       KAGGLE_USERNAME: '${{ secrets.KAGGLE_USERNAME }}'
       KAGGLE_KEY: '${{ secrets.KAGGLE_KEY }}'
