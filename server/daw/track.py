@@ -267,11 +267,11 @@ def make_track(pack_dir, genre, seed, work, sing, smp, drums='kit', target=-9.0,
     beat_bytes = open(W('beat.mp3'), 'rb').read(); secs = R.get('sections') or []; bdur = wav_dur(W('beat.wav'))
 
     def get_raws(attempt=0):
-        try: r = sing(beat_bytes, bpm, key=key, sections=R.get('sections'), takes=2, **({'attempt': attempt} if attempt else {}))
+        try: r = sing(beat_bytes, bpm, key=key, sections=R.get('sections'), takes=int(os.environ.get('TS_TAKES') or 2), **({'attempt': attempt} if attempt else {}))
         except TypeError: r = sing(beat_bytes, bpm)
         return [r] if isinstance(r, (bytes, bytearray)) else list(r)
     bp0, bR0 = grid_phase(W('beat.wav'), bpm, delta=.2); gt0 = bp0 / 1000 if bR0 > .4 else 0.0   # фаза сетки бита → t0 квантизации
-    takes = []
+    takes = []; PICKS = []
 
     def add_takes(raws, base):   # каждый дубль: квантизация к сетке бита (без дезноиза) + созвучие с аккордами + попадание в секции (поёт там, где должна, молчит в интро/аутро)
         for j, raw in enumerate(raws):
@@ -286,7 +286,14 @@ def make_track(pack_dir, genre, seed, work, sing, smp, drums='kit', target=-9.0,
             cov, leak = vox_cover(W('vox_raw%d.mp3' % i), secs, bpm) if secs else ([], 0.0); cm = float(np.mean(cov)) if cov else 1.0
             short = len(x) / voxprep.SR < .9 * bdur   # ACE отдал голос короче бита — трек был бы обрезан
             vi_.update(cov=cov, leak=leak, dur=round(len(x) / voxprep.SR, 1), short=bool(short))
-            takes.append((b_ - .006 * abs(sh_) + .5 * f1 + .6 * cm - .6 * leak - (9 if short else 0), i, vi_, round(b_, 3), cm, min(cov) if cov else 1.0, short))
+            vp = None
+            if os.environ.get('TS_VOXPICK', '1') != '0' and not short:   # сходство с голосом P2 + разборчивость + «призрак»; нет sherpa-onnx/моделей → None, выбор как раньше
+                try:
+                    import voxpick; c_ = globals().get('VOX_CTX') or {}; vp = voxpick.score(W('vox_raw%d.mp3' % i), c_.get('lyrics', ''), c_.get('lang', 'en'))
+                    if vp: vp['take'] = i; vp['ref'] = bool(os.environ.get('TS_REFAB') and i % 2); log('  голос-дубль %d: сходство P2 %.3f, ASR %.2f, призрак %.2f, HNR %s, F0 %s → %.2f' % (i, vp['sim'], vp['asr'], vp['ghost'], vp['hnr'], vp['f0'], vp['total']))
+                except Exception as e: log('  voxpick не вышел: %s' % str(e)[:100])
+            if vp: vi_['vox_pick'] = vp; PICKS.append(vp)
+            takes.append((b_ - .006 * abs(sh_) + .5 * f1 + .6 * cm - .6 * leak - (9 if short else 0) + (1.5 * vp['total'] if vp and not vp.get('short') else 0), i, vi_, round(b_, 3), cm, min(cov) if cov else 1.0, short))
     add_takes(get_raws(0), 0); tick('голос'); att = 1
     best = max(takes, key=lambda t: t[0])
     if best[6] or best[4] < .4 or best[5] < .12:   # голос не в секциях (почти не поёт) или обрезан: одна пересъёмка с другими сидами, берём лучший из всех дублей
@@ -294,7 +301,7 @@ def make_track(pack_dir, genre, seed, work, sing, smp, drums='kit', target=-9.0,
         try: add_takes(get_raws(1), len(takes)); att = 2; tick('голос-2')
         except Exception as e: log('  пересъёмка не вышла: %s' % str(e)[:150])
     if max(takes, key=lambda t: t[0])[6]: raise RuntimeError('голос ACE короче бита во всех дублях: трек был бы обрезан — отказ')
-    _, bi, vinfo, _, _, _, _ = max(takes, key=lambda t: t[0]); vinfo['takes'] = [t[3] for t in takes]; vinfo['take'] = bi; vinfo['attempts'] = att
+    _, bi, vinfo, _, _, _, _ = max(takes, key=lambda t: t[0]); vinfo['takes'] = [t[3] for t in takes]; vinfo['take'] = bi; vinfo['vox_pick'] = dict(chosen=bi, takes=PICKS) if PICKS else None; vinfo['attempts'] = att
     shutil.copy(W('vox_raw%d.mp3' % bi), W('vox_raw.mp3')); shutil.copy(W('vox%d.wav' % bi), W('vox.wav')); log('  дубли голоса (созвучие): %s → беру %d' % (vinfo['takes'], bi))
     sh0, c0, c1, pk = key_fix(W('vox.wav'), chb, k, md, ks)   # старая оценка по гамме — только в журнал
     sh, h0, h1 = chord_fix(W('beat.wav'), W('vox.wav')); vinfo.update(key=key, key_conf=round(ks, 2), scale_shift=sh0, shift=sh, chord_fit=h0, chord_fit_after=h1, vox_peak=pk)

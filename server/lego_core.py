@@ -58,7 +58,7 @@ def lego(self, q, beat_path):
         seed = seed0 if att == 0 else (abs(seed0) + 7919 * att if seed0 >= 0 else -1)
         p = GenerationParams(task_type='lego', src_audio='/tmp/beat.mp3', instruction='Generate the vocals track based on the audio context:',
                              caption=('vc2, ' if voice > 0 else '') + q.get('caption', 'female vocal in Russian'), lyrics=q.get('lyrics', ''), bpm=q.get('bpm') or None,
-                             vocal_language=q.get('lang', 'ru'), keyscale=q.get('key') or '', repainting_start=float(q.get('rep_start', 0.0)), repainting_end=float(q.get('rep_end', -1)), inference_steps=int(q.get('steps', 30)), seed=seed, reference_audio=ref)
+                             vocal_language=q.get('lang', 'ru'), keyscale=q.get('key') or '', repainting_start=float(q.get('rep_start', 0.0)), repainting_end=float(q.get('rep_end', -1)), inference_steps=int(q.get('steps', 30)), seed=seed, reference_audio=ref, guidance_scale=float(q.get('gs', 7.0)))
         r = generate_music(self.dit, self.lm, p, GenerationConfig(batch_size=1, audio_format='wav', use_random_seed=seed < 0), save_dir='/tmp/lg')
         if not (r.success and r.audios): raise RuntimeError(str(getattr(r, 'error', r)))
         print('lego: генерация %.0f с (шагов %s)' % (time.time() - T0, q.get('steps', 30)), flush=True)

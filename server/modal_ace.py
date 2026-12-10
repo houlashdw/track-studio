@@ -454,6 +454,8 @@ VOICE_PRESETS = {
     'soft_clear': dict(gender='f', cap='soft but clear female English vocal, close and warm, gentle, articulate, not airy', voice=(.75, .85), f0max=350, f0min=185),
     'bright_pop_girl': dict(gender='f', cap='bright clear pop girl English vocal, polished, energetic, upfront', voice=(.8, .9), f0max=420, f0min=200),
     'sassy_rap_girl': dict(gender='f', cap='sassy confident female rap English vocal, rhythmic punchy flow, attitude, chesty', voice=(.75, .85), f0max=350, f0min=175),
+    # описание голоса P2 (tools/eleven/make_bank.py::DESC) в тегах ACE: ~20 лет, взрослый, светлый, чуть хрипловатый-мягкий низ, ровная уверенная речитативная подача, чёткая артикуляция, живой, без «призрака»
+    'p2_like': dict(gender='f', cap='young adult female vocal, about 20 years old, natural human voice, bright light timbre with a slightly husky soft low edge, not deep, clear tight articulation, confident cool relaxed rap-sung flow, steady even delivery, subtle natural breaths', voice=(.75, .85), f0max=380, f0min=175),
     'warm_lower_female': dict(gender='f', cap='warm lower-register female English vocal, smooth chest tone, relaxed', voice=(.6, .72), f0max=300, f0min=150)}
 VOICE_NEG = 'solo lead vocal only, spoken-style rhythmic delivery, clear consonants, no choir, no backing vocals, no harmonies, no opera, no vibrato'
 
@@ -478,7 +480,9 @@ def pick_vocal(seed, lang, genre='auto', hint='', text=''):
     R = random.Random(seed * 7919 + 13)
     if lang not in ('ja', 'ru', 'en'): R.random(); lang = 'en'   # авто — английский (просьба пользователя); явный ja/ru/en из приложения не трогаем
     tim, f0max, tune, vdrive = R.choice(GENRE_VOX[genre]) if genre in GENRE_VOX else R.choice(TIMBRES) + (.85, 0)
-    pn = preset_from_text(text) or R.choice(list(VOICE_PRESETS)); P = VOICE_PRESETS[pn]
+    pn = preset_from_text(text) or R.choice(list(VOICE_PRESETS))
+    if not os.environ.get('TS_VOICE_LEGACY') and not preset_from_text(text): pn = 'p2_like'   # по умолчанию — голос, близкий к P2 (ElevenLabs); слова подсказки (alt girl, няша…) по-прежнему выбирают свой пресет
+    P = VOICE_PRESETS[pn]
     tim = P['cap'] + ', close dry mic, ' + (tim.split('close dry mic, ', 1)[1] if 'close dry mic, ' in tim else tim)   # тембр пресета + манера жанра
     if hint: tim += ', ' + hint.replace('low-register', 'warm')
     v, c = R.choice(LYR_BANK[lang]); V = v.split('|'); C = c.split('|'); R.shuffle(V) if R.random() < .35 else None
@@ -610,6 +614,7 @@ def build_track(q, lego_many, pack_dir, smp, work, track, log=lambda m: print(m,
         if lyr is None:
             lyr = V['lyrics'] if not sections else lyrics_for(sections, V, seed, g in ('rage', 'drill', 'trap') and not own, own, bpm); V['lyr_src'] = 'свой' if own else 'банк'
         log('текст: ' + V['lyr_src'])
+        track.VOX_CTX = dict(lyrics=re.sub(r'\[[^\]]*\]', ' ', lyr), lang=V['lang'], preset=V['preset'])   # для отбора дублей по разборчивости (voxpick)
         # окно пения: от затакта первой вокальной секции до конца последнего хука. ACE не слушает теги [Intro]/[Outro] и поёт по всей длине сплошняком,
         # из-за чего слова размазаны мимо секций бита; с окном (repaint в lego) вне его остаётся голый бит, а строки текста раскладываются только по вокальным секциям
         win = None
@@ -631,6 +636,7 @@ def build_track(q, lego_many, pack_dir, smp, work, track, log=lambda m: print(m,
         return out if takes > 1 else out[0]
     mp3, info = track.make_track(pack_dir, g, seed, work, sing, smp, q.get('drums', 'kit'), vstyle=dict(tune=V['tune'], drive=V['vdrive'], lofi=V.get('lofi', False)), log=log, instrumental=bool(q.get('instrumental')))
     if isinstance(info.get('vox'), dict): info['vox']['win'] = V.get('win')
+    if isinstance(info.get('vox'), dict) and info['vox'].get('vox_pick'): info['vox_pick'] = info['vox']['vox_pick']
     info['seed'] = seed; info['voice_preset'] = V['preset']; info['voice_lora'] = V['voice']; info.get('prompt_match', {}).update(vocal=V['timbre'], lyr_theme=PM['theme'] or None, lyr_src=V.get('lyr_src'), genre_pick=g)
     try: save_recent(pack_dir, info)
     except Exception as e: log('recent: не записался %s' % str(e)[:80])

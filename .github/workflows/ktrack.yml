@@ -9,6 +9,8 @@ on:
       style: { description: 'стиль голоса/трека (обычный текст); для нескольких сидов — подсказки через | по порядку сидов', default: '' }
       mode: { description: 'beat (бит из лупов + голос) / song (целая песня от ACE) / instr (только бит и сведение в Reaper, без голоса и Kaggle)', default: 'beat' }
       fx: { description: 'каталог FX Reaper: on / off (стоковая цепочка) / both (оба, второй с суффиксом _base)', default: 'on' }
+      takes: { description: 'дублей голоса на трек (отбор по сходству с P2, ASR, призраку)', default: '2' }
+      refab: { description: '1 = нечётные дубли с референсом тембра P2 (A/B внутри запуска)', default: '' }
       listen: { description: 'разбор Gemini: 1/0', default: '1' }
 permissions:
   contents: write
@@ -16,8 +18,11 @@ concurrency: { group: ktrack, cancel-in-progress: false }   # ноутбук Kag
 jobs:
   r:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 140
     env:
+      TS_TAKES: '${{ inputs.takes }}'
+      TS_REFAB: '${{ inputs.refab }}'
+      TS_VOXPICK_DIR: /tmp/ts_voxpick
       KAGGLE_USERNAME: '${{ secrets.KAGGLE_USERNAME }}'
       KAGGLE_KEY: '${{ secrets.KAGGLE_KEY }}'
       MODAL_TOKEN_ID: '${{ secrets.MODAL_TOKEN_ID }}'
@@ -29,7 +34,7 @@ jobs:
       - name: Reaper и зависимости
         run: |
           sudo apt-get -qq update && (sudo apt-get -qq install -y xvfb ffmpeg rubberband-cli libgtk-3-0 libasound2t64 >/dev/null || sudo apt-get -qq install -y xvfb ffmpeg rubberband-cli libgtk-3-0 libasound2 >/dev/null)
-          pip install -q numpy scipy soundfile librosa modal kaggle six google-genai fastapi
+          pip install -q numpy scipy soundfile librosa modal kaggle six google-genai fastapi sherpa-onnx onnxruntime
           case "$KAGGLE_KEY" in KGAT*) echo "KAGGLE_API_TOKEN=$KAGGLE_KEY" >> $GITHUB_ENV;; esac
           U=$(curl -sL https://www.reaper.fm/download.php | grep -oE 'files/[0-9.x]+/reaper[0-9a-z_]+_linux_x86_64\.tar\.xz' | head -1); echo "архив: $U"
           curl -sL "https://www.reaper.fm/$U" -o /tmp/r.tar.xz && mkdir -p /tmp/rp && tar xf /tmp/r.tar.xz -C /tmp/rp
@@ -38,6 +43,9 @@ jobs:
       - name: Кэш плагинов
         uses: actions/cache@v4
         with: { path: /tmp/ts_plug, key: "tsplug-${{ hashFiles('tools/plug/install_plugins.sh') }}" }
+      - name: Кэш моделей отбора голоса (диктор + Whisper base)
+        uses: actions/cache@v4
+        with: { path: /tmp/ts_voxpick, key: 'voxpick-v1' }
       - name: Свободные плагины Reaper (VST3/CLAP) и скан
         run: bash tools/plug/install_plugins.sh
       - name: Пак лупов (приватный датасет Kaggle)
