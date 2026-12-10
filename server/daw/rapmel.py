@@ -10,6 +10,7 @@ import rapfit as R
 SR = R.SR
 ANCHOR_MIX = float(os.environ.get('RM_MIX', '.3')); LEAD = float(os.environ.get('RM_LEAD', '.008'))  # LEAD: слоги чуть раньше слота (с)
 #   # якорь слога = flux-онсет + ANCHOR_MIX·(гласная − flux-онсет): между «началом слога» (его ловит onset-детектор listen.py) и ядром гласной (p-центр)
+HOOK_CAP = float(os.environ.get('RM_HOOKCAP', '67')); VERSE_CAP = float(os.environ.get('RM_VERSECAP', '62'))   # потолок нот (MIDI): выше ~E4 женская TTS через WORLD перестаёт читаться
 USE_RISE = False   # якорь = начало гласной ядра (−6 дБ от пика полосы 250–2800 Гц), подъём по крутизне — для опытов
 SCALES = {'minor': [0, 2, 3, 5, 7, 8, 10], 'harm': [0, 2, 3, 5, 7, 8, 11], 'phryg': [0, 1, 3, 5, 7, 8, 10], 'dorian': [0, 2, 3, 5, 7, 9, 10], 'major': [0, 2, 4, 5, 7, 9, 11],
           'mixo': [0, 2, 4, 5, 7, 9, 10], 'lydian': [0, 2, 4, 6, 7, 9, 11]}
@@ -207,10 +208,12 @@ def melody(syl, dst, kind, tonic_pc, scale, seed, reg=57):
         cur = int(np.clip(cur, ti - 5, ti + tgt_hi + 2))
         out.append(float(steps[cur]))
     if kind == 'hook':
-        out[last_st] += 12 if out[last_st] + 12 <= reg + 16 else 0   # октавный прыжок на последнем ударном
+        out[last_st] += 12 if out[last_st] + 12 <= HOOK_CAP else 0   # октавный прыжок на последнем ударном (только если не выше потолка разборчивости)
         if last_st < n - 1: out[-1] = float(steps[ti + (4 if rnd.rand() < .5 else 0)])   # конец — квинта/тоника
     else:
         out[-1] = float(steps[ti - (len(scale) - 4 if rnd.rand() < .5 else 0)]) if rnd.rand() < .5 else float(steps[ti])
+    cap = HOOK_CAP if kind == 'hook' else VERSE_CAP
+    out = [m - 12 if m > cap else m for m in out]
     return out
 
 
@@ -312,7 +315,7 @@ def build_vox_mel(plan, an_by_id, grid, dur, work, tonic_pc, scale, bpm, tune_ve
             if key not in cache:
                 tag = 's%d_%d' % (si, k); wav = os.path.join(work, tag + '_v.wav'); sd = int(hashlib.md5(('%s%d' % (it['id'], seed)).encode()).hexdigest()[:6], 16)
                 sdst = [dict(a=q['a'], v=q['v'], e=q['e']) for q in an['syl']]   # высота ставится на ИСХОДНОМ аудио (в его времени), потом всё растягивается на сетку
-                notes = melody(an['syl'], sdst, kind, tonic_pc, scale, sd, reg=reg + (3 if kind == 'hook' else 0))
+                notes = melody(an['syl'], sdst, kind, tonic_pc, scale, sd, reg=reg + (1 if kind == 'hook' else 0))
                 steps = sorted(m for m in range(30, 100) if (m - tonic_pc) % 12 in scale)
                 def third_up(m):
                     i = min(range(len(steps)), key=lambda q: abs(steps[q] - m)); return float(steps[min(len(steps) - 1, i + 2)])

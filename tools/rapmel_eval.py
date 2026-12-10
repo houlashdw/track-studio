@@ -8,7 +8,7 @@ d, bd, ref = sys.argv[1], sys.argv[2], sys.argv[3]
 ev = json.load(open(os.path.join(bd, 'beat_events.json'))); grid = R.Grid(ev)
 plan = [tuple(e) for e in json.load(open(d + '/events_syl.json'))['ev']]
 dry = d + '/vox_main.wav' if os.path.exists(d + '/vox_main.wav') else d + '/vox_fit.wav'
-m = RM.measure_onsets(dry, grid, plan)     # сухой стем после warp/питча (до цепочки)
+m = RM.measure_onsets(dry, grid, plan) if os.path.exists(dry) else {}     # сухой стем после warp/питча (до цепочки)
 m2 = RM.measure_onsets(d + '/vox_fx.mp3', grid, plan)   # финальный стем голоса (с дублями/цепочкой)
 import numpy as np, soundfile as sf, librosa
 def lib_onsets(path):   # тот же детектор, что у listen.py voice_rhythm (200–5000 Гц, flux), но допуск ±20 мс
