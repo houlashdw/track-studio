@@ -1,0 +1,63 @@
+#!/usr/bin/env python3
+"""rapfit CLI: озвученные строки -> посадка слогов на сетку бита -> сведение (ext_track.finish_mix) -> mp3 + стемы.
+python3 tools/rapfit_cli.py --beat <dir с beat.wav, beat_info.json, beat_events.json> --pick pick.json --song song.json --out <dir> [--tune .35] [--double -10] [--no-double]
+pick.json: {"L1": {"file": "...mp3|wav", "text": "что произнесено", "align": "путь к json ElevenLabs (или нет)"}, ...}
+song.json: {"verse": ["L1",...], "hook": ["L6","L6","L7","L7"]}   (секции verse/hook в порядке бита; вторая секция того же имени = повтор раскладки первой)
+Тексты песни в репозиторий не кладём: pick/song/lines живут только в /tmp."""
+import os, sys, json, shutil, argparse, subprocess
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, 'server', 'daw')); sys.path.insert(0, os.path.join(ROOT, 'server'))
+import numpy as np, soundfile as sf
+import rapfit as R, ext_track, track
+
+
+def fit(a, log=print):
+    out = a.out; os.makedirs(out, exist_ok=True); W = lambda n: os.path.join(out, n)
+    ev = json.load(open(os.path.join(a.beat, 'beat_events.json'))); bi = json.load(open(os.path.join(a.beat, 'beat_info.json')))
+    grid = R.Grid(ev); song = json.load(open(a.song)); pick = json.load(open(a.pick)); bpm = grid.bpm
+    shutil.copy(os.path.join(a.beat, 'beat.wav'), W('beat.wav')); bdur = track.wav_dur(W('beat.wav'))
+    an = {}
+    for lid, p in pick.items():
+        al = json.load(open(p['align']))['alignment'] if p.get('align') else None
+        an[lid] = R.analyze(p['file'], p['text'], al)
+        log('  %s: слогов %d, пиков %d, синтетических %d, %.2f с' % (lid, an[lid]['n_text'], an[lid]['n_peaks'], an[lid]['n_synth'], an[lid]['dur']))
+    plan = []; first = {}; cache = {}
+    for name, t0, t1 in grid.sections:
+        if name not in song: continue
+        if name in first:   # повтор секции: та же раскладка со сдвигом по тактам
+            d = int(round((t0 - first[name][1]) / grid.bar))
+            items = [dict(it, bar=it['bar'] + d, slots=[s + 16 * d for s in it['slots']]) for it in first[name][0]]
+        else:
+            lines = [(i, an[i]['syl']) for i in song[name]]
+            items = R.plan_fixed(lines, grid, t0) if name == 'hook' else R.plan_section(lines, grid, t0, t1, cache)
+            first[name] = (items, t0)
+        plan.append(dict(name=name, t0=t0, items=items))
+        log('  секция %s @%.1f: %s' % (name, t0, [(i['id'], i['bar'], i['B'], round(i['cost'], 1)) for i in items]))
+    dbl_on = a.double is not None and not a.no_double
+    vox, dbl, evs, rat = R.build_vox(plan, an, grid, bdur, out, double=(lambda s: s) if dbl_on else None)
+    sf.write(W('vox_fit.wav'), vox, R.SR, subtype='PCM_24')
+    m = R.hit_metrics(evs, grid); log('  попадание: %s' % json.dumps({k: round(v, 3) if isinstance(v, float) else v for k, v in m.items()}))
+    k0, md, _ = ext_track.key_from_info(bi); v = vox
+    if a.tune > 0 and k0 is not None:
+        r = track.autotune(W('vox_fit.wav'), W('vox_t.wav'), k0, md, a.tune)
+        if r: v, _ = sf.read(W('vox_t.wav')); log('  автотюн %s %s силой %.2f: %s' % (track.NOTE[k0], md, a.tune, r))
+        else: log('  автотюн: мало нот — пропущен')
+    if dbl_on and dbl.any():
+        sf.write(W('dbl_raw.wav'), dbl, R.SR, subtype='PCM_24')
+        subprocess.run(['rubberband', '-q', '-p', '-12', '-F', W('dbl_raw.wav'), W('dbl.wav')], check=True, capture_output=True)
+        d, _ = sf.read(W('dbl.wav')); n = min(len(v), len(d)); v = v[:n] + d[:n] * 10 ** (a.double / 20)
+        log('  дубль хука: октава ниже, %+.0f дБ' % a.double)
+    sf.write(W('vox.wav'), np.asarray(v, np.float32), R.SR, subtype='PCM_24')
+    vv, g = ext_track.finish_mix(W, bpm, bdur, a.target, a.want, vox_mid=a.mid, log=log, chain=ext_track.speech_chain, dip=a.dip, dip_stem=True, cap=a.cap, tp_max=-1.0)
+    rep = dict(beat=dict(bpm=bpm, line=bi.get('line')), hit=m, stretch_median=float(np.median(rat)), stretch_p10_p90=[float(np.percentile(rat, 10)), float(np.percentile(rat, 90))], fader=round(vv, 1), master_gain=round(g, 1),
+               loud=round(track.lufs(W('mix.mp3')), 1), plan=[dict(name=s['name'], items=[dict(id=i['id'], bar=i['bar'], B=i['B'], rb=i['rb'], cost=i['cost']) for i in s['items']]) for s in plan],
+               synth={k: v_['n_synth'] for k, v_ in an.items()})
+    json.dump(rep, open(W('report.json'), 'w'), ensure_ascii=False, indent=1); return rep
+
+
+if __name__ == '__main__':
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--beat', required=True); ap.add_argument('--pick', required=True); ap.add_argument('--song', required=True); ap.add_argument('--out', required=True)
+    ap.add_argument('--tune', type=float, default=.35); ap.add_argument('--double', type=float, default=None, help='дубль хука на октаву ниже, дБ (по умолчанию выключен: Whisper хуже читает хуки с дублем)'); ap.add_argument('--no-double', action='store_true')
+    ap.add_argument('--target', type=float, default=-9.3); ap.add_argument('--want', type=float, default=-3.0); ap.add_argument('--mid', type=float, default=None); ap.add_argument('--dip', type=float, default=7.0); ap.add_argument('--cap', type=float, default=3.0)
+    a = ap.parse_args(); rep = fit(a); print(json.dumps({k: rep[k] for k in ('hit', 'stretch_median', 'stretch_p10_p90', 'fader', 'loud')}, ensure_ascii=False))

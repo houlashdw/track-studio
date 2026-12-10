@@ -25,7 +25,15 @@ def vox_chain(inp, out, bpm, bright=0.0):
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', inp, '-af', af, '-ac', '2', '-c:a', 'pcm_s24le', out], check=True)
 
 
-def mix_down(beat, vox, out_wav, vgain_db, dip=3.5, log=print):
+def speech_chain(inp, out, bpm):
+    """цепочка для речитатива (rapfit): речь теплее и тише в 1–4 кГц, чем пение ACE: ФВЧ, чистка 320/600 Гц, компрессор 4:1, присутствие 2,6/4,2 кГц, мягкое насыщение (гармоники в 1–4 кГц), воздух, короткая комната + эхо 3/16"""
+    d = 60000 / bpm * .75
+    af = ('highpass=f=150,equalizer=f=320:t=q:w=1.1:g=-3,equalizer=f=600:t=q:w=1:g=-2,acompressor=threshold=-26dB:ratio=4:attack=5:release=80:makeup=5,'
+          'equalizer=f=2600:t=q:w=.9:g=4,asoftclip=type=tanh:param=1.6,equalizer=f=4200:t=q:w=1:g=3,equalizer=f=9000:t=q:w=.8:g=2,lowpass=f=15000,aecho=0.9:0.85:38|%.0f:0.12|0.16,alimiter=limit=0.9:level=disabled' % d)
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', inp, '-af', af, '-ac', '2', '-c:a', 'pcm_s24le', out], check=True)
+
+
+def mix_down(beat, vox, out_wav, vgain_db, dip=3.5, log=print, beat_out=None):
     """бит с провалом 1–4 кГц под голосом (огибающая голоса → усиление средней полосы бита) + голос; выход — WAV без мастера"""
     from scipy.signal import butter, sosfiltfilt
     b, sr = sf.read(beat, always_2d=True); v, sv = sf.read(vox, always_2d=True); assert sr == sv; n = min(len(b), len(v)); b, v = b[:n], v[:n] * 10 ** (vgain_db / 20)
@@ -35,7 +43,8 @@ def mix_down(beat, vox, out_wav, vgain_db, dip=3.5, log=print):
     for i in range(k): env[i] = env[i - 1] + (a_att if on[i] > env[i - 1] else a_rel) * (on[i] - env[i - 1]) if i else on[0]
     g = 10 ** (-dip * env / 20); g = np.interp(np.arange(n), (np.arange(k) + .5) * H, g)
     sos = butter(2, [1000, 4000], 'bandpass', fs=sr, output='sos'); mid = sosfiltfilt(sos, b, axis=0)
-    mixd = (b - mid + mid * g[:, None] + v).astype(np.float32); sf.write(out_wav, mixd, sr, subtype='PCM_24')
+    bd = b - mid + mid * g[:, None]; mixd = (bd + v).astype(np.float32); sf.write(out_wav, mixd, sr, subtype='PCM_24')
+    if beat_out: sf.write(beat_out, bd.astype(np.float32), sr, subtype='PCM_24')   # бит как он стоит в миксе (с провалом под голосом)
     return float(np.mean(g))
 
 
@@ -48,11 +57,35 @@ def band_gain(beat, vox, want=4.0, lo=1000, hi=4000, sr=22050):
     return float(want - np.median((vb - mb)[act]))
 
 
-def master(inp, out_mp3, target, dur, bpm):
+def true_peak(path):
+    r = subprocess.run(['ffmpeg', '-hide_banner', '-i', path, '-af', 'ebur128=peak=true', '-f', 'null', '-'], capture_output=True, text=True).stderr
+    i = r.rfind('Peak:'); return float(r[i + 5:].split('dBFS')[0])
+
+
+def master(inp, out_mp3, target, dur, bpm, ceil=0.89):
     """громкость и потолок: замер, усиление, лимитер на 4× сэмплрейте (истинный пик), фейды"""
     g = target - track.lufs(inp)
-    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', inp, '-af', 'aresample=176400,volume=%.2fdB,alimiter=limit=0.88:attack=1:release=80:level=disabled,aresample=44100,alimiter=limit=0.89:attack=0.5:release=50:level=disabled,afade=t=in:d=0.05,afade=t=out:st=%.2f:d=%.2f' % (g, max(0, dur - 2.0), 2.0), '-b:a', '192k', out_mp3], check=True)
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', inp, '-af', 'aresample=176400,volume=%.2fdB,alimiter=limit=%.3f:attack=1:release=80:level=disabled,aresample=44100,alimiter=limit=%.3f:attack=0.5:release=50:level=disabled,afade=t=in:d=0.05,afade=t=out:st=%.2f:d=%.2f' % (g, ceil - .01, ceil, max(0, dur - 2.0), 2.0), '-b:a', '192k', out_mp3], check=True)
     return g
+
+
+def finish_mix(W, bpm, bdur, target=-9.5, want=-3.0, vox_mid=None, bright=0.0, dip=3.5, log=print, chain=None, dip_stem=False, cap=3.0, tp_max=None):
+    """общее сведение (используют make_track_ext и tools/rapfit): W(имя) -> путь; нужны beat.wav и vox.wav (голос в тональности/сетке бита). Пишет vox_fx.wav, mix.wav, mix.mp3, vox_fx.mp3, beat.mp3.
+    Голос: цепочка (vox_chain или chain(inp,out,bpm)), уровень по 1–4 кГц (band_gain, TS_VOX_MID/vox_mid) не шире fader. dip_stem=True: уровень меряем против бита С провалом (как в миксе),
+    стем бита пишем с провалом (сумма стемов = микс), голос ≤ fader+cap дБ. -> (уровень голоса дБ, усиление мастера дБ)"""
+    (chain or vox_chain)(W('vox.wav'), W('vox_fx.wav'), bpm) if chain else vox_chain(W('vox.wav'), W('vox_fx.wav'), bpm, bright); vf = track.fader(W('beat.wav'), W('vox_fx.wav'), want + 3)
+    want_mid = float(os.environ.get('TS_VOX_MID', '5.5')) if vox_mid is None else vox_mid; bsrc = W('beat.wav')
+    if dip_stem:
+        mix_down(W('beat.wav'), W('vox_fx.wav'), W('mix.wav'), vf + cap, dip, beat_out=W('beat_dip.wav')); bsrc = W('beat_dip.wav')
+    vb = band_gain(bsrc, W('vox_fx.wav'), want_mid); vv = min(vf + cap, vb) if dip_stem else min(vf, vb)
+    log('  уровень голоса: широкополосно %+.1f дБ, по 1–4 кГц %+.1f дБ → %+.1f' % (vf, vb, vv))
+    mix_down(W('beat.wav'), W('vox_fx.wav'), W('mix.wav'), vv, dip, beat_out=W('beat_dip.wav') if dip_stem else None); g = master(W('mix.wav'), W('mix.mp3'), target, bdur, bpm)
+    ceil = .89
+    while tp_max is not None and true_peak(W('mix.mp3')) > tp_max and ceil > .7:   # mp3-кодек добавляет межвыборочные пики: опускаем потолок, пока истинный пик не уложится
+        ceil -= .03; g = master(W('mix.wav'), W('mix.mp3'), target, bdur, bpm, ceil)
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', W('vox_fx.wav'), '-af', 'volume=%.2fdB' % (vv + g), '-b:a', '160k', W('vox_fx.mp3')], check=False)   # стем голоса — с тем же усилением, что в миксе (для слушателя)
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', W('beat_dip.wav') if dip_stem else W('beat.wav'), '-af', 'volume=%.2fdB' % g, '-b:a', '192k', W('beat.mp3')], check=True)
+    return vv, g
 
 
 def make_track_ext(render, genre, seed, work, sing, target=-9.5, log=print, vstyle=None, want=-3.0):
@@ -117,10 +150,7 @@ def make_track_ext(render, genre, seed, work, sing, target=-9.5, log=print, vsty
         y = np.concatenate([z, y[:-n]]) if dt > 0 else np.concatenate([y[n:], z]); sf.write(W('vox.wav'), y, srv, subtype='PCM_24'); vinfo['nudge_ms'] = round(dt); log('  голос в карман: %+.0f мс' % dt)
     tick('подгонка')
     # сведение
-    vox_chain(W('vox.wav'), W('vox_fx.wav'), bpm); vf = track.fader(W('beat.wav'), W('vox_fx.wav'), want + 3); vb = band_gain(W('beat.wav'), W('vox_fx.wav'), float(os.environ.get('TS_VOX_MID', '5.5'))); vv = min(vf, vb); log('  уровень голоса: широкополосно %+.1f дБ, по 1–4 кГц %+.1f дБ → %+.1f' % (vf, vb, vv))
-    mix_down(W('beat.wav'), W('vox_fx.wav'), W('mix.wav'), vv); g = master(W('mix.wav'), W('mix.mp3'), target, bdur, bpm)
-    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', W('vox_fx.wav'), '-af', 'volume=%.2fdB' % (vv + g), '-b:a', '160k', W('vox_fx.mp3')], check=False)   # стем голоса — с тем же усилением, что в миксе (для слушателя)
-    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', W('beat.wav'), '-af', 'volume=%.2fdB' % g, '-b:a', '192k', W('beat.mp3')], check=True)
+    vv, g = finish_mix(W, bpm, bdur, target, want, log=log)
     tick('мастер')
     info = dict(beat=dict((k, bi2.get(k)) for k in ('line', 'bpm', 'dur', 'secs', 'profile', 'prompt', 'seed', 'shift')), vox=vinfo, fader=round(vv, 1), master_gain=round(g, 1), loud=round(track.lufs(W('mix.mp3')), 1), dur_check=dict(plan=round(bdur, 1), final=round(track.wav_dur(W('mix.mp3')), 1)), t=T, mix='ext/ffmpeg')
     return open(W('mix.mp3'), 'rb').read(), info
