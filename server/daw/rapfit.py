@@ -8,6 +8,7 @@ from scipy.signal import butter, sosfilt, find_peaks
 
 SR = 44100
 HW = 3.4   # вес выигрыша за ударный слог на сильном слоте
+SWING_ON = False   # rapmel включает: нечётные 1/16 сдвигаются как в самом бите
 CFG = dict(start_db=18, gap_k=(1.0, 1.0), cons_k=(.8, 1.2), rb=[])   # настройки растяжения (для экспериментов)
 VOW_RU = 'аеёиоуыэюяАЕЁИОУЫЭЮЯ'
 STOP_RU = set('в на и а но же ли бы к с у о за по от из до не ни да то ей ей я ты он она мы вы их им нас вас что как или для про при без над под об со во'.split())
@@ -179,6 +180,13 @@ class Grid:
             s = int(round(t / self.step))
             if s < n and s * self.step <= t + .03: self.lead[s] = max(self.lead[s], v)
         self.n = n
+        # swing по биту: медианный сдвиг нечётных 1/16 у кика/лида (доля шага), ограничен 0..0.2
+        off = []
+        for k in ('kick', 'lead'):
+            for e in ev.get(k, []):
+                t = e[0]; q = int(round(t / self.step))
+                if q % 2 == 1 and abs(t - q * self.step) < .45 * self.step: off.append((t - q * self.step) / self.step)
+        self.swing = float(np.clip(np.median(off), 0, .2)) if len(off) > 8 else 0.
 
     def strength(self, s):
         """сила слота s (абсолютный индекс 1/16) для ударного слога"""
@@ -198,11 +206,11 @@ class Grid:
         """время слота: у кика/снейра — реальное время события (±10 мс «живости»), иначе точная сетка"""
         if s in self.ktime and self.kick[s] > 0: return self.ktime[s]
         if s in self.stime and self.snare[s] > 0: return self.stime[s]
-        return s * self.step
+        return (s + (self.swing if (s % 2 == 1 and SWING_ON) else 0.)) * self.step
 
 
 # ---------- раскладка строки ----------
-def layout_line(syl, grid, s0, B, rbars=(.8, .9, 1.0, 1.1, 1.25, 1.4, 1.6, 1.85, 2.1), maxgap=9):
+def layout_line(syl, grid, s0, B, rbars=(.8, .9, 1.0, 1.1, 1.25, 1.4, 1.6, 1.85, 2.1), maxgap=9, pref=None):
     """слоги -> слоты (абсолютные индексы 1/16) в окне [s0, s0+16*B). Возвращает (cost, slots, r̄). Стоимость: ударные слоги на сильных слотах — выигрыш,
     растяжение слога относительно единого коэффициента r̄ — штраф, окно заполняется (штраф за пустую хвостовую часть)"""
     S = len(syl); W = 16 * B; best = (1e18, None, None)
@@ -214,7 +222,7 @@ def layout_line(syl, grid, s0, B, rbars=(.8, .9, 1.0, 1.1, 1.25, 1.4, 1.6, 1.85,
         INF = 1e18; D = [dict() for _ in range(S)]; P = [dict() for _ in range(S)]
         for s in range(0, min(7, W - 1)):
             sw = grid.strength(s0 + s); c = -HW * sw if st[0] else .5 * (grid.hit(s0 + s))
-            D[0][s] = c + .08 * s; P[0][s] = None
+            D[0][s] = c + .08 * s + (pref(s0 + s) if pref else 0); P[0][s] = None
         for j in range(1, S):
             for sp, cp in D[j - 1].items():
                 for g in range(1, maxgap + 1):
@@ -223,6 +231,7 @@ def layout_line(syl, grid, s0, B, rbars=(.8, .9, 1.0, 1.1, 1.25, 1.4, 1.6, 1.85,
                     r = g * grid.step / nat[j - 1]; lr = math.log(r / rb)
                     c = cp + 2.2 * lr * lr + (9 if (r > 2.6 or r < .45) else 0) + (.7 if (g >= 5) else 0)
                     sw = grid.strength(s0 + s); c += -HW * sw if st[j] else (.45 if grid.hit(s0 + s) else 0)
+                    if pref: c += pref(s0 + s)
                     if s not in D[j] or c < D[j][s]: D[j][s] = c; P[j][s] = sp
         if not D[S - 1]: continue
         for s, c in D[S - 1].items():
@@ -234,12 +243,12 @@ def layout_line(syl, grid, s0, B, rbars=(.8, .9, 1.0, 1.1, 1.25, 1.4, 1.6, 1.85,
     return best
 
 
-def plan_section(lines, grid, t0, t1, cache=None):
+def plan_section(lines, grid, t0, t1, cache=None, pref=None):
     """lines: [(id, syl)] — строки секции по порядку. Выбор длин (1|2 такта) и пауз (0|1 такт) так, чтобы секция заполнилась ровно. -> [(id, bar0, B, slots, rb, cost)]"""
     b0 = int(round(t0 / grid.bar)); nb = int(round((t1 - t0) / grid.bar)); L = len(lines); cache = {} if cache is None else cache
     def lc(i, b, B):
         k = (lines[i][0], b, B)
-        if k not in cache: cache[k] = layout_line(lines[i][1], grid, (b0 + b) * 16, B)
+        if k not in cache: cache[k] = layout_line(lines[i][1], grid, (b0 + b) * 16, B, pref=pref)
         return cache[k]
     @functools.lru_cache(None)
     def go(i, b):
@@ -259,11 +268,11 @@ def plan_section(lines, grid, t0, t1, cache=None):
     return [dict(id=p[0], bar=b0 + p[1], B=p[2], slots=list(p[3]), rb=p[4], cost=p[5]) for p in pl]
 
 
-def plan_fixed(lines, grid, t0, B=2):
+def plan_fixed(lines, grid, t0, B=2, pref=None):
     """хук: фиксированные 2 такта на строку, подряд"""
     b0 = int(round(t0 / grid.bar)); out = []
     for i, (lid, syl) in enumerate(lines):
-        c, sl, rb = layout_line(syl, grid, (b0 + i * B) * 16, B)
+        c, sl, rb = layout_line(syl, grid, (b0 + i * B) * 16, B, pref=pref)
         out.append(dict(id=lid, bar=b0 + i * B, B=B, slots=list(sl), rb=rb, cost=round(c, 2)))
     return out
 
