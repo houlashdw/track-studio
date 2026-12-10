@@ -18,6 +18,10 @@ sh(f'{sys.executable} -m pip install -q uv')
 sh(f'{sys.executable} -m uv venv {V} --python 3.11 -q')
 PIP = f'{sys.executable} -m uv pip install -q --python {V}/bin/python'
 sh(f'{PIP} chatterbox-tts soundfile')
+sh(f'{PIP} "setuptools<81" wheel')   # resemble-perth импортирует pkg_resources: без него PerthImplicitWatermarker = None и модель не создаётся
+if sh(f'{V}/bin/python -c "import perth; assert perth.PerthImplicitWatermarker is not None; print(\'perth ok\')"', check=False):
+    sh(f'{PIP} --reinstall "setuptools<81" resemble-perth', check=False)
+    sh(f'{V}/bin/python -c "import perth; print(perth.PerthImplicitWatermarker)"', check=False)
 stress = {}
 for name, cmd in (('russian_text_stresser', f'{PIP} russian-text-stresser'),
                   ('russian_text_stresser_git', f'{PIP} git+https://github.com/Desklop/RussianTextStresser'),
