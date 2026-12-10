@@ -7,7 +7,7 @@ body.simple [data-tab="fx"], body.simple [data-tab="teach"], body.simple #lyrWra
 </style></head><body>
 <title>Трек Студия</title>
 <!-- TS-OTA -->
-<meta name="ts-version" content="24">
+<meta name="ts-version" content="25">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
@@ -10002,7 +10002,7 @@ shine,сияние,glow,свечение,laser,лазер,prism,призма,cry
     const named = P.pent ? (P.major ? 'pentmaj' : (P.dark || !P.soft) ? 'pentmin' : 'pentmaj') : P.lydian ? 'lydian' : P.arab ? pickR(RG, ['phrygdom', 'harmonic', 'phrygian']) : P.jazz ? pickR(RG, ['dorian', 'melmin', 'mixolydian']) : P.major ? wpick(RG, [['major', 4], ['pentmaj', 2], ['lydian', 1.5], ['mixolydian', 1]]) : P.minor ? (P.dark ? pickR(RG, ['minor', 'phrygian', 'harmonic']) : wpick(RG, [['minor', 4], ['pentmin', 1.5], ['dorian', 1]])) : null;
     let semParent = null; if (!named && sem && sem.modes.length && RG() < .4 + .5 * sem.s) { const sp = wpick(RG, sem.modes); if (PENT[sp]) { G.mode = sp; G.scale = MODES[sp].slice(); G.pent = PENT[sp]; G.modeRu = MODE_RU[sp] || sp; semParent = 'pent'; } else semParent = sp; }
     if (named) { G.mode = named; G.scale = MODES[named].slice(); G.pent = PENT[named] || null; G.modeRu = MODE_RU[named] || named; } else if (semParent === 'pent') { /* пентатоника из семантики */ } else { G.mode = 'gen'; G.scale = genScale(RG, v, prof, semParent); G.pent = null; G.modeRu = modeLabel(G.scale); }
-    G.root = Math.floor(RG() * 12); const nd = G.scale.length, A = genProg(RG, v, nd), B = RG() < .35 ? A : genProg(RG, v, nd, A.p[0]); G.progA = A.p; G.progB = B.p; G.borA = A.bor; G.borB = B.bor; G.scaleB = (A.bor.some((x) => x) || B.bor.some((x) => x)) ? borrowScale(RG, G.scale) : null;
+    G.root = (((Math.floor(RG() * 12) + (P.rootShift || 0)) % 12) + 12) % 12; const nd = G.scale.length, A = genProg(RG, v, nd), B = RG() < .35 ? A : genProg(RG, v, nd, A.p[0]); G.progA = A.p; G.progB = B.p; G.borA = A.bor; G.borB = B.bor; G.scaleB = (A.bor.some((x) => x) || B.bor.some((x) => x)) ? borrowScale(RG, G.scale) : null;
     const dn = v[DI.dens], gl = v[DI.glitch], dr = v[DI.dream], ag = v[DI.aggr], wm = v[DI.warm], mk = [['walk', 2 + wm], ['arch', 1 + 2 * dr + wm], ['seq', 1 + dn], ['ostinato', .8 + gl + dn + (P.pent ? 8 : 0)], ['leap', .8 + 2 * ag]];
     G.mkind = wpick(RG, mk); G.mkindB = RG() < .5 ? G.mkind : wpick(RG, mk);
     G.dna = genDNA(RG, v); if (sem && sem.drum && RG() < .35 + .55 * Math.min(1, sem.dw + sem.s * .4)) semDrum(G.dna, sem.drum, RG); G.swing = clampv(v[DI.swing] * .34, 0, .34); G.lay = r2(v[DI.swing] * .016 + v[DI.dark] * .003);
@@ -11578,7 +11578,7 @@ shine,сияние,glow,свечение,laser,лазер,prism,призма,cry
 
   async function generate(prompt, opts) {
     opts = opts || {}; try { await semInit(); } catch (e) { } const P = parsePrompt(prompt), prog0 = opts.onProgress || (() => { }), t0 = Date.now(), tm = {}; let tl = t0; const prog = (p, m) => { const n = Date.now(); tm[m] = (tm[m] || 0) + n - tl; tl = n; prog0(p, m); };
-    const seed = opts.seed != null ? opts.seed : P.seed != null ? P.seed : freshSeed();
+    const seed = opts.seed != null ? opts.seed : P.seed != null ? P.seed : freshSeed(); if (opts.rootShift) P.rootShift = opts.rootShift | 0;   /* серверный режим localbeat: транспонировать бит под голос, остальное детерминировано */
     const spec = opts.spec || (P.seed != null && !opts.noStore ? specLoad(seed, P) : null);
     await libInit(); await smpInit(); const S = plan(P, seed, { pool: opts.pool, spec }), E = compose(S); assign(E, S); prog(.05, 'Беру ударные…'); await tick();
     const kit = await loadKit(S), N = Math.floor((E.dur + 3.2) * SR); if (!kit.k808.length) S.b8 = 'synth'; CURKIT = kit; await libLoad(S, E); calibGen(S, E); prog(.27, 'Калибровка тембров…');

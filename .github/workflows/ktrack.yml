@@ -7,11 +7,13 @@ on:
       genre: { description: 'auto / rage / drill / trap / plugg / phonk', default: 'auto' }
       lyr: { description: 'свой текст, зашифрованный ключом in-key (как в tracktest)', default: '' }
       style: { description: 'стиль голоса/трека (обычный текст); для нескольких сидов — подсказки через | по порядку сидов', default: '' }
-      mode: { description: 'beat (бит из лупов + голос) / song (целая песня от ACE) / instr (только бит и сведение в Reaper, без голоса и Kaggle)', default: 'beat' }
+      mode: { description: 'beat (бит из лупов + голос) / localbeat (бит из локального движка app/index.html в Chrome + голос ACE, сведение ffmpeg) / song (целая песня от ACE) / instr (только бит и сведение в Reaper, без голоса и Kaggle)', default: 'beat' }
       fx: { description: 'каталог FX Reaper: on / off (стоковая цепочка) / both (оба, второй с суффиксом _base)', default: 'on' }
       takes: { description: 'дублей голоса на трек (отбор по сходству с P2, ASR, призраку)', default: '2' }
       refab: { description: '1 = нечётные дубли с референсом тембра P2 (A/B), all = все дубли с референсом', default: '' }
       listen: { description: 'разбор Gemini: 1/0', default: '1' }
+      beat: { description: 'mode=localbeat: подсказка локального движка для бита', default: 'phonk dark 808 distort' }
+      bseed: { description: 'mode=localbeat: сид бита (пусто — сид трека)', default: '' }
 permissions:
   contents: write
 concurrency: { group: ktrack, cancel-in-progress: false }   # ноутбук Kaggle один — запуски по очереди
@@ -34,21 +36,25 @@ jobs:
       - name: Reaper и зависимости
         run: |
           sudo apt-get -qq update && (sudo apt-get -qq install -y xvfb ffmpeg rubberband-cli libgtk-3-0 libasound2t64 >/dev/null || sudo apt-get -qq install -y xvfb ffmpeg rubberband-cli libgtk-3-0 libasound2 >/dev/null)
-          pip install -q numpy scipy soundfile librosa modal kaggle six google-genai fastapi sherpa-onnx onnxruntime
+          pip install -q numpy scipy soundfile librosa modal kaggle six google-genai fastapi sherpa-onnx onnxruntime playwright
           case "$KAGGLE_KEY" in KGAT*) echo "KAGGLE_API_TOKEN=$KAGGLE_KEY" >> $GITHUB_ENV;; esac
+          [ "${{ inputs.mode }}" = localbeat ] && exit 0   # бит из движка и сведение ffmpeg — Reaper не нужен
           U=$(curl -sL https://www.reaper.fm/download.php | grep -oE 'files/[0-9.x]+/reaper[0-9a-z_]+_linux_x86_64\.tar\.xz' | head -1); echo "архив: $U"
           curl -sL "https://www.reaper.fm/$U" -o /tmp/r.tar.xz && mkdir -p /tmp/rp && tar xf /tmp/r.tar.xz -C /tmp/rp
           D=$(dirname "$(find /tmp/rp -name install-reaper.sh | head -1)"); sudo "$D/install-reaper.sh" --install /opt --quiet || true
           mkdir -p ~/.config/REAPER && printf '[REAPER]\nsplashwnd=0\nverchk=0\n' > ~/.config/REAPER/reaper.ini
       - name: Кэш плагинов
+        if: inputs.mode != 'localbeat'
         uses: actions/cache@v4
         with: { path: /tmp/ts_plug, key: "tsplug-${{ hashFiles('tools/plug/install_plugins.sh') }}" }
       - name: Кэш моделей отбора голоса (диктор + Whisper base)
         uses: actions/cache@v4
         with: { path: /tmp/ts_voxpick, key: 'voxpick-v1' }
       - name: Свободные плагины Reaper (VST3/CLAP) и скан
+        if: inputs.mode != 'localbeat'
         run: bash tools/plug/install_plugins.sh
       - name: Пак лупов (приватный датасет Kaggle)
+        if: inputs.mode != 'localbeat'
         run: |
           mkdir -p /tmp/pk && kaggle datasets download "$KAGGLE_USERNAME/ts-pack1" -p /tmp/pk --unzip -q
           for t in /tmp/pk/*.tar; do [ -f "$t" ] && tar xf "$t" -C /tmp/pk; done
@@ -65,7 +71,7 @@ jobs:
           python3 -c "import os,base64,subprocess as S; k,e=os.environ['LYR_ENC'].split(':'); open('/tmp/lk','wb').write(base64.b64decode(k)); open('/tmp/le','wb').write(base64.b64decode(e)); p=S.run(['openssl','pkeyutl','-decrypt','-inkey','/tmp/in.pem','-pkeyopt','rsa_padding_mode:oaep','-in','/tmp/lk'],capture_output=True,check=True).stdout; S.run(['openssl','enc','-d','-aes-256-cbc','-pbkdf2','-iter','200000','-in','/tmp/le','-out','/tmp/lyr.txt','-pass','pass:'+p.decode()],check=True)"
           rm -f /tmp/in.pem /tmp/lk; echo "свой текст: $(wc -l < /tmp/lyr.txt) строк"
       - name: Треки
-        env: { GEMINI_API_KEY: '${{ secrets.GEMINI_API_KEY }}', MODE: '${{ inputs.mode }}', STYLE: '${{ inputs.style }}', FXM: '${{ inputs.fx }}', PUSH_URL: 'https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git' }
+        env: { GEMINI_API_KEY: '${{ secrets.GEMINI_API_KEY }}', MODE: '${{ inputs.mode }}', BEAT_PROMPT: '${{ inputs.beat }}', BEAT_SEED: '${{ inputs.bseed }}', CHROME: /usr/bin/google-chrome, STYLE: '${{ inputs.style }}', FXM: '${{ inputs.fx }}', PUSH_URL: 'https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git' }
         run: |
           mkdir -p /tmp/tt; IFS='|' read -ra STY <<< "$STYLE"; I=0
           for S in ${{ inputs.seeds }}; do
@@ -73,7 +79,7 @@ jobs:
             for V in on off; do
               case "$FXM" in on) [ $V = off ] && continue;; off) [ $V = on ] && continue;; esac
               if [ $V = off ]; then export TS_FX_OFF=1 TS_TAG=_base; else unset TS_FX_OFF; export TS_TAG=""; fi
-              T0=$(date +%s); python3 tools/ktrack.py "$PACK" /tmp/tt "$S" "${{ inputs.genre }}" /tmp/lyr.txt "$ST" 2>&1 | grep -vE "^\s*$" | grep -vE "QUEUED|RUNNING" | tail -60 || echo "seed $S: ошибка"; echo "seed $S ($V): $(( $(date +%s) - T0 )) с"
+              T0=$(date +%s); python3 tools/ktrack.py "${PACK:-/tmp/nopack/x}" /tmp/tt "$S" "${{ inputs.genre }}" /tmp/lyr.txt "$ST" 2>&1 | grep -vE "^\s*$" | grep -vE "QUEUED|RUNNING" | tail -60 || echo "seed $S: ошибка"; echo "seed $S ($V): $(( $(date +%s) - T0 )) с"
             done
           done
           ls -la /tmp/tt

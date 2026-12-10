@@ -1,0 +1,114 @@
+"""Трек с внешним битом (режим ktrack localbeat): бит рисует локальный движок (app/index.html, headless Chrome), голос поёт ACE, сведение — ffmpeg (без Reaper).
+make_track_ext(render, genre, seed, work, sing, ...) → (mp3_bytes, info). render(shift) → (wav_path, info_бита); shift — транспозиция БИТА в полутонах (голос не сдвигаем: «хомяк»).
+Шаги: бит → ACE поёт под него (дубли, отбор voxpick) → созвучие с аккордами (chord_fix) → бит перерисован в новой тональности → мягкий автотюн → «карман» сетки →
+цепочка голоса (ffmpeg) + дип средних частот бита под голосом → громкость и потолок."""
+import os, re, json, time, shutil, subprocess
+import numpy as np, soundfile as sf, librosa
+import track, voxprep
+
+NOTES = {'C': 0, 'C#': 1, 'D': 2, 'D#': 3, 'E': 4, 'F': 5, 'F#': 6, 'G': 7, 'G#': 8, 'A': 9, 'A#': 10, 'B': 11}
+
+
+def key_from_info(info):
+    """тоника и лад из строки трека движка: «seed 12 · A# гарм. минор ±2 · …»"""
+    m = re.search(r'·\s*([A-G]#?)\s+([^·]*?)\s*(?:±\d+)?\s*·', info.get('line', ''))
+    k = NOTES.get(m.group(1)) if m else None; mode = m.group(2).lower() if m else ''
+    md = 'major' if ('мажор' in mode and 'минор' not in mode) or 'лидий' in mode or 'миксолид' in mode else 'minor'
+    return k, md, mode
+
+
+def vox_chain(inp, out, bpm, bright=0.0):
+    """цепочка голоса: ФВЧ, чистка низ-середины, компрессор, присутствие/воздух, короткая комната + эхо на 3/16 (хвосты)"""
+    d = 60000 / bpm * .75
+    af = ('highpass=f=150,equalizer=f=320:t=q:w=1.1:g=-2.5,acompressor=threshold=-24dB:ratio=3:attack=6:release=90:makeup=4,'
+          'equalizer=f=3000:t=q:w=1:g=%.1f,equalizer=f=9000:t=q:w=.8:g=%.1f,lowpass=f=14000,aecho=0.9:0.85:38|%.0f:0.13|0.18,alimiter=limit=0.9:level=disabled' % (3.5 + bright, 1.5 + bright, d))
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', inp, '-af', af, '-ac', '2', '-c:a', 'pcm_s24le', out], check=True)
+
+
+def mix_down(beat, vox, out_wav, vgain_db, dip=3.5, log=print):
+    """бит с провалом 1–4 кГц под голосом (огибающая голоса → усиление средней полосы бита) + голос; выход — WAV без мастера"""
+    from scipy.signal import butter, sosfiltfilt
+    b, sr = sf.read(beat, always_2d=True); v, sv = sf.read(vox, always_2d=True); assert sr == sv; n = min(len(b), len(v)); b, v = b[:n], v[:n] * 10 ** (vgain_db / 20)
+    m = v.mean(1); H = int(.01 * sr); k = n // H; r = np.sqrt((m[:k * H].reshape(k, H) ** 2).mean(1) + 1e-12)
+    on = np.clip((20 * np.log10(r) + 36) / 12, 0, 1)   # 0 при тишине (< −36 дБ), 1 при голосе (> −24 дБ)
+    env = np.zeros(k); a_att, a_rel = 1 - np.exp(-H / sr / .012), 1 - np.exp(-H / sr / .22)   # атака 12 мс, спад 220 мс
+    for i in range(k): env[i] = env[i - 1] + (a_att if on[i] > env[i - 1] else a_rel) * (on[i] - env[i - 1]) if i else on[0]
+    g = 10 ** (-dip * env / 20); g = np.interp(np.arange(n), (np.arange(k) + .5) * H, g)
+    sos = butter(2, [1000, 4000], 'bandpass', fs=sr, output='sos'); mid = sosfiltfilt(sos, b, axis=0)
+    mixd = (b - mid + mid * g[:, None] + v).astype(np.float32); sf.write(out_wav, mixd, sr, subtype='PCM_24')
+    return float(np.mean(g))
+
+
+def master(inp, out_mp3, target, dur, bpm):
+    """громкость и потолок: замер, усиление, лимитер на 4× сэмплрейте (истинный пик), фейды"""
+    g = target - track.lufs(inp)
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', inp, '-af', 'aresample=176400,volume=%.2fdB,alimiter=limit=0.88:attack=1:release=80:level=disabled,aresample=44100,alimiter=limit=0.93:attack=0.5:release=50:level=disabled,afade=t=in:d=0.05,afade=t=out:st=%.2f:d=%.2f' % (g, max(0, dur - 2.0), 2.0), '-b:a', '192k', out_mp3], check=True)
+    return g
+
+
+def make_track_ext(render, genre, seed, work, sing, target=-9.5, log=print, vstyle=None, want=-3.0):
+    VS = dict(dict(tune=.6, drive=0.0), **(vstyle or {}))
+    os.makedirs(work, exist_ok=True); W = lambda n: os.path.join(work, n); T = {}; t0 = time.time()
+    tick = lambda k: (T.__setitem__(k, round(time.time() - t0, 1)), log('  ⏱ %s: %.0f с' % (k, time.time() - t0)))
+    wav0, bi = render(0); bpm = float(bi['bpm']); secs = [tuple(s) for s in bi['secs']]; k0, md, modeName = key_from_info(bi)
+    shutil.copy(wav0, W('beat0.wav')); subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', W('beat0.wav'), '-b:a', '192k', W('beat0.mp3')], check=True); tick('бит')
+    key = '%s %s' % (track.NOTE[k0], md) if k0 is not None else track.key_of(track.chroma(W('beat0.wav')))[0]
+    log('бит локалки: %s bpm, %s (%s), секции %s' % (bpm, key, modeName, secs))
+    beat_bytes = open(W('beat0.mp3'), 'rb').read(); bdur = track.wav_dur(W('beat0.wav'))
+    bp0, bR0 = track.grid_phase(W('beat0.wav'), bpm, delta=.2); gt0 = bp0 / 1000 if bR0 > .4 else 0.0
+    takes, PICKS = [], []
+
+    def add_takes(raws, base):
+        for j, raw in enumerate(raws):
+            i = base + j; open(W('vox_raw%d.mp3' % i), 'wb').write(raw); x, _ = librosa.load(W('vox_raw%d.mp3' % i), sr=voxprep.SR, mono=True)
+            f0, m0 = voxprep.grid_fit(x, bpm, gt0)
+            try: y = voxprep.hpf(voxprep.quantize(x, bpm, gt0, strength=.5, maxshift=.03))
+            except Exception as e: log('  квантизация не вышла: %s' % e); y = voxprep.hpf(x)
+            pk_ = np.abs(y).max(); y = y * (.9 / pk_) if pk_ > .9 else y; y = y.astype(np.float32)
+            f1, m1 = voxprep.grid_fit(y, bpm, gt0); sf.write(W('vox%d.wav' % i), y, voxprep.SR, subtype='PCM_24')
+            vi_ = dict(grid_before=round(f0, 2), ms_before=round(m0, 1), grid_after=round(f1, 2), ms_after=round(m1, 1), grid_t0_ms=round(gt0 * 1000))
+            sh_, a_, b_ = track.chord_fix(W('beat0.wav'), W('vox%d.wav' % i))
+            cov, leak = track.vox_cover(W('vox_raw%d.mp3' % i), secs, bpm); cm = float(np.mean(cov)) if cov else 1.0
+            short = len(x) / voxprep.SR < .9 * bdur; vi_.update(cov=cov, leak=leak, dur=round(len(x) / voxprep.SR, 1), short=bool(short)); vp = None
+            if os.environ.get('TS_VOXPICK', '1') != '0' and not short:
+                try:
+                    import voxpick; c_ = getattr(track, 'VOX_CTX', None) or {}; vp = voxpick.score(W('vox_raw%d.mp3' % i), c_.get('lyrics', ''), c_.get('lang', 'en'))
+                    if vp: vp['take'] = i; vp['ref'] = bool(os.environ.get('TS_REFAB') == 'all' or (os.environ.get('TS_REFAB') and i % 2)); log('  голос-дубль %d: сходство P2 %.3f, ASR %.2f, призрак %.2f, HNR %s, F0 %s → %.2f' % (i, vp['sim'], vp['asr'], vp['ghost'], vp['hnr'], vp['f0'], vp['total']))
+                except Exception as e: log('  voxpick не вышел: %s' % str(e)[:100])
+            if vp: vi_['vox_pick'] = vp; PICKS.append(vp)
+            takes.append((b_ - .006 * abs(sh_) + .5 * f1 + .6 * cm - .6 * leak - (9 if short else 0) + (1.5 * vp['total'] if vp and not vp.get('short') else 0), i, vi_, round(b_, 3), cm, min(cov) if cov else 1.0, short))
+
+    def get_raws(attempt=0):
+        try: r = sing(beat_bytes, bpm, key=key, sections=[list(s) for s in secs], takes=int(os.environ.get('TS_TAKES') or 2), **({'attempt': attempt} if attempt else {}))
+        except TypeError: r = sing(beat_bytes, bpm)
+        return [r] if isinstance(r, (bytes, bytearray)) else list(r)
+    add_takes(get_raws(0), 0); tick('голос'); att = 1; best = max(takes, key=lambda t: t[0])
+    if best[6] or best[4] < .4 or best[5] < .12:
+        log('  голос не лёг в секции (покрытие %.2f, мин %.2f, короткий=%s) — пересъёмка' % (best[4], best[5], best[6]))
+        try: add_takes(get_raws(1), len(takes)); att = 2; tick('голос-2')
+        except Exception as e: log('  пересъёмка не вышла: %s' % str(e)[:150])
+    if max(takes, key=lambda t: t[0])[6]: raise RuntimeError('голос ACE короче бита во всех дублях — отказ')
+    _, bi_, vinfo, _, _, _, _ = max(takes, key=lambda t: t[0]); vinfo['takes'] = [t[3] for t in takes]; vinfo['take'] = bi_; vinfo['vox_pick'] = dict(chosen=bi_, takes=PICKS) if PICKS else None; vinfo['attempts'] = att
+    shutil.copy(W('vox_raw%d.mp3' % bi_), W('vox_raw.mp3')); shutil.copy(W('vox%d.wav' % bi_), W('vox.wav')); log('  дубли голоса: %s → беру %d' % (vinfo['takes'], bi_))
+    # тональность: голос не сдвигаем, бит транспонируем (движок: rootShift)
+    sh, h0, h1 = track.chord_fix(W('beat0.wav'), W('vox.wav')); XS = -sh; vinfo.update(key=key, shift=sh, chord_fit=h0, chord_fit_after=h1)
+    wav, bi2 = (wav0, bi) if not XS else render(XS)
+    if XS:
+        k0, md, modeName = key_from_info(bi2); key = '%s %s' % (track.NOTE[k0], md) if k0 is not None else key
+        log('  голос мимо аккордов бита: бит транспонирован на %+d пт (%.3f → %.3f), новая тональность %s' % (XS, h0, h1, key)); vinfo['beat_xshift'] = XS
+    shutil.copy(wav, W('beat.wav')); tick('транспонирование')
+    ka = k0 if k0 is not None else 0; r = track.autotune(W('vox.wav'), W('vox_t.wav'), ka, md, VS['tune'])
+    if r: os.replace(W('vox_t.wav'), W('vox.wav'))
+    vinfo.update(tune_key='%s %s' % (track.NOTE[ka], md), tune=[r] if r else []); log('  автотюн к %s %s: %s' % (track.NOTE[ka], md, r))
+    bp, bR = track.grid_phase(W('beat.wav'), bpm, delta=.2); vp_, vR = track.grid_phase(W('vox.wav'), bpm); st = 15000 / bpm; dt = ((bp - vp_ + st / 2) % st) - st / 2; vinfo.update(beat_phase=round(bp), vox_phase=round(vp_), vox_R=round(vR, 2))
+    if vR > .25 and bR > .4 and 8 < abs(dt) <= 40:
+        y, srv = sf.read(W('vox.wav')); n = int(round(abs(dt) / 1000 * srv)); z = np.zeros((n,) + y.shape[1:], y.dtype)
+        y = np.concatenate([z, y[:-n]]) if dt > 0 else np.concatenate([y[n:], z]); sf.write(W('vox.wav'), y, srv, subtype='PCM_24'); vinfo['nudge_ms'] = round(dt); log('  голос в карман: %+.0f мс' % dt)
+    tick('подгонка')
+    # сведение
+    vox_chain(W('vox.wav'), W('vox_fx.wav'), bpm); vv = track.fader(W('beat.wav'), W('vox_fx.wav'), want)
+    mix_down(W('beat.wav'), W('vox_fx.wav'), W('mix.wav'), vv); g = master(W('mix.wav'), W('mix.mp3'), target, bdur, bpm)
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', W('vox_fx.wav'), '-b:a', '160k', W('vox_fx.mp3')], check=False)
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', W('beat.wav'), '-b:a', '192k', W('beat.mp3')], check=True); tick('мастер')
+    info = dict(beat=dict((k, bi2.get(k)) for k in ('line', 'bpm', 'dur', 'secs', 'profile', 'prompt', 'seed', 'shift')), vox=vinfo, fader=round(vv, 1), master_gain=round(g, 1), loud=round(track.lufs(W('mix.mp3')), 1), dur_check=dict(plan=round(bdur, 1), final=round(track.wav_dur(W('mix.mp3')), 1)), t=T, mix='ext/ffmpeg')
+    return open(W('mix.mp3'), 'rb').read(), info

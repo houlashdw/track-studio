@@ -628,12 +628,19 @@ def build_track(q, lego_many, pack_dir, smp, work, track, log=lambda m: print(m,
         else: V['win'] = None
         log('текст: %s | тональность: %s' % (lyr.replace('\n', ' / ')[:300], key))
         qq = dict(beat_b64=base64.b64encode(beat_mp3).decode(), bpm=bpm, key=key or '', lang=V['lang'], lyrics=lyr,
-                  caption=(V['timbre'] + ', melodic rap-sing, clear diction, slow phrasing with pauses, ' + VOICE_NEG) if V['lang'] == 'en' else ('clear %s vocal, close dry mic, clear diction, ' % 'female' + VOICE_NEG),
+                  caption=(V['timbre'] + ', melodic rap-sing, clear diction, slow phrasing with pauses, ' + VOICE_NEG) if (V['lang'] == 'en' or q.get('ext_render')) else ('clear %s vocal, close dry mic, clear diction, ' % 'female' + VOICE_NEG),
                   seed=V['vseed'], voice=float(q.get('voice', V['voice'])), sex=V['gender'], steps=int(q.get('steps', 30)), f0max=float(V['f0max']), f0min=float(V['f0min']), tries=3)
         if win: qq.update(rep_start=win[0], rep_end=win[1])
         out = lego_many([dict(qq, seed=V['vseed'] + 7919 * i + 104729 * attempt, tries=1 if takes > 1 else 3) for i in range(max(1, takes))])   # с дублями — без пересъёмки каждого
         if not out: raise RuntimeError('все дубли голоса упали')
         return out if takes > 1 else out[0]
+    if q.get('ext_render'):   # бит рисует локальный движок (ktrack mode=localbeat), сведение — ffmpeg
+        import ext_track
+        mp3, info = ext_track.make_track_ext(q['ext_render'], g, seed, work, sing, log=log, vstyle=dict(tune=float(q.get('tune', .6)), drive=0.0), want=float(q.get('want', -3.0)))
+        info['seed'] = seed; info['voice_preset'] = V['preset']; info['lyr_src'] = V.get('lyr_src')
+        if isinstance(info.get('vox'), dict): info['vox']['win'] = V.get('win')
+        if isinstance(info.get('vox'), dict) and info['vox'].get('vox_pick'): info['vox_pick'] = info['vox']['vox_pick']
+        return mp3, info, V, seed
     mp3, info = track.make_track(pack_dir, g, seed, work, sing, smp, q.get('drums', 'kit'), vstyle=dict(tune=V['tune'], drive=V['vdrive'], lofi=V.get('lofi', False)), log=log, instrumental=bool(q.get('instrumental')))
     if isinstance(info.get('vox'), dict): info['vox']['win'] = V.get('win')
     if isinstance(info.get('vox'), dict) and info['vox'].get('vox_pick'): info['vox_pick'] = info['vox']['vox_pick']

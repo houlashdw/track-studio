@@ -4,7 +4,7 @@ python3 tools/ktrack.py <pack_dir> <out_dir> <seed> [genre] [lyrics.txt]
 import os, sys, json, base64, time, subprocess, tempfile, secrets, glob, shutil
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(ROOT, 'server')); sys.path.insert(0, os.path.join(ROOT, 'server', 'daw'))
+sys.path.insert(0, os.path.join(ROOT, 'server')); sys.path.insert(0, os.path.join(ROOT, 'server', 'daw')); sys.path.insert(0, os.path.join(ROOT, 'tools'))
 import modal_ace, track
 
 KU = os.environ['KAGGLE_USERNAME']; REPO = 'houlashdw/track-studio'
@@ -68,6 +68,9 @@ if __name__ == '__main__':
             run(['ffmpeg', '-v', 'error', '-y', '-i', '/tmp/raw.mp3', '-af', 'loudnorm=I=-10:TP=-1:LRA=11', '-ar', '44100', '-b:a', '192k', f'{out}/track_s{seed}_{i + 1}.mp3'])
         print('готово song:', len(takes), flush=True); sys.exit(0 if takes else 1)
     work = tempfile.mkdtemp(prefix='trk')
+    if os.environ.get('MODE') == 'localbeat':   # бит — из локального движка (headless Chrome), BEAT_PROMPT/BEAT_SEED; сведение ffmpeg, Reaper не нужен
+        import local_beat; q['ext_render'] = lambda sh: local_beat.render(work + '/lb', os.environ.get('BEAT_PROMPT', 'phonk dark 808'), int(os.environ.get('BEAT_SEED') or seed), sh, 'beat_s%+d' % sh)
+        q['lang'] = 'ru' if q.get('lyrics') else q['lang']
     mp3, info, V, seed = modal_ace.build_track(q, kaggle_lego_many, pack, os.path.join(ROOT, 'app', 'smp'), work, track)
     tag = os.environ.get('TS_TAG', ''); open(f'{out}/track_s{seed}{tag}.mp3', 'wb').write(mp3)
     os.makedirs(out + '/st', exist_ok=True)
