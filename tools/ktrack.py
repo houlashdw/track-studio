@@ -18,9 +18,9 @@ def kaggle_lego_many(qs):
     t0 = time.time(); d = tempfile.mkdtemp()
     slug = 'tsv-' + secrets.token_hex(3); KREF = KU + '/' + slug   # каждый раз новый ноутбук: новая версия старого висела в очереди
     fl = ['job.json']
-    if os.environ.get('TS_REFAB'):   # A/B внутри запуска: нечётные дубли — с референсом тембра (сгенерированный голос P2, не реальный человек), чётные — без
+    if os.environ.get('TS_REFAB'):   # A/B внутри запуска: нечётные дубли (TS_REFAB=all — все) с референсом тембра (сгенерированный голос P2, не реальный человек), чётные — без
         rb = base64.b64encode(open(os.path.join(ROOT, 'tools', 'eleven', 'p2_ref.mp3'), 'rb').read()).decode()
-        qs = [dict(q, ref_b64=rb) if i % 2 else q for i, q in enumerate(qs)]
+        qs = [dict(q, ref_b64=rb) if (os.environ['TS_REFAB'] == 'all' or i % 2) else q for i, q in enumerate(qs)]
     if qs[0].get('beat_b64'): open(d + '/beat.mp3', 'wb').write(base64.b64decode(qs[0]['beat_b64'])); fl.insert(0, 'beat.mp3')
     json.dump([{k: v for k, v in q.items() if k != 'beat_b64'} for q in qs], open(d + '/job.json', 'w'), ensure_ascii=False)
     if os.path.exists('/tmp/adapters.tar'): shutil.copy('/tmp/adapters.tar', d); fl.append('adapters.tar')   # адаптер голоса едет внутри задания (датасет к ноутбуку подвешивал очередь)

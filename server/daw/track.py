@@ -290,7 +290,7 @@ def make_track(pack_dir, genre, seed, work, sing, smp, drums='kit', target=-9.0,
             if os.environ.get('TS_VOXPICK', '1') != '0' and not short:   # сходство с голосом P2 + разборчивость + «призрак»; нет sherpa-onnx/моделей → None, выбор как раньше
                 try:
                     import voxpick; c_ = globals().get('VOX_CTX') or {}; vp = voxpick.score(W('vox_raw%d.mp3' % i), c_.get('lyrics', ''), c_.get('lang', 'en'))
-                    if vp: vp['take'] = i; vp['ref'] = bool(os.environ.get('TS_REFAB') and i % 2); log('  голос-дубль %d: сходство P2 %.3f, ASR %.2f, призрак %.2f, HNR %s, F0 %s → %.2f' % (i, vp['sim'], vp['asr'], vp['ghost'], vp['hnr'], vp['f0'], vp['total']))
+                    if vp: vp['take'] = i; vp['ref'] = bool(os.environ.get('TS_REFAB') == 'all' or (os.environ.get('TS_REFAB') and i % 2)); log('  голос-дубль %d: сходство P2 %.3f, ASR %.2f, призрак %.2f, HNR %s, F0 %s → %.2f' % (i, vp['sim'], vp['asr'], vp['ghost'], vp['hnr'], vp['f0'], vp['total']))
                 except Exception as e: log('  voxpick не вышел: %s' % str(e)[:100])
             if vp: vi_['vox_pick'] = vp; PICKS.append(vp)
             takes.append((b_ - .006 * abs(sh_) + .5 * f1 + .6 * cm - .6 * leak - (9 if short else 0) + (1.5 * vp['total'] if vp and not vp.get('short') else 0), i, vi_, round(b_, 3), cm, min(cov) if cov else 1.0, short))

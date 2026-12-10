@@ -10,7 +10,7 @@ on:
       mode: { description: 'beat (бит из лупов + голос) / song (целая песня от ACE) / instr (только бит и сведение в Reaper, без голоса и Kaggle)', default: 'beat' }
       fx: { description: 'каталог FX Reaper: on / off (стоковая цепочка) / both (оба, второй с суффиксом _base)', default: 'on' }
       takes: { description: 'дублей голоса на трек (отбор по сходству с P2, ASR, призраку)', default: '2' }
-      refab: { description: '1 = нечётные дубли с референсом тембра P2 (A/B внутри запуска)', default: '' }
+      refab: { description: '1 = нечётные дубли с референсом тембра P2 (A/B), all = все дубли с референсом', default: '' }
       listen: { description: 'разбор Gemini: 1/0', default: '1' }
 permissions:
   contents: write
