@@ -199,7 +199,7 @@ else
   guard('VOX', 'deess', function() return deess(tv, {f = 6200, th = V.dth or -30, ratio = 4, max = 9}) end)
   guard('VOX', 'sat', function() return sat(tv, R.vsat or 18) end)
   if R.vdist then guard('VOX', 'tsdist', function() return tsdist(tv, R.vdist) end) end
-  guard('VOX', 'comp2', function() local c = comp(tv, V.th2 or -20, 2.2, 12, 160); return c and 'ok' or 'нет' end)
+  guard('VOX', 'comp2', function() local c = comp(tv, V.th2 or -20, V.r2 or 2.2, 12, 160); return c and 'ok' or 'нет' end)
   guard('VOX', 'eq_post', function() eq(tv, {{0, 100, 0}, {0, 2800, V.pres or 6, .9}, {0, 4500, V.pres2 or 4, 1}, {0, 9000, V.air or 3}}); return 'ok' end)   -- присутствие и воздух
 end
 send(tv, rev, R.v_rev or -19)
