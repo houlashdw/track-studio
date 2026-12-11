@@ -1,0 +1,35 @@
+name: split
+# demucs htdemucs (vocals/no_vocals) для присланного трека: вход — ветка split-in (шифр in-key), выход — ветка split-out (шифр out_pub)
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: { group: split, cancel-in-progress: false }
+jobs:
+  r:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.11' }
+      - name: Вход (ветка split-in, ключ из тома)
+        env: { MODAL_TOKEN_ID: '${{ secrets.MODAL_TOKEN_ID }}', MODAL_TOKEN_SECRET: '${{ secrets.MODAL_TOKEN_SECRET }}' }
+        run: |
+          sudo apt-get -qq update && sudo apt-get -qq install -y ffmpeg >/dev/null
+          pip install -q modal; umask 077; modal volume get ts-ace /keys/in.pem /tmp/in.pem >/dev/null
+          git fetch -q origin split-in && mkdir -p /tmp/sin /tmp/sp && git archive origin/split-in | tar -x -C /tmp/sin
+          P=$(openssl pkeyutl -decrypt -inkey /tmp/in.pem -pkeyopt rsa_padding_mode:oaep -in /tmp/sin/rm_in.key)
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in /tmp/sin/rm_in.enc -pass "pass:$P" | tar -xz -C /tmp/sp
+          rm -f /tmp/in.pem; rm -rf /tmp/sin; ffmpeg -v error -y -i /tmp/sp/gem.flac /tmp/sp/gem.wav; ls -la /tmp/sp
+      - name: Demucs
+        run: |
+          pip install -q torch torchaudio --index-url https://download.pytorch.org/whl/cpu && pip install -q demucs soundfile
+          mkdir -p /tmp/so; python3 tools/replicate/split.py /tmp/sp/gem.wav /tmp/so 2>&1 | tail -5
+      - name: Шифрование и выдача
+        if: always()
+        run: |
+          rm -rf /tmp/sp
+          bash tools/enc_out.sh /tmp/so o
+          cd o && git init -q -b split-out && git config user.name gha && git config user.email gha@users.noreply.github.com
+          git add -A && git commit -q -m "split" && git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" split-out
