@@ -120,7 +120,7 @@ def run_reaper(cfg, W, mg, stems, log, timeout=240):
     log('  Reaper: %.0f с (запас %+.1f дБ, стемы=%s)' % (dt, mg, bool(stems))); return dt
 
 
-def reapermix(beat, vox, out, dbl=None, info=None, preset='clean', target=-9.5, dur=None, wet=None, want_mid=None, passes=3, log=print, tp_max=-1.0, listen=True, lang='ru'):
+def reapermix(beat, vox, out, dbl=None, info=None, preset='clean', target=-9.5, dur=None, wet=None, want_mid=None, passes=6, log=print, tp_max=-1.0, listen=True, lang='ru'):
     """beat/vox/dbl — пути к файлам; info — beat_info.json (dict или путь; нужен bpm, лучше sections/secs); out — папка результата.
     wet: True — голос уже обработан (vox_fx: только ФВЧ/де-эссер); по умолчанию определяется по имени файла (vox_fx / wet). -> отчёт"""
     os.makedirs(out, exist_ok=True); W = lambda n: os.path.join(out, n); T0 = time.time(); R = dict(PRESETS[preset]); R['name'] = preset
@@ -136,7 +136,7 @@ def reapermix(beat, vox, out, dbl=None, info=None, preset='clean', target=-9.5, 
     va = analyze_vox(W('vox_in.wav'), bpm, log); lv = va['lvl']
     bx = sf.read(W('beat_in.wav'), always_2d=True)[0]; brms = float(20 * np.log10(np.sqrt((bx.mean(1) ** 2).mean()) + 1e-9)); del bx
     thr, nthr = throw_points(va['phrases'], bpm, total, hooks, R); log('  броски дилея: %d, секции %s' % (nthr, [(n, round(a, 1), round(b, 1)) for n, a, b in secs]))
-    v0 = track.fader(W('beat_in.wav'), W('vox_in.wav'), -1.0 + (0 if wet else 2.0)); v0 = float(np.clip(v0, -24, 12))
+    v0 = track.fader(W('beat_in.wav'), W('vox_in.wav'), -1.0 + (0 if wet else 12.0)); v0 = float(np.clip(v0, -24, 24))   # сухой голос без makeup цепочки: стартуем выше
     cfg = dict(bpm=bpm, total=total, preset=R, beat=dict(file=W('beat_in.wav'), db=-3.0), vox=dict(file=W('vox_in.wav'), db=v0, wet=bool(wet), th1=lv[50] - 1, th2=lv[50] - 5, dth=va['hp80'] + 3, r1=3.5, pres=4.0, pres2=2.5, air=2.5),
                dbl=(dict(file=W('dbl_in.wav'), db=-8.0, pan=.35) if dbl else None), duck=dict(depth=R['depth'], pts=[list(p) for p in va['env_pts']], f1=1500, bw1=1.0, f2=3200, bw2=1.0, k1=.85, k2=.85),
                throw=[list(p) for p in thr], master=dict(glue_th=brms - 5.0, lim_th=-1.2, ceil=-1.2), secs=[list(s) for s in secs])
@@ -149,8 +149,13 @@ def reapermix(beat, vox, out, dbl=None, info=None, preset='clean', target=-9.5, 
         hist.append(dict(pass_=ps, lufs=round(L1, 2), tp=round(tpk, 2), vox_db=round(cfg['vox']['db'], 2), mg=round(mg, 2), vox_gain_needed=round(gb, 2), duck_db=round(dk, 2)))
         log('  проход %d: %.1f LUFS, TP %.1f, голос %+.1f дБ (нужно ещё %+.1f по 1–4 кГц), дакинг бита %.1f дБ' % (ps, L1, tpk, cfg['vox']['db'], gb, dk))
         fxr = track.fx_report(W('mix_reaper.log'))
-        if ps == passes or (abs(gb) < 1.0 and abs(L1 - target) < .7): break
-        cfg['vox']['db'] = float(np.clip(cfg['vox']['db'] + np.clip(gb, -8, 8), -30, 18)); mg = float(np.clip(mg + (target - L1) * 1.0 + (max(0, np.clip(gb, -8, 8)) * .3), -12, 14))
+        if ps == passes or (abs(gb) < 1.0 and abs(L1 - target) < .4): break
+        cfg['vox']['db'] = float(np.clip(cfg['vox']['db'] + np.clip(gb, -14, 14), -30, 30))
+        # громкость: секущая по паре (запас, LUFS) — лимитер сжимает, отклик слабее 1:1; голос поменялся → первый шаг грубее
+        pts_ = [(h['mg'], h['lufs']) for h in hist if abs(h['vox_gain_needed']) < 1.5 or h is hist[-1]][-2:]
+        slope = .75
+        if len(pts_) == 2 and abs(pts_[1][0] - pts_[0][0]) > .2: slope = float(np.clip((pts_[1][1] - pts_[0][1]) / (pts_[1][0] - pts_[0][0]), .25, 1.2))
+        mg = float(np.clip(mg + (target - L1) / slope + (max(0, np.clip(gb, -14, 14)) * .35 if abs(gb) >= 1 else 0), -12, 14))
     # финал: ffmpeg только страхует громкость/потолок (после Reaper), потом стемы с тем же усилением
     wv = W('mix.wav'); Lw = track.lufs(wv); tpw = ext_track.true_peak(wv); fix = False
     if abs(Lw - target) > .35 or tpw > tp_max - .05:

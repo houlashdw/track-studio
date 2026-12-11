@@ -224,6 +224,10 @@ guard('MASTER', 'limiter', function()
   local l = addfx(M, 'ReaLimit (Cockos)'); if l then setv(M, l, 'Threshold', P.master.lim_th or -1.2); setv(M, l, 'Ceiling', P.master.ceil or -1.2); return 'fallback:ReaLimit' end
   return 'нет'
 end)
+guard('MASTER', 'ceiling', function()   -- страховка потолка после JS-лимитера
+  local l = addfx(M, 'ReaLimit (Cockos)'); if not l then return 'нет' end
+  setv(M, l, 'Threshold', P.master.ceil or -1.2); setv(M, l, 'Ceiling', P.master.ceil or -1.2); return 'ok:ReaLimit'
+end)
 
 -- рендер
 reaper.GetSetProjectInfo(0, 'RENDER_SETTINGS', 0, true); reaper.GetSetProjectInfo(0, 'RENDER_BOUNDSFLAG', 0, true)
