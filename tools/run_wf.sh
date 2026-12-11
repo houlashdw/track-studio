@@ -6,7 +6,7 @@ if [ "$1" = eleven ]; then  # run_wf.sh eleven [lang] [limit] [dry 1/0] — ба
   for i in $(seq 1 120); do r=$(gh api repos/houlashdw/track-studio/actions/runs/$ID --jq '[.status,.conclusion]|join(" ")'); case "$r" in completed*) break;; esac; sleep 10; done; echo "eleven $ID $r"; exit 0
 fi
 if [ "$1" = repmusic ]; then  # run_wf.sh repmusic <lyr-шифр> [model] [dur] — Replicate minimax music, ветка rep-out
-  gh api repos/houlashdw/track-studio/actions/workflows/repmusic.yml/dispatches -f ref=main -f "inputs[lyr]=$2" -f "inputs[model]=${3:-minimax/music-2.5}" -f "inputs[dur]=${4:-0}" -f "inputs[prm]=${5:-}" || exit 1
+  gh api repos/houlashdw/track-studio/actions/workflows/repmusic.yml/dispatches -f ref=main -f "inputs[lyr]=$2" -f "inputs[model]=${3:-minimax/music-2.5}" -f "inputs[dur]=${4:-0}" -f "inputs[prm]=${5:-}" -f "inputs[resume]=${6:-}" || exit 1
   sleep 10; ID=$(gh api "repos/houlashdw/track-studio/actions/workflows/repmusic.yml/runs?per_page=1" --jq '.workflow_runs[0].id')
   for i in $(seq 1 180); do r=$(gh api repos/houlashdw/track-studio/actions/runs/$ID --jq '[.status,.conclusion]|join(" ")'); case "$r" in completed*) break;; esac; sleep 10; done; echo "repmusic $ID $r"; exit 0
 fi

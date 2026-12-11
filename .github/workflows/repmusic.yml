@@ -6,6 +6,7 @@ on:
       lyr: { description: 'текст, зашифрованный ключом in-key (tools/enc_lyr.py)', default: '' }
       model: { description: 'minimax/music-2.5 | minimax/music-1.5', default: 'minimax/music-2.5' }
       prm: { description: 'prompt (пусто = по умолчанию)', default: '' }
+      resume: { description: 'id готовой prediction (не создавать новую)', default: '' }
       dur: { description: 'подсказка длительности, с (0 = нет)', default: '0' }
 permissions:
   contents: write
@@ -30,11 +31,12 @@ jobs:
           MODEL: '${{ inputs.model }}'
           DUR: '${{ inputs.dur }}'
           PRM: '${{ inputs.prm }}'
+          RESUME: '${{ inputs.resume }}'
         run: |
           [ -n "$REPLICATE_API_TOKEN" ] && echo "::add-mask::$REPLICATE_API_TOKEN"
           mkdir -p /tmp/rep; case "$DUR" in ''|*[!0-9]*) DUR=0;; esac
           case "$MODEL" in minimax/music-2.5|minimax/music-1.5) ;; *) MODEL=minimax/music-2.5;; esac
-          set -o pipefail; python3 tools/replicate/music_test.py --lyrics /tmp/lyr.txt --out /tmp/rep --model "$MODEL" --dur "$DUR" --prompt "$PRM" 2>&1 | tee /tmp/rep/run.log
+          set -o pipefail; python3 tools/replicate/music_test.py --lyrics /tmp/lyr.txt --out /tmp/rep --model "$MODEL" --dur "$DUR" --prompt "$PRM" --resume "$RESUME" 2>&1 | tee /tmp/rep/run.log
           rm -f /tmp/lyr.txt
       - name: Demucs (vocals)
         continue-on-error: true

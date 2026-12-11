@@ -29,7 +29,7 @@ def scrub(b, lyr):
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument('--lyrics', required=True); ap.add_argument('--out', required=True)
     ap.add_argument('--model', default='minimax/music-2.5'); ap.add_argument('--dur', type=int, default=0)
-    ap.add_argument('--prompt', default=''); a = ap.parse_args()
+    ap.add_argument('--prompt', default=''); ap.add_argument('--resume', default=''); a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
     if not TOK: sys.exit('нет REPLICATE_API_TOKEN')
     if a.model not in ('minimax/music-2.5', 'minimax/music-1.5'): sys.exit('модель не из списка')
@@ -42,9 +42,14 @@ def main():
                'format': 'mp3', 'output_format': 'url'}
     print('model', a.model, 'lyrics chars', len(lyr), 'fields', sorted(inp))
     t = time.time()
-    s, b = call('%s/models/%s/predictions' % (API, a.model), json.dumps({'input': inp}).encode(),
+    if a.resume:
+        s, b = call(API + '/predictions/' + a.resume)
+        if s != 200: print('resume HTTP', s); sys.exit(1)
+        s, b = 200, b
+    else:
+      s, b = call('%s/models/%s/predictions' % (API, a.model), json.dumps({'input': inp}).encode(),
                 {'Content-Type': 'application/json', 'Prefer': 'wait=60'}, 'POST')
-    if s not in (200, 201): print('create HTTP', s, scrub(b, lyr)[:300]); sys.exit(1)
+    if s not in (200, 201, 202): print('create HTTP', s); sys.exit(1)   # тело не печатаем: в нём может быть текст
     p = json.loads(b); pid = p.get('id')
     while p.get('status') in ('starting', 'processing') and time.time() - t < 900:
         time.sleep(5)
