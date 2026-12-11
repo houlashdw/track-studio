@@ -16,6 +16,8 @@ on:
       beat: { description: 'mode=localbeat: подсказка локального движка для бита', default: 'phonk dark 808 distort' }
       bseed: { description: 'mode=localbeat: сид бита (пусто — сид трека)', default: '' }
       rmpreset: { description: 'mode=reapermix: пресеты через пробел (clean dirty wide; diag — диагностика автоматизации)', default: 'clean' }
+      rmglue: { description: 'mode=reapermix: TS_GLUE_UP, дБ (порог склейки выше = меньше сжатия)', default: '' }
+      rmceil: { description: 'mode=reapermix: TS_CEIL, дБ (потолок лимитера Reaper, по умолчанию -2.0)', default: '' }
       rmdbl: { description: 'mode=reapermix: 1 — подключить дубли (dbl.flac из стемов)', default: '1' }
 permissions:
   contents: write
@@ -25,6 +27,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 140
     env:
+      TS_GLUE_UP: '${{ inputs.rmglue || 0 }}'
+      TS_CEIL: '${{ inputs.rmceil || -2.0 }}'
       TS_TAKES: '${{ inputs.takes }}'
       TS_REFAB: '${{ inputs.refab }}'
       TS_EXT_AB: '${{ inputs.ab }}'

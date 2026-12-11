@@ -139,7 +139,7 @@ def reapermix(beat, vox, out, dbl=None, info=None, preset='clean', target=-9.5, 
     v0 = track.fader(W('beat_in.wav'), W('vox_in.wav'), -1.0 + (0 if wet else 12.0)); v0 = float(np.clip(v0, -24, 24))   # сухой голос без makeup цепочки: стартуем выше
     cfg = dict(bpm=bpm, total=total, preset=R, beat=dict(file=W('beat_in.wav'), db=-3.0), vox=dict(file=W('vox_in.wav'), db=v0, wet=bool(wet), th1=lv[30], th2=lv[30] - 5, dth=va['hp80'] + 3, r1=4.0, r2=3.0, pres=6.0, pres2=4.0, air=3.0),
                dbl=(dict(file=W('dbl_in.wav'), db=-8.0, pan=.35) if dbl else None), duck=dict(depth=R['depth'], pts=[list(p) for p in va['env_pts']], f1=1500, bw1=1.0, f2=3200, bw2=1.0, k1=.85, k2=.85),
-               throw=[list(p) for p in thr], master=dict(glue_th=brms - 3.0, lim_th=-2.0, ceil=-2.0), secs=[list(s) for s in secs])
+               throw=[list(p) for p in thr], master=dict(glue_th=brms - 3.0 + float(os.environ.get('TS_GLUE_UP', 0)), lim_th=float(os.environ.get('TS_CEIL', -2.0)), ceil=float(os.environ.get('TS_CEIL', -2.0))), secs=[list(s) for s in secs])
     hist = []; mg = 0.0; fxr = None
     for ps in range(1, passes + 1):
         run_reaper(cfg, W, mg, True, log); wv = W('mix.wav'); L1 = track.lufs(wv)

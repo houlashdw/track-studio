@@ -23,8 +23,12 @@ def tape_stop(x, a, b):
     """x[a:b] читаем с замедляющейся скоростью до остановки; длина окна сохраняется, тишина к концу"""
     n = b - a; seg = x[a:b]; t = np.linspace(0, 1, n); sp = (1 - t) ** 1.4; pos = np.cumsum(sp); pos = pos / pos[-1] * (n - 1) * .62
     idx = np.interp(pos, np.arange(n), np.arange(n)); 
-    out = np.stack([np.interp(idx, np.arange(n), seg[:, c]) for c in range(seg.shape[1])], 1) * (1 - t ** 3)[:, None]
+    out = np.stack([np.interp(idx, np.arange(n), seg[:, c]) for c in range(seg.shape[1])], 1) * (1 - .93 * t ** 3)[:, None]
     x[a:b] = out
+
+def onset_in(arr, i0, sr, ms=1.5):
+    """короткий вход (1.5 мс) на первом отсчёте хука после тейп-стопа: убирает ступеньку тишина -> удар"""
+    m = int(ms / 1000 * sr); arr[i0:i0 + m] *= np.linspace(0, 1, m)[:, None]
 
 def pitch(x, sr, semis, tmp):
     sf.write(tmp + '_a.wav', x, sr, subtype='PCM_24'); subprocess.run(['rubberband', '-q', '-p', '%.2f' % semis, tmp + '_a.wav', tmp + '_b.wav'], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -58,6 +62,7 @@ def main():
                 log.append(('stutter', round(w0 / sr, 2), round(w1 / sr, 2)))
         # 3) тейп-стоп последней 1/8 такта: бит и голос (вместе)
         for arr in (b, V, L): tape_stop(arr, ts, i0)
+        for arr in (b, V, L): onset_in(arr, i0, sr)
         log.append(('tapestop', round(ts / sr, 2), round(t0, 2)))
     # октавный дубль хука -12 дБ: октавой ниже, широкий (Haas 16 мс + пан)
     for h in hooks:
