@@ -7,7 +7,7 @@ on:
       genre: { description: 'auto / rage / drill / trap / plugg / phonk', default: 'auto' }
       lyr: { description: 'свой текст, зашифрованный ключом in-key (как в tracktest)', default: '' }
       style: { description: 'стиль голоса/трека (обычный текст); для нескольких сидов — подсказки через | по порядку сидов', default: '' }
-      mode: { description: 'beat (бит из лупов + голос) / localbeat (бит из локального движка app/index.html в Chrome + голос ACE, сведение ffmpeg) / song (целая песня от ACE) / instr (только бит и сведение в Reaper, без голоса и Kaggle)', default: 'beat' }
+      mode: { description: 'beat (бит из лупов + голос) / localbeat (бит из локального движка app/index.html в Chrome + голос ACE, сведение ffmpeg) / song (целая песня от ACE) / instr (только бит и сведение в Reaper, без голоса и Kaggle) / reapermix (готовые стемы из ветки rm-in -> сведение и мастеринг в Reaper, tools/reapermix_cli.py; без Kaggle/ACE/пака)', default: 'beat' }
       fx: { description: 'каталог FX Reaper: on / off (стоковая цепочка) / both (оба, второй с суффиксом _base)', default: 'on' }
       takes: { description: 'дублей голоса на трек (отбор по сходству с P2, ASR, призраку)', default: '2' }
       refab: { description: '1 = нечётные дубли с референсом тембра P2 (A/B), all = все дубли с референсом', default: '' }
@@ -15,6 +15,8 @@ on:
       listen: { description: 'разбор Gemini: 1/0', default: '1' }
       beat: { description: 'mode=localbeat: подсказка локального движка для бита', default: 'phonk dark 808 distort' }
       bseed: { description: 'mode=localbeat: сид бита (пусто — сид трека)', default: '' }
+      rmpreset: { description: 'mode=reapermix: пресеты через пробел (clean dirty wide)', default: 'clean' }
+      rmdbl: { description: 'mode=reapermix: 1 — подключить дубли (dbl.flac из стемов)', default: '1' }
 permissions:
   contents: write
 concurrency: { group: ktrack, cancel-in-progress: false }   # ноутбук Kaggle один — запуски по очереди
@@ -56,13 +58,13 @@ jobs:
         if: inputs.mode != 'localbeat'
         run: bash tools/plug/install_plugins.sh
       - name: Пак лупов (приватный датасет Kaggle)
-        if: inputs.mode != 'localbeat'
+        if: inputs.mode != 'localbeat' && inputs.mode != 'reapermix'
         run: |
           mkdir -p /tmp/pk && kaggle datasets download "$KAGGLE_USERNAME/ts-pack1" -p /tmp/pk --unzip -q
           for t in /tmp/pk/*.tar; do [ -f "$t" ] && tar xf "$t" -C /tmp/pk; done
           P=$(dirname "$(find /tmp/pk -name pack.json | head -1)"); echo "PACK=$P" >> $GITHUB_ENV; echo "пак: $P, файлов $(ls "$P" | wc -l)"
       - name: Адаптер голоса (из тома)
-        if: inputs.mode != 'instr'
+        if: inputs.mode != 'instr' && inputs.mode != 'reapermix'
         run: |
           mkdir -p /tmp/ad && modal volume get ts-ace /adapters/base /tmp/ad/ >/dev/null && tar -cf /tmp/adapters.tar -C /tmp/ad . && ls -la /tmp/adapters.tar || echo "адаптера нет — голос без него"
       - name: Свой текст (расшифровка ключом из тома)
@@ -73,7 +75,29 @@ jobs:
           python3 -c "import os,base64,subprocess as S; k,e=os.environ['LYR_ENC'].split(':'); open('/tmp/lk','wb').write(base64.b64decode(k)); open('/tmp/le','wb').write(base64.b64decode(e)); p=S.run(['openssl','pkeyutl','-decrypt','-inkey','/tmp/in.pem','-pkeyopt','rsa_padding_mode:oaep','-in','/tmp/lk'],capture_output=True,check=True).stdout; S.run(['openssl','enc','-d','-aes-256-cbc','-pbkdf2','-iter','200000','-in','/tmp/le','-out','/tmp/lyr.txt','-pass','pass:'+p.decode()],check=True)"
           rm -f /tmp/in.pem /tmp/lk; echo "свой текст: $(wc -l < /tmp/lyr.txt) строк"
           python3 -c "t=open('/tmp/lyr.txt').read().split('\n=====\n'); [open('/tmp/lyr_%d.txt'%i,'w').write(x) for i,x in enumerate(t)]; print('вариантов текста:',len(t))"
+      - name: Стемы для reapermix (ветка rm-in, расшифровка ключом из тома)
+        if: inputs.mode == 'reapermix'
+        run: |
+          umask 077; modal volume get ts-ace /keys/in.pem /tmp/in.pem >/dev/null
+          git fetch -q origin rm-in && mkdir -p /tmp/rmin /tmp/rm && git archive origin/rm-in | tar -x -C /tmp/rmin
+          P=$(openssl pkeyutl -decrypt -inkey /tmp/in.pem -pkeyopt rsa_padding_mode:oaep -in /tmp/rmin/rm_in.key)
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in /tmp/rmin/rm_in.enc -pass "pass:$P" | tar -xz -C /tmp/rm
+          rm -f /tmp/in.pem; rm -rf /tmp/rmin; ls -la /tmp/rm
+      - name: Reapermix (сведение и мастеринг в Reaper)
+        if: inputs.mode == 'reapermix'
+        run: |
+          mkdir -p /tmp/tt; cd /tmp/rm
+          for f in *.flac; do ffmpeg -v error -y -i "$f" -c:a pcm_s24le "${f%.flac}.wav"; done
+          cd "$GITHUB_WORKSPACE"
+          for PR in ${{ inputs.rmpreset }}; do
+            O=/tmp/rmo_$PR; DBL=""; [ "${{ inputs.rmdbl }}" = 1 ] && [ -f /tmp/rm/dbl.wav ] && DBL="--dbl /tmp/rm/dbl.wav"
+            python3 tools/reapermix_cli.py --beat /tmp/rm --vox /tmp/rm/vox.wav $DBL --out $O --preset $PR --lang ru 2>&1 | tail -25
+            for f in mix.mp3 vox_stem.mp3 beat_stem.mp3 report.json listen.json mix_reaper.log; do [ -f $O/$f ] && cp $O/$f /tmp/tt/${PR}_$f; done
+            [ -f $O/listen.txt ] && cp $O/listen.txt /tmp/tt/${PR}_listen.md
+          done
+          ls -la /tmp/tt
       - name: Треки
+        if: inputs.mode != 'reapermix'
         env: { GEMINI_API_KEY: '${{ secrets.GEMINI_API_KEY }}', MODE: '${{ inputs.mode }}', BEAT_PROMPT: '${{ inputs.beat }}', BEAT_SEED: '${{ inputs.bseed }}', CHROME: /usr/bin/google-chrome, STYLE: '${{ inputs.style }}', FXM: '${{ inputs.fx }}', PUSH_URL: 'https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git' }
         run: |
           mkdir -p /tmp/tt; IFS='|' read -ra STY <<< "$STYLE"; I=0
@@ -87,7 +111,7 @@ jobs:
           done
           ls -la /tmp/tt
       - name: Уши (Gemini)
-        if: inputs.listen == '1'
+        if: inputs.listen == '1' && inputs.mode != 'reapermix'
         env: { GEMINI_API_KEY: '${{ secrets.GEMINI_API_KEY }}' }
         run: |
           python3 tools/listen_track.py /tmp/tt || echo "уши - ошибка"

@@ -1,0 +1,23 @@
+desc:TS De-esser (split-band)
+// Своя разработка проекта Track Studio (MIT). Сжимает только полосу выше Frequency (ФВЧ-детектор и ФВЧ-полоса), остальное не трогает.
+slider1:6000<3000,12000,10>Frequency (Hz)
+slider2:-32<-60,-6,0.5>Threshold (dB)
+slider3:4<1,20,0.1>Ratio
+slider4:9<0,24,0.1>Max reduction (dB)
+@init
+env = 0; z1a = 0; z2a = 0; z1b = 0; z2b = 0;
+@slider
+w = 2*$pi*slider1/srate; cs = cos(w); sn = sin(w); al = sn/(2*0.7071);
+a0 = 1 + al;
+b0 = (1 + cs)/2/a0; b1 = -(1 + cs)/a0; b2 = (1 + cs)/2/a0; a1 = -2*cs/a0; a2 = (1 - al)/a0;
+ea = 1 - exp(-1/(0.001*srate)); er = 1 - exp(-1/(0.04*srate));
+@sample
+h0 = b0*spl0 + z1a; z1a = b1*spl0 - a1*h0 + z2a; z2a = b2*spl0 - a2*h0;
+h1 = b0*spl1 + z1b; z1b = b1*spl1 - a1*h1 + z2b; z2b = b2*spl1 - a2*h1;
+m = max(abs(h0), abs(h1));
+env += (m > env ? ea : er) * (m - env);
+over = 20*log10(env + 0.000001) - slider2;
+red = over > 0 ? min(slider4, over * (1 - 1/slider3)) : 0;
+g = 10 ^ (-red/20);
+spl0 -= h0 * (1 - g);
+spl1 -= h1 * (1 - g);
