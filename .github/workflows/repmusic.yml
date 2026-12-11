@@ -1,0 +1,49 @@
+name: repmusic
+# тест Replicate minimax music: русский вокал + demucs -> зашифрованная ветка rep-out
+on:
+  workflow_dispatch:
+    inputs:
+      lyr: { description: 'текст, зашифрованный ключом in-key (tools/enc_lyr.py)', default: '' }
+      model: { description: 'minimax/music-2.5 | minimax/music-1.5', default: 'minimax/music-2.5' }
+      dur: { description: 'подсказка длительности, с (0 = нет)', default: '0' }
+permissions:
+  contents: write
+concurrency: { group: repmusic, cancel-in-progress: false }
+jobs:
+  r:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.11' }
+      - name: Текст
+        env: { LYR_ENC: '${{ inputs.lyr }}', MODAL_TOKEN_ID: '${{ secrets.MODAL_TOKEN_ID }}', MODAL_TOKEN_SECRET: '${{ secrets.MODAL_TOKEN_SECRET }}' }
+        run: |
+          pip install -q modal; umask 077; modal volume get ts-ace /keys/in.pem /tmp/in.pem >/dev/null
+          python3 -c "import os,base64,subprocess as S; k,e=os.environ['LYR_ENC'].split(':'); open('/tmp/lk','wb').write(base64.b64decode(k)); open('/tmp/le','wb').write(base64.b64decode(e)); p=S.run(['openssl','pkeyutl','-decrypt','-inkey','/tmp/in.pem','-pkeyopt','rsa_padding_mode:oaep','-in','/tmp/lk'],capture_output=True,check=True).stdout; S.run(['openssl','enc','-d','-aes-256-cbc','-pbkdf2','-iter','200000','-in','/tmp/le','-out','/tmp/lyr.txt','-pass','pass:'+p.decode()],check=True)"
+          rm -f /tmp/in.pem /tmp/lk; echo "текст: $(wc -l < /tmp/lyr.txt) строк"
+      - name: Replicate
+        env:
+          REPLICATE_API_TOKEN: '${{ secrets.REPLICATE_API_TOKEN }}'
+          MODEL: '${{ inputs.model }}'
+          DUR: '${{ inputs.dur }}'
+        run: |
+          [ -n "$REPLICATE_API_TOKEN" ] && echo "::add-mask::$REPLICATE_API_TOKEN"
+          mkdir -p /tmp/rep; case "$DUR" in ''|*[!0-9]*) DUR=0;; esac
+          case "$MODEL" in minimax/music-2.5|minimax/music-1.5) ;; *) MODEL=minimax/music-2.5;; esac
+          set -o pipefail; python3 tools/replicate/music_test.py --lyrics /tmp/lyr.txt --out /tmp/rep --model "$MODEL" --dur "$DUR" 2>&1 | tee /tmp/rep/run.log
+          rm -f /tmp/lyr.txt
+      - name: Demucs (vocals)
+        continue-on-error: true
+        run: |
+          [ -f /tmp/rep/song.mp3 ] || exit 0
+          pip install -q torch torchaudio --index-url https://download.pytorch.org/whl/cpu && pip install -q demucs soundfile
+          python3 tools/replicate/split.py /tmp/rep/song.mp3 /tmp/rep 2>&1 | tail -5
+      - name: Шифрование и выдача
+        if: always()
+        run: |
+          rm -f /tmp/lyr.txt
+          bash tools/enc_out.sh /tmp/rep o
+          cd o && git init -q -b rep-out && git config user.name gha && git config user.email gha@users.noreply.github.com
+          git add -A && git commit -q -m "repmusic" && git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" rep-out
