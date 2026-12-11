@@ -243,12 +243,12 @@ def layout_line(syl, grid, s0, B, rbars=(.8, .9, 1.0, 1.1, 1.25, 1.4, 1.6, 1.85,
     return best
 
 
-def plan_section(lines, grid, t0, t1, cache=None, pref=None):
+def plan_section(lines, grid, t0, t1, cache=None, pref=None, gap_pen=.8):
     """lines: [(id, syl)] — строки секции по порядку. Выбор длин (1|2 такта) и пауз (0|1 такт) так, чтобы секция заполнилась ровно. -> [(id, bar0, B, slots, rb, cost)]"""
     b0 = int(round(t0 / grid.bar)); nb = int(round((t1 - t0) / grid.bar)); L = len(lines); cache = {} if cache is None else cache
     def lc(i, b, B):
         k = (lines[i][0], b, B)
-        if k not in cache: cache[k] = layout_line(lines[i][1], grid, (b0 + b) * 16, B, pref=pref)
+        if k not in cache: cache[k] = layout_line(lines[i][1], grid, (b0 + b) * 16, B, pref=pref[i] if isinstance(pref, (list, tuple)) else pref)
         return cache[k]
     @functools.lru_cache(None)
     def go(i, b):
@@ -260,7 +260,7 @@ def plan_section(lines, grid, t0, t1, cache=None, pref=None):
                 c, sl, rb = lc(i, b + gap, B)
                 if sl is None: continue
                 r, rest = go(i + 1, b + gap + B)
-                tot = c + r + .8 * gap
+                tot = c + r + gap_pen * gap
                 if tot < best[0]: best = (tot, ((lines[i][0], b + gap, B, tuple(sl), rb, round(c, 2)),) + rest)
         return best
     tot, pl = go(0, 0)

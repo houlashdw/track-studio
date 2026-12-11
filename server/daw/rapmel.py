@@ -45,6 +45,12 @@ def make_pref(flow):
         good = {0, 2, 6, 8, 10, 14}; return lambda s: 0. if (s % 16) in good else .6
     if flow == 'stopstart':   # короткие связки, пауза на 3-й доле (слоты 8..9 дороже)
         return lambda s: .0 if (s % 2 == 0 and (s % 16) not in (9,)) else .55
+    if flow == 'sung':   # «напев»: слоги на восьмых, ударные тянутся к четвертям (длинные ноты)
+        return lambda s: 0. if s % 4 == 0 else (.28 if s % 4 == 2 else .95)
+    if flow == 'triplet':   # триоли: на долю 0 / 1⅓ / 2⅔ шага -> слоты 0,1,3 (потом сдвигаются на ⅓ шага), слот 2 дороже
+        return lambda s: 0. if s % 4 == 0 else (.12 if s % 4 in (1, 3) else .75)
+    if flow == 'tight':   # хлёсткий хук: чёткие восьмые, никаких нечётных
+        return lambda s: 0. if s % 2 == 0 else .9
     return lambda s: 0. if s % 2 == 0 else .55   # straight: восьмые
 
 
@@ -91,7 +97,7 @@ def rise_onsets(x, centers, sr=SR, win=.055, min_rise=4.5, env=None):
 
 
 # ---------- растяжение с якорем «начало гласной» ----------
-def warp_line_v(an, slots, grid, out_wav, maxgap=.12, adj=None, vset=None):
+def warp_line_v(an, slots, grid, out_wav, maxgap=.12, adj=None, vset=None, hold=None, wcap=None):
     """слоги -> слоты: ГЛАСНАЯ каждого слога (q['v'], −6 дБ от пика полосы 250–2800 Гц) попадает ровно на время слота. Согласная перед ней — естественной длины (±20 %),
     пауза внутри строки не длиннее maxgap (вдохи обрезаются), гласная — основная масса растяжки. -> (t_base, dst) dst[j] = dict(a, v, e) время в файле строки"""
     x, sr, syl = an['x'], an['sr'], an['syl']; S = len(syl); T0n = [grid.slot_time(s) - LEAD for s in slots]; T = [t - (adj[j] if adj else 0.) for j, t in enumerate(T0n)]
@@ -104,6 +110,7 @@ def warp_line_v(an, slots, grid, out_wav, maxgap=.12, adj=None, vset=None):
         r = rs[j]; q['v'] = float(np.clip(r if (not np.isnan(r) and abs(r - q['v']) < .06) else q['v'], q['a'], q['e'] - .01))
     cnat = [max(.0, q['v'] - q['a']) for q in syl]; wnat = [max(.04, q['e'] - q['v']) for q in syl]
     gnat = [min(maxgap, max(0., syl[j + 1]['a'] - syl[j]['e'])) if j + 1 < S else 0. for j in range(S)]
+    if hold: gnat = [0. if hold[j] else g for j, g in enumerate(gnat)]   # «напев»: у ударных слогов гласная держится до следующего слога без паузы
     cp = [0.] * S; wp = [0.] * S
     for j in range(S):
         if j + 1 < S:
@@ -111,9 +118,9 @@ def warp_line_v(an, slots, grid, out_wav, maxgap=.12, adj=None, vset=None):
             cn = cnat[j + 1] * min(1.2, max(.8, r)); g = gnat[j] * min(1., max(.5, r))
             w = D - cn - g
             if w < .4 * wnat[j]: k = D / max(.02, (wnat[j] + gnat[j] + cnat[j + 1])); w = max(.03, wnat[j] * k); cn = cnat[j + 1] * k; g = max(0., D - w - cn)
-            wp[j] = w
+            wp[j] = min(w, wcap * wnat[j]) if wcap else w   # wcap: потолок растяжки гласной (остаток — тишина, а не «резина»)
         else:
-            rl = float(np.clip(np.median([(T[k + 1] - T[k]) / max(.05, syl[k + 1]['v'] - syl[k]['v']) for k in range(S - 1)]) if S > 1 else 1., .85, 1.6)); wp[j] = wnat[j] * rl
+            rl = float(np.clip(np.median([(T[k + 1] - T[k]) / max(.05, syl[k + 1]['v'] - syl[k]['v']) for k in range(S - 1)]) if S > 1 else 1., .85, 1.6)); wp[j] = wnat[j] * rl if not wcap else min(wnat[j] * rl, wcap * wnat[j])
     # согласные перед гласной: c' = естественная, но не налезает на предыдущий слог
     for j in range(S):
         cp[j] = cnat[j] * (min(1.2, max(.8, (T[j] - T[j - 1]) / max(.05, syl[j]['v'] - syl[j - 1]['v']))) if j else 1.)
@@ -149,11 +156,11 @@ def match_nuclei_out(y, T, sr=SR, win=.055):
     return out
 
 
-def warp_refine(an, slots, grid, out_wav, iters=int(os.environ.get('RM_ITERS', '0')), post=None):
+def warp_refine(an, slots, grid, out_wav, iters=int(os.environ.get('RM_ITERS', '0')), post=None, **kw):
     """warp_line_v (+ необязательная подгонка по выходу: iters>0 сдвигает узлы на невязку ядер) -> t_base, dst, hist, adj, vset, y(после post)"""
     S = len(an['syl']); adj = [0.] * S; hist = []
     for it in range(iters + 1):
-        tb, dst, _ = warp_line_v(an, slots, grid, out_wav, adj=adj)
+        tb, dst, _ = warp_line_v(an, slots, grid, out_wav, adj=adj, **kw)
         y, sr = sf.read(out_wav); y = (y.mean(1) if y.ndim > 1 else y).astype(np.float32); y = post(y, dst) if post else y
         if it == iters: break
         fo = getattr(warp_line_v, 'last_fo', None) or [None] * S; fsy = [dict(a=d['a'], v=d['v'], e=d['e']) for d in dst]; fp = flux_peaks(y, fsy, sr)
@@ -232,7 +239,7 @@ def _contour(t, syl, dst, notes, glide=.045, long_glide=.14):
     return np.interp(t, kn_t, kn_m)
 
 
-def world_pitch(path_in, path_out, syl, dst, notes_list, tunes, vib_on=True, doubles=(), seed=0, f0_prefix=None):
+def world_pitch(path_in, path_out, syl, dst, notes_list, tunes, vib_on=True, doubles=(), seed=0, f0_prefix=None, vib=(.3, .22, .12)):
     """path_in: строка (моно, SR). notes_list — основная партия; doubles — [(notes, дБ, задержка мс)] -> (основной, [дубли]) в path_out (+ '_d%d'). tunes — сила привязки .0..1"""
     import pyworld as pw
     x, sr = sf.read(path_in); x = x.astype(np.float64)
@@ -256,13 +263,13 @@ def world_pitch(path_in, path_out, syl, dst, notes_list, tunes, vib_on=True, dou
         tn = float(tunes)
         lg = (m - 69) / 12 + np.log2(440.)
         if vib_on:
-            vib = np.zeros(len(t))
+            vibc = np.zeros(len(t))
             for j, d in enumerate(dst):
                 dur = d['e'] - d['v']
-                if dur > .3:
-                    mm = (t >= d['v'] + .12) & (t <= d['e']); ramp = np.clip((t[mm] - d['v'] - .12) / .12, 0, 1)
-                    vib[mm] = ramp * .22 / 12 * np.sin(2 * np.pi * 5.6 * (t[mm] - d['v']))
-            lg = lg + vib
+                if dur > vib[0]:
+                    mm = (t >= d['v'] + vib[2]) & (t <= d['e']); ramp = np.clip((t[mm] - d['v'] - vib[2]) / .12, 0, 1)
+                    vibc[mm] = ramp * vib[1] / 12 * np.sin(2 * np.pi * 5.6 * (t[mm] - d['v']))
+            lg = lg + vibc
         new = np.where(v, lg + (1 - tn) * dev, 0.); new = np.where(v, 2 ** new, 0.)
         y = pw.synthesize(new, sp, ap, sr, fp)
         res.append(y.astype(np.float32))
@@ -301,15 +308,62 @@ def echo_throw(seg, bpm, db=(-9., -15.), hp=450):
     return tail
 
 
+
+# ---------- стили (версии rapmel): флаги поверх базового rapmel, без стиля всё как раньше ----------
+STYLES = {
+    # V1 «напев»: хук поётся (tune .65), слоги на 8-х/четвертях, у ударных гласная держится без пауз, вибрато на держащихся
+    'v1': dict(tune_verse=.3, tune_hook=.65, flow=('stopstart', 'sung'), hold=True, vib=(.16, .32, .05), dbl_db=-5., hook_gain=1.),
+    # V2 «агрессивнее»: стаккато, сильные акценты, ад-либы, громкие дубли, дисторшн по цвету бита, стоп бита перед хуком
+    'v2': dict(tune_verse=.2, tune_hook=.3, flow=('drill', 'straight'), stacc=(.12, .3, 4., -2.5, .3), adlib=True, dbl_db=-1., dist=True, distk=.6, stopbeat=.32, throw_db=3.),
+    # V3 «флоу»: у каждой строки куплета свой поток, swing сильнее в куплете, оффбит-сдвиги, разные дыхания; хук ровный
+    'v3': dict(tune_verse=.25, tune_hook=.35, flow_cycle=('straight', 'triplet', 'drill', 'stopstart', 'triplet'), swing_verse=.3, offshift=True, gap_pen=.15),
+    # V4 «чище»: потолок растяжки ×1,6, де-эссер, мягче фильтры/присутствие, плёночная тарелка на концах строк, куплет тише, хук громче
+    'v4': dict(tune_verse=.25, tune_hook=.35, wcap=1.6, clean=True, plate=True, verse_gain=-1.5, hook_gain=1.5),
+}
+
+
+def stacc_gain(y, dst, syl, kind, sty):
+    """стаккато + сильные акценты: гласная звучит hold секунд, дальше быстрый спад -20 дБ до следующего слога; ударные +acc дБ, безударные -un дБ"""
+    hv, hh, acc, un, fl = sty['stacc']; hold = hh if kind == 'hook' else hv; g = np.ones(len(y), np.float32)
+    for j, d in enumerate(dst):
+        a, e = int(max(0, d['a'] - .02) * SR), min(len(y), int((d['e'] + .02) * SR))
+        if e <= a: continue
+        lvl = 10 ** ((acc if syl[j]['stress'] else un) / 20); g[a:e] = lvl
+        h = int((d['v'] + hold) * SR)
+        if h < e - 10:
+            f = min(int(.03 * SR), e - h); g[h:h + f] = lvl * np.linspace(1, fl, f); g[h + f:e] = lvl * fl
+    k = int(.008 * SR); g = np.convolve(g, np.ones(k) / k, 'same'); return y * g
+
+
+def plate_tail(seg, rt=.9, wet=-13., seed=7):
+    """короткая тарелка-«плёнка» на конце строки: синтетический IR (шум·exp-спад, ФВЧ 300 / ФНЧ 5 кГц), лёгкая лента (tanh); -> хвост той же длины + rt"""
+    from scipy.signal import fftconvolve
+    rnd = np.random.RandomState(seed); n = int(rt * SR); t = np.arange(n) / SR; ir = rnd.randn(n) * np.exp(-6.9 * t / rt); ir[:int(.012 * SR)] *= np.linspace(0, 1, int(.012 * SR))
+    ir = sosfilt(butter(2, [300, 5000], 'band', fs=SR, output='sos'), ir).astype(np.float32); ir /= np.sqrt((ir ** 2).sum()) + 1e-9
+    w = fftconvolve(np.tanh(1.3 * seg), ir)[:len(seg) + n].astype(np.float32); return w * 10 ** (wet / 20)
+
+
+def dist_param(line):
+    """сила дисторшна голоса по цвету бита: доля dark+rage в профиле «геном dark 48% + …» -> параметр asoftclip"""
+    ws = {n: int(p) for n, p in re.findall(r'([a-zа-я]+)\s+(\d+)%', (line or '').lower())}
+    return float(np.clip(1.6 + 3.2 * (ws.get('dark', 0) + ws.get('rage', 0) + .5 * ws.get('drill', 0)) / 100., 1.4, 3.0))
+
+
+def triplet_slots(slots):
+    """слоты 1/16 -> с дробной частью для триольной сетки: позиция 1 доли шага +⅓, позиция 3 −⅓ (0, 1⅓, 2⅔ шага на долю)"""
+    return [s + (1 / 3. if s % 4 == 1 else (-1 / 3. if s % 4 == 3 else 0)) for s in slots]
+
+
 def _note_name(m): return 'C C# D D# E F F# G G# A A# B'.split()[int(round(m)) % 12] + str(int(round(m)) // 12 - 1)
 
 
-def build_vox_mel(plan, an_by_id, grid, dur, work, tonic_pc, scale, bpm, tune_verse=.7, tune_hook=.95, reg=57, seed=1, dbl_hook=True, log=print, throws=True):
+def build_vox_mel(plan, an_by_id, grid, dur, work, tonic_pc, scale, bpm, tune_verse=.7, tune_hook=.95, reg=57, seed=1, dbl_hook=True, log=print, throws=True, style=None):
     """plan: [{name, items:[{id,bar,B,slots}]}] -> (vox, ev=[(время гласной слога, ударный, секция, id)], инфо). Строка: warp_line_v -> нота на слог -> WORLD -> акценты/гейт -> позиция."""
-    R.SWING_ON = True
+    R.SWING_ON = True; sty = style or {}; sw0 = grid.swing; vibp = sty.get('vib', (.3, .22, .12)); nad = 0
     n = int((dur + 2) * SR); vox = np.zeros(n, np.float32); vmain = np.zeros(n, np.float32); ev = []; notes_all = []; cache = {}
     for si, sec in enumerate(plan):
         kind = 'hook' if sec['name'] == 'hook' else 'verse'; tune = tune_hook if kind == 'hook' else tune_verse
+        if 'swing_verse' in sty: grid.swing = sty['swing_verse'] if kind == 'verse' else sty.get('swing_hook', sw0)
         for k, it in enumerate(sec['items']):
             an = an_by_id[it['id']]; key = (it['id'], tuple(it['slots']), kind)
             if key not in cache:
@@ -321,29 +375,45 @@ def build_vox_mel(plan, an_by_id, grid, dur, work, tonic_pc, scale, bpm, tune_ve
                     i = min(range(len(steps)), key=lambda q: abs(steps[q] - m)); return float(steps[min(len(steps) - 1, i + 2)])
                 dbls = []
                 if kind == 'hook' and dbl_hook:
-                    dbo = float(os.environ.get('RM_DBL', '-9')); dbls = [([third_up(m) for m in notes], -11. + dbo, 16), ([m - 12 for m in notes], -13. + dbo, 24)]
+                    dbo = float(sty.get('dbl_db', os.environ.get('RM_DBL', '-9'))); dbls = [([third_up(m) for m in notes], -11. + dbo, 16), ([m - 12 for m in notes], -13. + dbo, 24)]
                 src = os.path.join(work, tag + '_src.wav'); sf.write(src, an['x'], an['sr'], subtype='FLOAT')
-                res = world_pitch(src, os.path.join(work, tag + '_p.wav'), an['syl'], sdst, notes, tune, doubles=dbls)
-                an0 = dict(an, x=res[0]); post = lambda yy, dd: breath_gate(accent_gain(yy, dd, an['syl'], kind), dd)
-                tb, dst, hist, adj, vset, y = warp_refine(an0, it['slots'], grid, wav, post=post); ymain = y.copy()
+                res = world_pitch(src, os.path.join(work, tag + '_p.wav'), an['syl'], sdst, notes, tune, doubles=dbls, vib=vibp)
+                an0 = dict(an, x=res[0])
+                if sty.get('stacc'): post = lambda yy, dd: breath_gate(stacc_gain(yy, dd, an['syl'], kind, sty), dd)
+                else: post = lambda yy, dd: breath_gate(accent_gain(yy, dd, an['syl'], kind), dd)
+                wkw = dict(hold=[bool(q['stress']) for q in an['syl']] if (sty.get('hold') and kind == 'hook') else None, wcap=sty.get('wcap'))
+                tb, dst, hist, adj, vset, y = warp_refine(an0, it['slots'], grid, wav, post=post, **wkw); ymain = y.copy()
                 for (nn, dbv, ms), rd in zip(dbls, res[1:]):
-                    wd = os.path.join(work, tag + '_d.wav'); warp_line_v(dict(an, x=rd), it['slots'], grid, wd, adj=adj, vset=vset); yd, _ = sf.read(wd); yd = yd.astype(np.float32); yd = yd.mean(1) if yd.ndim > 1 else yd
-                    yd = breath_gate(accent_gain(yd, dst, an['syl'], kind), dst); m_ = min(len(yd), len(y)); sh = int(ms / 1000 * SR); yy = np.zeros_like(y); yy[sh:m_] = yd[:m_ - sh]; y = y + yy * 10 ** (dbv / 20)
+                    wd = os.path.join(work, tag + '_d.wav'); warp_line_v(dict(an, x=rd), it['slots'], grid, wd, adj=adj, vset=vset, **wkw); yd, _ = sf.read(wd); yd = yd.astype(np.float32); yd = yd.mean(1) if yd.ndim > 1 else yd
+                    yd = post(yd, dst); m_ = min(len(yd), len(y)); sh = int(ms / 1000 * SR); yy = np.zeros_like(y); yy[sh:m_] = yd[:m_ - sh]; y = y + yy * 10 ** (dbv / 20)
+                lg = 10 ** (sty.get(kind + '_gain', 0.) / 20); y = y * lg; ymain = ymain * lg
+                if sty.get('plate'):   # плёночная тарелка только на конце строки (последний слог)
+                    e_ = int((dst[-1]['e'] + .05) * SR); s_ = max(0, e_ - int(.30 * SR)); tl = plate_tail(y[s_:e_], rt=.85, wet=-11. if kind == 'hook' else -14.)
+                    y = np.pad(y, (0, max(0, s_ + len(tl) - len(y)))); y[s_:s_ + len(tl)] += tl; ymain = np.pad(ymain, (0, len(y) - len(ymain)))
                 cache[key] = (y, tb, dst, notes, ymain)
             y, tb, dst, notes, ymain = cache[key]
             i0 = int(round(tb * SR)); i0c = max(0, i0); seg = y[i0c - i0:].copy(); n_ = min(len(seg), n - i0c); seg = seg[:n_]; fade = int(.004 * SR)
             if len(seg) > 2 * fade: seg[:fade] *= np.linspace(0, 1, fade); seg[-fade:] *= np.linspace(1, 0, fade)
             vox[i0c:i0c + n_] += seg; vm_ = ymain[i0c - i0:][:n_]; vmain[i0c:i0c + n_] += vm_ * (1 if len(vm_) == n_ else 1)
             if throws:   # эхо-бросок: хвост последнего слога (последние 0,35 с) уходит в дилей
-                e_ = int((dst[-1]['e'] + .05) * SR); s_ = max(0, e_ - int(.35 * SR)); to = float(os.environ.get('RM_THR', '-5')); th = echo_throw(y[s_:e_], bpm, (-8. + to, -14. + to) if kind == 'hook' else (-11. + to, -17. + to))
+                e_ = int((dst[-1]['e'] + .05) * SR); s_ = max(0, e_ - int(.35 * SR)); to = float(os.environ.get('RM_THR', '-5')) + sty.get('throw_db', 0.); th = echo_throw(y[s_:e_], bpm, (-8. + to, -14. + to) if kind == 'hook' else (-11. + to, -17. + to))
                 pos = max(0, int(round(tb * SR)) + s_)
                 m_ = min(len(th), n - pos) if th is not None else 0
                 if m_ > 0: vox[pos:pos + m_] += th[:m_]
+            if sty.get('adlib'):   # ад-либ: повтор последнего слога строки через ~долю, тише и с эхом; только если не налезает на следующую строку
+                nxt = grid.slot_time(sec['items'][k + 1]['slots'][0]) if k + 1 < len(sec['items']) else (plan[si + 1]['t0'] if si + 1 < len(plan) else 1e9)
+                a0 = max(0, int((dst[-1]['v'] - .06) * SR)); b0 = int((dst[-1]['e'] + .04) * SR); pc = ymain[a0:b0].copy(); beat = 60. / bpm
+                tad = tb + dst[-1]['v'] - .06 + max(beat, dst[-1]['e'] - dst[-1]['v'] + .08)
+                if len(pc) > int(.08 * SR) and tad + len(pc) / SR + .5 * beat < nxt - .05:
+                    pc = sosfilt(butter(2, 420, 'high', fs=SR, output='sos'), pc).astype(np.float32); f_ = int(.006 * SR); pc[:f_] *= np.linspace(0, 1, f_); pc[-f_:] *= np.linspace(1, 0, f_)
+                    ad = np.zeros(len(pc) + int(1.2 * SR), np.float32); ad[:len(pc)] = pc * 10 ** (-7. / 20); th2 = echo_throw(pc, bpm, (-10., -16.)); ad[:min(len(th2), len(ad))] += th2[:len(ad)]
+                    p_ = int(round(tad * SR)); m_ = min(len(ad), n - p_)
+                    if m_ > 0: vox[p_:p_ + m_] += ad[:m_]; nad += 1
             for q, d in zip(an['syl'], dst): ev.append((float(tb + d['v']), bool(q['stress']), sec['name'], it['id']))
             notes_all.append([_note_name(m) for m in notes])
-    R.SWING_ON = False
+    R.SWING_ON = False; grid.swing = sw0
     sf.write(os.path.join(work, 'vox_main.wav'), vmain, SR, subtype='PCM_24')
-    return vox, ev, dict(notes=notes_all)
+    return vox, ev, dict(notes=notes_all, adlibs=nad)
 
 
 # ---------- метрика по реальному аудио ----------
@@ -362,12 +432,18 @@ def measure_onsets(path, grid, ev_plan, tol=.02):
     return out
 
 
-def rap_chain(inp, out, bpm):
+def rap_chain(inp, out, bpm, style=None, line=None):
     if os.environ.get('RM_SPEECHCHAIN'):
         import ext_track; return ext_track.speech_chain(inp, out, bpm)
     """цепочка мелодичного рэпа: ФВЧ, де-эссер, два каскада компрессии (выравнивание слогов), чистка 320/600 Гц, присутствие, мягкое насыщение, воздух, короткая комната"""
-    d = 60000 / bpm * .75
+    d = 60000 / bpm * .75; sty = style or {}
+    if sty.get('clean'):   # V4: мягче ФВЧ/присутствие, двойной де-эссер, меньше насыщения и воздуха, срез сверху
+        af = ('highpass=f=105,deesser=i=0.85:m=0.6:f=0.5,acompressor=threshold=-30dB:ratio=2.6:attack=4:release=70:makeup=3,equalizer=f=320:t=q:w=1.1:g=-2.5,equalizer=f=600:t=q:w=1:g=-1.2,'
+              'acompressor=threshold=-23dB:ratio=3:attack=8:release=90:makeup=3.5,equalizer=f=2600:t=q:w=.9:g=2.2,asoftclip=type=tanh:param=1.1,equalizer=f=4200:t=q:w=1:g=1,equalizer=f=9000:t=q:w=.8:g=.5,'
+              'deesser=i=0.7:m=0.5:f=0.62,lowpass=f=13000,aecho=0.9:0.85:38|%.0f:0.08|0.10,alimiter=limit=0.9:level=disabled' % d)
+        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', inp, '-af', af, '-ac', '2', '-c:a', 'pcm_s24le', out], check=True); return
+    sc = 'asoftclip=type=tanh:param=%.2f' % (1.4 + (dist_param(line) - 1.4) * sty.get('distk', 1.) if sty.get('dist') else 1.4)
     af = ('highpass=f=140,deesser=i=0.5:m=0.5:f=0.5,acompressor=threshold=-32dB:ratio=3:attack=3:release=55:makeup=3,equalizer=f=320:t=q:w=1.1:g=-3,equalizer=f=600:t=q:w=1:g=-1.5,'
-          'acompressor=threshold=-24dB:ratio=3.5:attack=6:release=80:makeup=4,equalizer=f=2600:t=q:w=.9:g=3.5,asoftclip=type=tanh:param=1.4,equalizer=f=4200:t=q:w=1:g=2.5,equalizer=f=9000:t=q:w=.8:g=2,'
+          'acompressor=threshold=-24dB:ratio=3.5:attack=6:release=80:makeup=4,equalizer=f=2600:t=q:w=.9:g=3.5,' + sc + ',equalizer=f=4200:t=q:w=1:g=2.5,equalizer=f=9000:t=q:w=.8:g=2,'
           'lowpass=f=15000,aecho=0.9:0.85:38|%.0f:0.10|0.12,alimiter=limit=0.9:level=disabled' % d)
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', inp, '-af', af, '-ac', '2', '-c:a', 'pcm_s24le', out], check=True)
