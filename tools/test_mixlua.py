@@ -23,7 +23,10 @@ function reaper.TrackFX_AddByName(tr, nm) for m in missing:gmatch('[^,]+') do if
 function reaper.TrackFX_GetNumParams() return #NAMES end
 function reaper.TrackFX_GetParamName(tr, fx, i) return true, NAMES[i + 1] end
 function reaper.TrackFX_FormatParamValueNormalized(tr, fx, i, x) return true, string.format('%.2f', -60 + x * 66) end
-function reaper.TrackFX_SetParamNormalized() end
+local _pn = 0.5
+function reaper.TrackFX_SetParamNormalized(tr, fx, i, x) _pn = x end
+function reaper.TrackFX_GetParamNormalized() return _pn end
+function reaper.TrackFX_GetParam() return _pn * 0.5 end
 function reaper.TrackFX_SetParam() end
 function reaper.TrackFX_GetFormattedParamValue() return true, '0.0' end
 function reaper.TrackFX_GetCount(tr) return tr.n end

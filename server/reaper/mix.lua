@@ -65,10 +65,13 @@ end
 local function guard(trn, id, f) local ok, r = pcall(f); fxrec(trn, id, ok and (r or 'ok') or ('ошибка:' .. tostring(r))); return ok and r or nil end
 
 -- ===== автоматизация параметра Cockos-плагина (нормализованное 0..1): таблица «показанное значение (дБ) -> x» + точки =====
-local function db_table(tr, fx, pi)
-  local T = {}
-  for k = 0, 160 do local x = k / 160; local v = numval(tr, fx, pi, x); if v then T[#T + 1] = {x, math.max(-150, math.min(150, v))} end end
-  return T
+local function db_table(tr, fx, pi)   -- {сырое значение параметра (его же принимает огибающая), показанные дБ}; нормализованное 0..1 ≠ сырое (у ReaEQ 0 дБ = 0.25 сырого, 0.5 нормализованного)
+  local T = {}; local keep = reaper.TrackFX_GetParamNormalized(tr, fx, pi)
+  for k = 0, 160 do
+    local xn = k / 160; local v = numval(tr, fx, pi, xn)
+    if v then reaper.TrackFX_SetParamNormalized(tr, fx, pi, xn); local raw = reaper.TrackFX_GetParam(tr, fx, pi); T[#T + 1] = {raw, math.max(-150, math.min(150, v))} end
+  end
+  reaper.TrackFX_SetParamNormalized(tr, fx, pi, keep); return T
 end
 local function x_of(T, d)   -- интерполяция по таблице (монотонной в любую сторону)
   local best, bd = T[1][1], math.abs(T[1][2] - d)
