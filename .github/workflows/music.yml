@@ -1,0 +1,40 @@
+name: music
+# тест ElevenLabs Music (music_v2): русский вокал + 2 стема -> зашифрованная ветка music-out
+on:
+  workflow_dispatch:
+    inputs:
+      lyr: { description: 'текст, зашифрованный ключом in-key (tools/enc_lyr.py)', default: '' }
+      dur: { description: 'длительность, мс', default: '30000' }
+permissions:
+  contents: write
+concurrency: { group: music, cancel-in-progress: false }
+jobs:
+  r:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.11' }
+      - name: Текст
+        env: { LYR_ENC: '${{ inputs.lyr }}', MODAL_TOKEN_ID: '${{ secrets.MODAL_TOKEN_ID }}', MODAL_TOKEN_SECRET: '${{ secrets.MODAL_TOKEN_SECRET }}' }
+        run: |
+          pip install -q modal; umask 077; modal volume get ts-ace /keys/in.pem /tmp/in.pem >/dev/null
+          python3 -c "import os,base64,subprocess as S; k,e=os.environ['LYR_ENC'].split(':'); open('/tmp/lk','wb').write(base64.b64decode(k)); open('/tmp/le','wb').write(base64.b64decode(e)); p=S.run(['openssl','pkeyutl','-decrypt','-inkey','/tmp/in.pem','-pkeyopt','rsa_padding_mode:oaep','-in','/tmp/lk'],capture_output=True,check=True).stdout; S.run(['openssl','enc','-d','-aes-256-cbc','-pbkdf2','-iter','200000','-in','/tmp/le','-out','/tmp/lyr.txt','-pass','pass:'+p.decode()],check=True)"
+          rm -f /tmp/in.pem /tmp/lk; echo "текст: $(wc -l < /tmp/lyr.txt) строк"
+      - name: Music
+        env:
+          ELEVENLABS_API_KEY: '${{ secrets.ELEVENLABS_API_KEY }}'
+          DUR: '${{ inputs.dur }}'
+        run: |
+          [ -n "$ELEVENLABS_API_KEY" ] && echo "::add-mask::$ELEVENLABS_API_KEY"
+          mkdir -p /tmp/el; case "$DUR" in ''|*[!0-9]*) DUR=30000;; esac
+          set -o pipefail; python3 tools/eleven/music_test.py --lyrics /tmp/lyr.txt --out /tmp/el --dur "$DUR" 2>&1 | tee /tmp/el/run.log
+          rm -f /tmp/lyr.txt
+      - name: Шифрование и выдача
+        if: always()
+        run: |
+          rm -f /tmp/lyr.txt
+          bash tools/enc_out.sh /tmp/el o
+          cd o && git init -q -b music-out && git config user.name gha && git config user.email gha@users.noreply.github.com
+          git add -A && git commit -q -m "music" && git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" music-out
