@@ -28,6 +28,24 @@ def extend_beat(wav, info, n_ext, out):
     out_ = np.concatenate([out_[:-cf], y[b - cf:b] * 0 + out_[-cf:], y[b:]]) if False else np.concatenate([out_, y[b:]])
     sf.write(out, out_.astype(np.float32), sr, subtype='PCM_24'); return len(out_) / sr, (S[i]['t1'] - S[i - 1]['t0'])
 
+PLAN = [('intro', 4, 0), ('verse', 14, 0), ('hook', 12, 0), ('verse', 7, 8), ('hook', 14, 2), ('outro', 4, 0)]   # (секция, тактов, смещение в пуле тактов)
+
+def arrange(wav, info, out, plan=PLAN):
+    """бит под раскладку вокала: секции из пула тактов исходного бита (куплеты A+B, хуки A+B), шов по такту, кроссфейд 20 мс"""
+    y, sr = sf.read(wav, always_2d=True); S = info['sections']; bar = 240 / info['bpm']; pools = {}
+    for q in S:
+        nb = int(round((q['t1'] - q['t0']) / bar)); pools.setdefault(q['name'], []).append((q['t0'], nb))
+    def bars(name, n, off):
+        seq = [int(round(t0 * sr)) + int(round(k * bar * sr)) for t0, nb in pools[name] for k in range(nb)]; m = len(seq)
+        return [seq[(off + i) % m] for i in range(n)]
+    B = int(round(bar * sr)); out_ = []; secs = []; t = 0.0; cf = int(.02 * sr)
+    for name, n, off in plan:
+        a = [y[i:i + B] for i in bars(name, n, off)]; seg = np.concatenate(a); secs.append(dict(name=name, t0=round(t, 3), t1=round(t + len(seg) / sr, 3))); t += len(seg) / sr; out_.append(seg)
+    z = out_[0]
+    for sg in out_[1:]:
+        f = np.linspace(0, 1, cf)[:, None]; z = np.concatenate([z[:-cf], z[-cf:] * (1 - f) + sg[:cf] * f, sg[cf:]]); 
+    sf.write(out, z.astype(np.float32), sr, subtype='PCM_24'); return len(z) / sr, secs
+
 def throws(x, sr, bpm, gain=.4):
     """эхо-броски хвостов фраз: последние .35 с перед паузой >=.3 с, три повтора по 3/16"""
     e = librosa.feature.rms(y=x, hop_length=512)[0]; t = librosa.times_like(e, sr=sr, hop_length=512); act = e > np.percentile(e, 95) * .06
@@ -56,44 +74,20 @@ def main():
     e = librosa.feature.rms(y=x, hop_length=256)[0]; on = int(np.argmax(e > np.percentile(e, 95) * .06) * 256)
     vs = [s for s in bi['sections'] if s['name'] == 'verse'][0]['t0']; x = np.concatenate([np.zeros(int(vs * sr)), x[max(0, on - int(.03 * sr)):]]) ; R['vox_on_s'] = round(on / sr, 2); R['verse_t0'] = round(vs, 2)
     sf.write(W('v2.wav'), x.astype(np.float32), sr, subtype='PCM_24'); vdur = len(x) / sr
-    # бит под длину вокала
-    bar = 240 / bpm; S = bi['sections']; tail = S[-1]['t1'] - S[-1]['t0']; need = vdur + 1.5 - (S[-1]['t0']) ; n_ext = 0
-    seg_len = None
-    b_ext = W('beat0.wav'); shutil.copy(wav0, b_ext)
-    while True:
-        bd, seg_len = extend_beat(wav0, bi, n_ext, b_ext) if n_ext else (S[-1]['t1'], 0)
-        if bd >= vdur + tail * .3 + 1 or n_ext >= 3: break
-        n_ext += 1
-    if not n_ext: shutil.copy(wav0, b_ext)
-    R.update(beat_ext=n_ext, beat_dur=round(bd, 1), vox_dur=round(vdur, 1))
+    # бит под раскладку вокала (куплет/хук по паузам вокала), вокал начинается с такта 4
+    b_ext = W('beat0.wav'); bd, asecs = arrange(wav0, bi, b_ext); bi_ext = dict(bpm=bpm, sections=asecs, dur=bd); R.update(beat_dur=round(bd, 1), vox_dur=round(vdur, 1), sections=asecs)
     # тональность
     shn, h0, h1 = track.chord_fix(b_ext, W('v2.wav')); xv = max(-3, min(3, shn)); XS = -(shn - xv); R.update(chord_shift=shn, vox_shift=xv, beat_shift=XS, fit0=h0, fit1=h1)
     if xv: rb(W('v2.wav'), W('v3.wav'), 1.0, xv); (lambda y, s_: sf.write(W('v3.wav'), y[:len(x)] if y.ndim == 1 else y[:len(x)].mean(1), s_, subtype='PCM_24'))(*sf.read(W('v3.wav')))
     else: shutil.copy(W('v2.wav'), W('v3.wav'))
     if XS:
-        w2, bi2 = local_beat.render(O + '/b1', a.prompt, a.seed, XS); extend_beat(w2, bi2, n_ext, b_ext) if n_ext else shutil.copy(w2, b_ext); bi = bi2
+        w2, bi2 = local_beat.render(O + '/b1', a.prompt, a.seed, XS); arrange(w2, bi2, b_ext); bi = bi2
     k0, md, _ = ext_track.key_from_info(bi); R['key'] = '%s %s' % (track.NOTE[k0], md) if k0 is not None else '?'
     # карман: фаза сетки
     bp, bR = track.grid_phase(b_ext, bpm, delta=.2); vp, vR = track.grid_phase(W('v3.wav'), bpm); st = 15000 / bpm; dt = ((bp - vp + st / 2) % st) - st / 2; R.update(grid_dt_ms=round(dt), vox_R=round(vR, 2))
     y, sv = sf.read(W('v3.wav'))
     if vR > .25 and bR > .4 and 8 < abs(dt) <= 40:
         n = int(round(abs(dt) / 1000 * sv)); z = np.zeros(n); y = np.concatenate([z, y[:-n]]) if dt > 0 else np.concatenate([y[n:], z]); R['nudged'] = True
-    json.dump(R, open(O + '/fit.json', 'w'), indent=1)
-    for name in ('clean', 'alt'):
-        D = os.path.join(O, name); os.makedirs(D, exist_ok=True); Wn = lambda n, D=D: os.path.join(D, n); shutil.copy(b_ext, Wn('beat.wav')); v = y.copy(); sr = sv; info = {}
-        if name == 'alt':
-            sf.write(Wn('vt.wav'), v, sr, subtype='PCM_24'); r = track.autotune(Wn('vt.wav'), Wn('vt2.wav'), k0, md, .3)
-            if r: v, _ = sf.read(Wn('vt2.wav')); v = v if v.ndim == 1 else v.mean(1)
-            v, nt = throws(v, sr, bpm, .4); info['throws'] = nt; info['autotune'] = bool(r)
-            d = int(.011 * sr); L = v; Rr = np.concatenate([np.zeros(d), v[:-d]]) * .9; v = np.stack([L, Rr], 1)   # Haas-ширина
-        sf.write(Wn('vox.wav'), v, sr, subtype='PCM_24')
-        if name == 'clean':
-            chain = lambda i, o, b: subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', i, '-af', 'highpass=f=130,equalizer=f=320:t=q:w=1.1:g=-2,acompressor=threshold=-24dB:ratio=2.5:attack=8:release=120:makeup=3,equalizer=f=3000:t=q:w=1:g=2,equalizer=f=9000:t=q:w=.8:g=1.5,lowpass=f=14000,aecho=0.9:0.8:60|%.0f:0.12|0.12' % (60000 / b * .75), '-ac', '2', '-c:a', 'pcm_s24le', o], check=True)
-        else:
-            chain = lambda i, o, b: subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', i, '-af', 'highpass=f=150,equalizer=f=320:t=q:w=1.1:g=-3,acompressor=threshold=-26dB:ratio=4:attack=5:release=80:makeup=5,asoftclip=type=tanh:param=1.8,equalizer=f=2800:t=q:w=.9:g=3,equalizer=f=4500:t=q:w=1:g=2,equalizer=f=9000:t=q:w=.8:g=1.5,lowpass=f=15000,aecho=0.9:0.85:40|%.0f:0.16|0.2' % (60000 / b * .75), '-ac', '2', '-c:a', 'pcm_s24le', o], check=True)
-        vv, g = ext_track.finish_mix(Wn, bpm, bd, target=-9.5, want=-3.0, vox_mid=5.5, chain=chain, dip_stem=True, tp_max=-1.0)
-        info.update(vox_db=round(vv, 1), gain=round(g, 1)); R[name] = info
-        for src, dst in (('mix.mp3', 'mix_%s.mp3' % name),): shutil.copy(Wn(src), W(dst))
-    shutil.copy(W('clean/vox_fx.mp3'), W('vox.mp3')); json.dump(R, open(O + '/fit.json', 'w'), indent=1); print(json.dumps(R))
+    shutil.copy(b_ext, W('beat.wav')); sf.write(W('vox_dry.wav'), y, sv, subtype='PCM_24'); json.dump(bi_ext, open(W('beat_info.json'), 'w')); json.dump(R, open(O + '/fit.json', 'w'), indent=1); print(json.dumps(R))
 
 if __name__ == '__main__': main()
