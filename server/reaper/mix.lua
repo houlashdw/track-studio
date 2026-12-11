@@ -185,13 +185,13 @@ if V.wet then   -- голос уже обработан (vox_fx): только �
   guard('VOX', 'eq_hp', function() eq(tv, {{0, 110, -14}, {0, 400, 0, 1}, {0, 3000, 0, 1}, {0, 10000, 0}}); return 'ok' end)
   guard('VOX', 'deess', function() return deess(tv, {f = 6500, th = -30, ratio = 3, max = 5}) end)
 else
-  guard('VOX', 'eq_pre', function() eq(tv, {{0, 135, -22}, {0, 330, -3, 1.1}, {0, 650, -1.5, 1}, {0, 10000, 0}}); return 'ok' end)   -- ФВЧ-полка 135, чистка мути
+  guard('VOX', 'eq_pre', function() eq(tv, {{0, 135, -22}, {0, 330, -4.5, 1.1}, {0, 650, -3, 1}, {0, 10000, 0}}); return 'ok' end)   -- ФВЧ-полка 135, чистка мути
   guard('VOX', 'comp1', function() local c = comp(tv, V.th1 or -26, V.r1 or 3.5, 4, 70); return c and 'ok' or 'нет' end)
   guard('VOX', 'deess', function() return deess(tv, {f = 6200, th = V.dth or -30, ratio = 4, max = 9}) end)
   guard('VOX', 'sat', function() return sat(tv, R.vsat or 18) end)
   if R.vdist then guard('VOX', 'tsdist', function() return tsdist(tv, R.vdist) end) end
   guard('VOX', 'comp2', function() local c = comp(tv, V.th2 or -20, 2.2, 12, 160); return c and 'ok' or 'нет' end)
-  guard('VOX', 'eq_post', function() eq(tv, {{0, 100, 0}, {0, 2800, V.pres or 4, .9}, {0, 4500, V.pres2 or 2.5, 1}, {0, 9000, V.air or 2.5}}); return 'ok' end)   -- присутствие и воздух
+  guard('VOX', 'eq_post', function() eq(tv, {{0, 100, 0}, {0, 2800, V.pres or 6, .9}, {0, 4500, V.pres2 or 4, 1}, {0, 9000, V.air or 3}}); return 'ok' end)   -- присутствие и воздух
 end
 send(tv, rev, R.v_rev or -19)
 send(tv, dly, R.v_dly or -9)
