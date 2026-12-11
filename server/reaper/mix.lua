@@ -215,13 +215,13 @@ if (R.m_sat or 0) > 0 then guard('MASTER', 'sat', function() return sat(M, R.m_s
 if (R.width or 0) ~= 0 then guard('MASTER', 'width', function() return width(M, R.width) end) end
 guard('MASTER', 'trim', function()   -- запас громкости перед лимитером (две проходки: измеряем -> добавляем)
   local fx = addany(M, {'JS: utility/volume', 'JS: Volume Adjustment', 'JS: volume'})
-  if fx then setv(M, fx, 'volume', MG); return 'ok:JS Volume' end
+  if fx then setv(M, fx, 'adjustment', MG); return 'ok:JS Volume' end
   reaper.SetMediaTrackInfo_Value(M, 'D_VOL', db(MG)); return 'master D_VOL'
 end)
 guard('MASTER', 'limiter', function()
   local fx = addany(M, {'JS: Master Limiter', 'JS: loser/master_limiter', 'JS: Master Limiter (loser)'})
-  if fx then setv(M, fx, 'Threshold', P.master.lim_th or -2.5); setv(M, fx, 'Ceiling', P.master.ceil or -1.2); return 'ok:JS Master Limiter' end
-  local l = addfx(M, 'ReaLimit (Cockos)'); if l then setv(M, l, 'Threshold', P.master.lim_th or -2.5); setv(M, l, 'Ceiling', P.master.ceil or -1.2); return 'fallback:ReaLimit' end
+  if fx then setv(M, fx, 'Threshold', P.master.lim_th or -1.2); setv(M, fx, 'Limit', P.master.ceil or -1.2); return 'ok:JS Master Limiter' end
+  local l = addfx(M, 'ReaLimit (Cockos)'); if l then setv(M, l, 'Threshold', P.master.lim_th or -1.2); setv(M, l, 'Ceiling', P.master.ceil or -1.2); return 'fallback:ReaLimit' end
   return 'нет'
 end)
 
@@ -234,8 +234,9 @@ reaper.GetSetProjectInfo_String(0, 'RENDER_FILE', dir, true); reaper.GetSetProje
 reaper.GetSetProjectInfo_String(0, 'RENDER_FORMAT', 'ZXZhdxgAAQ==', true)   -- WAV 24 бит
 reaper.Main_SaveProjectEx(0, dir .. '/' .. fn .. '.rpp', 0)
 L('рендер микса…'); reaper.Main_OnCommand(42230, 0); L('микс готов')
-if STEMS then   -- стемы (тот же мастер): голос+возвраты, бит с дакингом
+if STEMS then   -- стемы (без мастер-цепочки): голос+возвраты, бит с дакингом
   local function setmute(tr, m) if tr then reaper.SetMediaTrackInfo_Value(tr, 'B_MUTE', m) end end
+  for i = 0, reaper.TrackFX_GetCount(M) - 1 do reaper.TrackFX_SetEnabled(M, i, false) end   -- стемы без мастера (линейно: замер баланса голос/бит; уровень к миксу выравнивается в Python)
   setmute(tb, 1); reaper.GetSetProjectInfo_String(0, 'RENDER_PATTERN', fn .. '_vox', true); L('рендер стема голоса…'); reaper.Main_OnCommand(42230, 0); setmute(tb, 0)
   setmute(tv, 1); setmute(tdbl, 1); reaper.GetSetProjectInfo_String(0, 'RENDER_PATTERN', fn .. '_beat', true); L('рендер стема бита…'); reaper.Main_OnCommand(42230, 0)
 end

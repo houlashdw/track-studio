@@ -11,7 +11,7 @@ import track, ext_track
 MIX_LUA = os.environ.get('TS_MIX_LUA', os.path.join(HERE, '..', 'reaper', 'mix.lua'))
 
 PRESETS = {
-    'clean': dict(rv='plate', rv_hc=-4, v_rev=-19, v_dly=-9, dl_fb=-12, vsat=14, m_sat=8, m_air=1.2, m_ratio=1.8, width=0, depth=6.0, thr_hook=-1.5, thr_verse=-6.5),
+    'clean': dict(rv='plate', rv_hc=-4, v_rev=-19, v_dly=-9, dl_fb=-12, vsat=14, m_sat=8, m_air=1.2, m_ratio=1.8, width=0, depth=7.0, thr_hook=-1.5, thr_verse=-6.5),
     'dirty': dict(rv='room', rv_hc=-6, v_rev=-20, v_dly=-10, dl_fb=-13, vsat=32, m_sat=28, m_air=1.8, m_ratio=2.2, width=0, depth=6.5, thr_hook=-2.5, thr_verse=-7.0,
                   vdist=dict(mode=2, drive=10, low=220, pre=3, pres=4, air=3, mix=25, trim=0, bite=1.5)),
     'wide': dict(rv='hall', rv_hc=-3, v_rev=-16, v_dly=-8, dl_fb=-10, vsat=14, m_sat=8, m_air=2.0, m_ratio=1.8, width=2, depth=5.5, thr_hook=-0.5, thr_verse=-5.0),
@@ -139,7 +139,7 @@ def reapermix(beat, vox, out, dbl=None, info=None, preset='clean', target=-9.5, 
     v0 = track.fader(W('beat_in.wav'), W('vox_in.wav'), -1.0 + (0 if wet else 2.0)); v0 = float(np.clip(v0, -24, 12))
     cfg = dict(bpm=bpm, total=total, preset=R, beat=dict(file=W('beat_in.wav'), db=-3.0), vox=dict(file=W('vox_in.wav'), db=v0, wet=bool(wet), th1=lv[50] - 1, th2=lv[50] - 5, dth=va['hp80'] + 3, r1=3.5, pres=4.0, pres2=2.5, air=2.5),
                dbl=(dict(file=W('dbl_in.wav'), db=-8.0, pan=.35) if dbl else None), duck=dict(depth=R['depth'], pts=[list(p) for p in va['env_pts']], f1=1500, bw1=1.0, f2=3200, bw2=1.0, k1=.85, k2=.85),
-               throw=[list(p) for p in thr], master=dict(glue_th=brms - 5.0, lim_th=-2.5, ceil=-1.2), secs=[list(s) for s in secs])
+               throw=[list(p) for p in thr], master=dict(glue_th=brms - 5.0, lim_th=-1.2, ceil=-1.2), secs=[list(s) for s in secs])
     hist = []; mg = 0.0; fxr = None
     for ps in range(1, passes + 1):
         run_reaper(cfg, W, mg, True, log); wv = W('mix.wav'); L1 = track.lufs(wv)
@@ -160,7 +160,9 @@ def reapermix(beat, vox, out, dbl=None, info=None, preset='clean', target=-9.5, 
     else:
         subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', wv, '-af', 'afade=t=in:d=0.05,afade=t=out:st=%.2f:d=2' % max(0, total - 2), '-b:a', '192k', W('mix.mp3')], check=True)
         if ext_track.true_peak(W('mix.mp3')) > tp_max: fix = True; ext_track.master(wv, W('mix.mp3'), target, total, bpm, .86)
-    Lf = track.lufs(W('mix.mp3')); gf = Lf - Lw
+    Lf = track.lufs(W('mix.mp3'))
+    a_, sr_ = sf.read(W('mix_vox.wav'), always_2d=True); b_, _ = sf.read(W('mix_beat.wav'), always_2d=True); n_ = min(len(a_), len(b_)); sf.write(W('stems_sum.wav'), a_[:n_] + b_[:n_], sr_, subtype='PCM_24')
+    gf = Lf - track.lufs(W('stems_sum.wav')); os.remove(W('stems_sum.wav'))   # стемы рендерятся без мастера → приводим их к уровню итогового микса (сумма стемов ≈ микс)
     for nm in ('vox', 'beat'): subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', W('mix_%s.wav' % nm), '-af', 'volume=%.2fdB,afade=t=out:st=%.2f:d=2' % (gf, max(0, total - 2)), '-b:a', '192k', W('%s_stem.mp3' % nm)], check=True)
     rep = dict(preset=preset, wet_voice=bool(wet), bpm=bpm, total=total, passes=hist, ffmpeg_fix=fix, lufs=round(Lf, 2), tp=round(ext_track.true_peak(W('mix.mp3')), 2), fx_loaded=fxr, throws=nthr, duck_pts=len(va['env_pts']), vox_db=round(cfg['vox']['db'], 2), t=round(time.time() - T0))
     for f in ('beat_in.wav', 'vox_in.wav', 'dbl_in.wav', 'mix_vox.wav', 'mix_beat.wav'):

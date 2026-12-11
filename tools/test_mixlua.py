@@ -7,7 +7,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); sys.path.ins
 import reapermix
 MOCK = r'''
 local M = {}; local missing = MISSING; local calls = {}
-local NAMES = {'Threshold','Ratio','Attack','Release','Wet','Dry','1: Length (time)','1: Feedback','freq-low shelf','gain-low shelf','bw-low shelf','freq-band 2','gain-band 2','bw-band 2','freq-band 3','gain-band 3','bw-band 3','freq-high shelf 4','gain-high shelf 4','bw-high shelf 4','Room size','Dampening','Volume','Ceiling','Dry Level','Early Level','Late Level','Size','Decay','Predelay','High Cut','Wet Level','Amount'}
+local NAMES = {'Threshold','Ratio','Attack','Release','Wet','Dry','1: Length (time)','1: Feedback','freq-low shelf','gain-low shelf','bw-low shelf','freq-band 2','gain-band 2','bw-band 2','freq-band 3','gain-band 3','bw-band 3','freq-high shelf 4','gain-high shelf 4','bw-high shelf 4','Room size','Dampening','Adjustment (dB)','Limit (dB)','Dry Level','Early Level','Late Level','Size','Decay','Predelay','High Cut','Wet Level','Amount'}
 local fxn = {}; local envs = {}
 reaper = {}
 function reaper.Main_OnCommand(c) calls[#calls+1] = 'cmd'..c end
@@ -28,6 +28,7 @@ function reaper.TrackFX_SetParam() end
 function reaper.TrackFX_GetFormattedParamValue() return true, '0.0' end
 function reaper.TrackFX_GetCount(tr) return tr.n end
 function reaper.TrackFX_Delete(tr) tr.n = tr.n - 1 end
+function reaper.TrackFX_SetEnabled() end
 function reaper.GetFXEnvelope(tr, fx, pi, c) local e = {pts = 0}; envs[#envs+1] = e; return e end
 function reaper.DeleteEnvelopePointRange() end
 function reaper.InsertEnvelopePoint(e, t, v) e.pts = e.pts + 1; assert(t >= 0 and v >= 0 and v <= 1.0001, 'bad point '..t..' '..v) end
