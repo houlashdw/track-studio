@@ -13,12 +13,13 @@ if __name__ == '__main__':
     ap.add_argument('--preset', default='clean', choices=sorted(reapermix.PRESETS)); ap.add_argument('--info'); ap.add_argument('--bpm', type=float)
     ap.add_argument('--target', type=float, default=-9.5); ap.add_argument('--dur', type=float); ap.add_argument('--passes', type=int, default=6); ap.add_argument('--mid', type=float)
     g = ap.add_mutually_exclusive_group(); g.add_argument('--wet', action='store_true', help='голос уже обработан (vox_fx)'); g.add_argument('--dry', action='store_true')
-    ap.add_argument('--no-listen', action='store_true'); ap.add_argument('--lang', default='ru')
+    ap.add_argument('--diag', action='store_true', help='диагностика: соответствие значения огибающей ReaEQ и провала в дБ'); ap.add_argument('--no-listen', action='store_true'); ap.add_argument('--lang', default='ru')
     a = ap.parse_args(); b = a.beat; info = a.info
     if os.path.isdir(b):
         info = info or next(iter(glob.glob(os.path.join(b, '*info.json'))), None)
         b = next(p for p in (os.path.join(b, n) for n in ('beat.wav', 'beat.mp3', 'beat_dip.wav')) if os.path.exists(p))
     inf = json.load(open(info)) if info else {}
+    if a.diag: reapermix.diag_duck_map(b, a.vox, a.out, inf); sys.exit(0)
     if a.bpm: inf['bpm'] = a.bpm
     rep = reapermix.reapermix(b, a.vox, a.out, dbl=a.dbl, info=inf, preset=a.preset, target=a.target, dur=a.dur, wet=True if a.wet else False if a.dry else None, want_mid=a.mid, passes=a.passes, listen=not a.no_listen, lang=a.lang)
     print(json.dumps({k: rep[k] for k in ('preset', 'lufs', 'tp', 'passes', 'ffmpeg_fix', 't')}, ensure_ascii=False))

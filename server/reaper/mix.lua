@@ -82,8 +82,13 @@ local function x_of(T, d)   -- интерполяция по таблице (м�
   end
   return best
 end
-local function automate(tr, fx, pname, pts, label)   -- pts: {{t, дБ}}; пишет точки в огибающую параметра
+local function automate(tr, fx, pname, pts, label, raw)   -- pts: {{t, дБ}} (raw: {{t, x}} — значения огибающей как есть, для диагностики); пишет точки в огибающую параметра
   local pi = pidx(tr, fx, pname, true) or pidx(tr, fx, pname); if not pi then L('  автоматизация: нет параметра', pname); return false end
+  pcall(function() local v, mn, mx, mid = reaper.TrackFX_GetParamEx(tr, fx, pi); L('  параметр', pname, 'GetParamEx знач/мин/макс/сред', tostring(v), tostring(mn), tostring(mx), tostring(mid)) end)
+  if raw then
+    local env = reaper.GetFXEnvelope(tr, fx, pi, true); if not env then return false end
+    reaper.DeleteEnvelopePointRange(env, -1, 1e9); for _, p in ipairs(pts) do reaper.InsertEnvelopePoint(env, p[1], p[2], 0, 0, false, true) end; reaper.Envelope_SortPoints(env); L('  автоматизация (raw)', label or pname, #pts); return true
+  end
   local env = reaper.GetFXEnvelope(tr, fx, pi, true); if not env then L('  автоматизация: нет огибающей', pname); return false end
   local T = db_table(tr, fx, pi); if #T < 3 then L('  автоматизация: пустая таблица', pname); return false end
   reaper.DeleteEnvelopePointRange(env, -1, 1e9)
@@ -170,7 +175,8 @@ if eqd and P.duck and #P.duck.pts > 0 then
   duck_ok = guard('BEAT', 'duck_env', function()
     local p2, p3 = {}, {}
     for _, p in ipairs(P.duck.pts) do p2[#p2 + 1] = {p[1], -P.duck.depth * (P.duck.k1 or .85) * p[2]}; p3[#p3 + 1] = {p[1], -P.duck.depth * (P.duck.k2 or .85) * p[2]} end
-    local a = automate(tb, eqd, 'gain-band 2', p2, 'дакинг band 2'); local b = automate(tb, eqd, 'gain-band 3', p3, 'дакинг band 3'); return (a and b) and 'ok' or 'нет'
+    local rw = P.duck.raw; if rw then p2, p3 = P.duck.pts, P.duck.pts end
+    local a = automate(tb, eqd, 'gain-band 2', p2, 'дакинг band 2', rw); local b = automate(tb, eqd, 'gain-band 3', p3, 'дакинг band 3', rw); return (a and b) and 'ok' or 'нет'
   end)
 end
 if eqd and not duck_ok then   -- запас: статичный лёгкий провал

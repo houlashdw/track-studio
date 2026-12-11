@@ -29,6 +29,7 @@ function reaper.TrackFX_GetFormattedParamValue() return true, '0.0' end
 function reaper.TrackFX_GetCount(tr) return tr.n end
 function reaper.TrackFX_Delete(tr) tr.n = tr.n - 1 end
 function reaper.TrackFX_SetEnabled() end
+function reaper.TrackFX_GetParamEx() return 0, 0, 1, 0.5 end
 function reaper.GetFXEnvelope(tr, fx, pi, c) local e = {pts = 0}; envs[#envs+1] = e; return e end
 function reaper.DeleteEnvelopePointRange() end
 function reaper.InsertEnvelopePoint(e, t, v) e.pts = e.pts + 1; assert(t >= 0 and v >= 0 and v <= 1.0001, 'bad point '..t..' '..v) end

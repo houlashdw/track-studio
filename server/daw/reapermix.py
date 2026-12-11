@@ -179,3 +179,28 @@ def reapermix(beat, vox, out, dbl=None, info=None, preset='clean', target=-9.5, 
     json.dump(rep, open(W('report.json'), 'w'), ensure_ascii=False, indent=1)
     if os.path.exists(W('mix.wav')): os.remove(W('mix.wav'))
     return rep
+
+
+def diag_duck_map(beat, vox, out, info, log=print):
+    """диагностика автоматизации ReaEQ: ступени значения огибающей x=0…1 (по 3,6 с) -> фактический провал 1–4 кГц в стеме бита (дБ относительно 4–8 кГц) — истинное соответствие x -> дБ"""
+    import librosa
+    os.makedirs(out, exist_ok=True); W = lambda n: os.path.join(out, n); bpm = float(info['bpm']); total = 39.6
+    to_wav(beat, W('beat_in.wav'), 2, total); to_wav(vox, W('vox_in.wav'), None, total)
+    xs = [i / 10 for i in range(11)]; seg = total / len(xs); pts = []
+    for i, x in enumerate(xs): pts += [[round(i * seg + .001, 3), x], [round((i + 1) * seg - .001, 3), x]]
+    cfg = dict(bpm=bpm, total=total, preset=dict(PRESETS['clean'], name='diag'), beat=dict(file=W('beat_in.wav'), db=0.0), vox=dict(file=W('vox_in.wav'), db=-60.0, wet=True), dbl=None,
+               duck=dict(depth=6, pts=pts, raw=True, f1=1500, bw1=1.0, f2=3200, bw2=1.0), throw=[], master=dict(glue_th=-16, lim_th=-2, ceil=-2), secs=[])
+    run_reaper(cfg, W, 0.0, True, log)
+    xb = librosa.load(W('beat_in.wav'), sr=22050, mono=True)[0]; xs_ = librosa.load(W('mix_beat.wav'), sr=22050, mono=True)[0]; n = min(len(xb), len(xs_)); xb, xs_ = xb[:n], xs_[:n]; sr = 22050; res = []
+    for i, x in enumerate(xs):
+        a, b = int((i * seg + .4) * sr), int(((i + 1) * seg - .4) * sr)
+        r1 = 10 * np.log10(np.sum(band_db_lin(xs_[a:b], sr, 1000, 4000)) / np.sum(band_db_lin(xb[a:b], sr, 1000, 4000)))
+        r2 = 10 * np.log10(np.sum(band_db_lin(xs_[a:b], sr, 5000, 9000)) / np.sum(band_db_lin(xb[a:b], sr, 5000, 9000)))
+        r3 = 10 * np.log10(np.sum(band_db_lin(xs_[a:b], sr, 100, 400)) / np.sum(band_db_lin(xb[a:b], sr, 100, 400)))
+        res.append(dict(x=x, d_1_4k=round(float(r1 - r2), 2), d_5_9k=round(float(r2), 2), d_100_400=round(float(r3 - r2), 2)))
+    json.dump(res, open(W('diag.json'), 'w'), indent=1); log(json.dumps(res)); return res
+
+
+def band_db_lin(x, sr, f1, f2, n=2048):
+    import librosa
+    S = np.abs(librosa.stft(x, n_fft=n, hop_length=n // 2)) ** 2; fr = librosa.fft_frequencies(sr=sr, n_fft=n); return S[(fr >= f1) & (fr < f2)].sum(0)
