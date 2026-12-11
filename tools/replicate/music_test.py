@@ -13,7 +13,7 @@ STYLE = ('dark phonk trap, 142 bpm, A# minor, heavy 808 bass, hard hi-hats, aggr
 STYLE15 = 'dark phonk trap 142 bpm A# minor heavy 808 aggressive male rap vocal Russian lyrics'
 
 def call(url, body=None, headers=None, method=None, tmo=180):
-    h = {'Authorization': 'Bearer ' + TOK}; h.update(headers or {})
+    h = {'Authorization': 'Bearer ' + TOK, 'User-Agent': 'curl/8.5.0'}; h.update(headers or {})
     r = urllib.request.Request(url, data=body, headers=h, method=method)
     try:
         with urllib.request.urlopen(r, timeout=tmo) as f: return f.status, f.read()
