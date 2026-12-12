@@ -1,0 +1,1620 @@
+{
+ "steps": [
+  {
+   "name": "env",
+   "value": {
+    "href": "https://appassets.androidplatform.net/index.html",
+    "secure": true,
+    "caches": "object",
+    "idb": "object",
+    "ua": "Mozilla/5.0 (Linux; Android 15; sdk_gphone64_x86_64 Build/AE3A.240806.043; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/124.0.6367.219 Mobile Safari/537.36 TrackStudioApp/1",
+    "bridge": "object",
+    "platform": "android 35",
+    "sw": false,
+    "title": "Трек Студия",
+    "analyze": "function",
+    "installHidden": true,
+    "inApp": true,
+    "w": 320,
+    "h": 592,
+    "dpr": 1
+   },
+   "t": 0.1
+  },
+  {
+   "name": "understood",
+   "value": "Понял: Хардстайл · 150 bpm · пение ~3,3 слога/с в такт",
+   "t": 1.1
+  },
+  {
+   "name": "beat_started",
+   "value": 1,
+   "t": 4.1
+  },
+  {
+   "name": "beat",
+   "value": {
+    "seconds": null,
+    "status": "",
+    "dur": null
+   },
+   "t": 906.2
+  },
+  {
+   "name": "save_link",
+   "value": "Сохранено: Загрузки/TrackStudio/ci-test.txt",
+   "t": 908.8
+  },
+  {
+   "name": "save_wav",
+   "value": "нет кнопки",
+   "t": 908.8
+  },
+  {
+   "name": "downloads_after_beat",
+   "value": "total 8\n-rwxrwx--- 1 u0_a201 media_rw 16 2026-12-11 22:35 ci-test.txt\n",
+   "t": 908.8
+  },
+  {
+   "name": "ds_install",
+   "value": {
+    "status": "{\"state\":\"ready\",\"progress\":1,\"loaded\":true,\"pitch\":\"installed\",\"renri\":\"none\",\"rprogress\":0,\"ru\":\"none\",\"ruprogress\":0,\"sil\":\"none\",\"pprogress\":1}",
+    "seconds": 40
+   },
+   "t": 948.8
+  },
+  {
+   "name": "voice_ds_started",
+   "value": {
+    "attempt": 1,
+    "after_s": 3.0,
+    "snap": {
+     "status": "",
+     "busy": true,
+     "ready": "",
+     "line": "Аниме · милая · энергичная",
+     "kv2": {
+      "mode": "",
+      "sing": false,
+      "busy": false,
+      "q": 0,
+      "genMs": 0
+     },
+     "mem": 141
+    }
+   },
+   "t": 951.8
+  },
+  {
+   "name": "voice_ds",
+   "value": {
+    "seconds": null,
+    "status": "",
+    "voxInfo": null,
+    "voxFail": null,
+    "kv2": "{\"w\":null,\"on\":false,\"sing\":false,\"failed\":false,\"nid\":0,\"pend\":{},\"q\":[],\"busy\":false,\"mode\":\"\",\"info\":\"\",\"initP\":null,\"from\":\"\"}",
+    "dur": null,
+    "lineDiag": "null"
+   },
+   "t": 2753.3
+  },
+  {
+   "name": "ds_used",
+   "value": "{\"status\":\"{\\\"state\\\":\\\"ready\\\",\\\"progress\\\":1,\\\"loaded\\\":true,\\\"pitch\\\":\\\"installed\\\",\\\"renri\\\":\\\"none\\\",\\\"rprogress\\\":0,\\\"ru\\\":\\\"none\\\",\\\"ruprogress\\\":0,\\\"sil\\\":\\\"none\\\",\\\"pprogress\\\":1}\",\"kit\":null,\"bank\":773}",
+   "t": 2753.4
+  },
+  {
+   "name": "voice_started",
+   "value": {
+    "attempt": 1,
+    "after_s": 3.1,
+    "snap": {
+     "status": "",
+     "busy": true,
+     "ready": "",
+     "line": "Аниме · обычная",
+     "kv2": {
+      "mode": "",
+      "sing": false,
+      "busy": false,
+      "q": 0,
+      "genMs": 0
+     },
+     "mem": 150
+    }
+   },
+   "t": 2756.4
+  },
+  {
+   "name": "voice",
+   "value": {
+    "seconds": null,
+    "status": "Скачиваю голос: 100% (только первый раз)",
+    "voxInfo": null,
+    "voxFail": null,
+    "kv2": "{\"w\":null,\"on\":true,\"sing\":true,\"failed\":false,\"nid\":1,\"pend\":{},\"q\":[],\"busy\":false,\"mode\":\"native\",\"info\":\"/encoder/Cast_output_0 / /encoder/F0_proj/Conv_output_0 · nan0×1 · нативно\",\"initP\":{},\"from\":\"файл приложения\",\"native\":true}",
+    "dur": null,
+    "lineDiag": "null"
+   },
+   "t": 4553.4
+  },
+  {
+   "name": "voice_sing_started",
+   "value": {
+    "attempt": 1,
+    "after_s": 3.0,
+    "snap": {
+     "status": "Скачиваю голос: 100% (только первый раз)",
+     "busy": true,
+     "ready": "",
+     "line": "Аниме · милая · энергичная · поёт нотами ✓",
+     "kv2": {
+      "mode": "native",
+      "sing": true,
+      "busy": false,
+      "q": 0,
+      "genMs": 0
+     },
+     "mem": 179
+    }
+   },
+   "t": 4556.5
+  }
+ ],
+ "console": [
+  "0 log error: Failed to load resource: net::ERR_NAME_NOT_RESOLVED https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Onest:wght@400;500;600&family=Unbounded:wght@",
+  "0 log error: Failed to load resource: the server responded with a status of 404 (Not Found) https://appassets.androidplatform.net/favicon.ico",
+  "2778 log: голос Kokoro: нативно на процессоре телефона"
+ ],
+ "voice_ds_snaps": [
+  [
+   3,
+   {
+    "status": "",
+    "busy": true,
+    "ready": "",
+    "line": "Аниме · милая · энергичная",
+    "kv2": {
+     "mode": "",
+     "sing": false,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 141
+   }
+  ],
+  [
+   64,
+   {
+    "status": "",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · милая · энергичная",
+    "kv2": {
+     "mode": "",
+     "sing": false,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 141
+   }
+  ],
+  [
+   124,
+   {
+    "status": "",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · милая · энергичная",
+    "kv2": {
+     "mode": "",
+     "sing": false,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 141
+   }
+  ],
+  [
+   184,
+   {
+    "status": "",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · милая · энергичная",
+    "kv2": {
+     "mode": "",
+     "sing": false,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 141
+   }
+  ],
+  [
+   244,
+   {
+    "status": "",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · милая · энергичная",
+    "kv2": {
+     "mode": "",
+     "sing": false,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 141
+   }
+  ],
+  [
+   304,
+   {
+    "status": "",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · милая · энергичная",
+    "kv2": {
+     "mode": "",
+     "sing": false,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 141
+   }
+  ],
+  [
+   364,
+   {
+    "status": "",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · милая · энергичная",
+    "kv2": {
+     "mode": "",
+     "sing": false,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 141
+   }
+  ],
+  [
+   424,
+   {
+    "status": "",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · милая · энергичная",
+    "kv2": {
+     "mode": "",
+     "sing": false,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 141
+   }
+  ],
+  [
+   484,
+   {
+    "status": "",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · милая · энергичная",
+    "kv2": {
+     "mode": "",
+     "sing": false,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 141
+   }
+  ],
+  [
+   544,
+   {
+    "status": "",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · милая · энергичная",
+    "kv2": {
+     "mode": "",
+     "sing": false,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 141
+   }
+  ],
+  [
+   604,
+   {
+    "status": "",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · милая · энергичная",
+    "kv2": {
+     "mode": "",
+     "sing": false,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 141
+   }
+  ],
+  [
+   664,
+   {
+    "status": "",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · милая · энергичная",
+    "kv2": {
+     "mode": "",
+     "sing": false,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 141
+   }
+  ],
+  [
+   724,
+   {
+    "status": "",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · милая · энергичная",
+    "kv2": {
+     "mode": "",
+     "sing": false,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 141
+   }
+  ],
+  [
+   784,
+   {
+    "status": "",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · милая · энергичная",
+    "kv2": {
+     "mode": "",
+     "sing": false,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 141
+   }
+  ],
+  [
+   844,
+   {
+    "status": "",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · милая · энергичная",
+    "kv2": {
+     "mode": "",
+     "sing": false,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 141
+   }
+  ],
+  [
+   904,
+   {
+    "status": "",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · милая · энергичная",
+    "kv2": {
+     "mode": "",
+     "sing": false,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 141
+   }
+  ],
+  [
+   964,
+   {
+    "status": "",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · милая · энергичная",
+    "kv2": {
+     "mode": "",
+     "sing": false,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 141
+   }
+  ],
+  [
+   1024,
+   {
+    "status": "",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · милая · энергичная",
+    "kv2": {
+     "mode": "",
+     "sing": false,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 141
+   }
+  ],
+  [
+   1084,
+   {
+    "status": "",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · милая · энергичная",
+    "kv2": {
+     "mode": "",
+     "sing": false,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 141
+   }
+  ],
+  [
+   1144,
+   {
+    "status": "",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · милая · энергичная",
+    "kv2": {
+     "mode": "",
+     "sing": false,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 141
+   }
+  ],
+  [
+   1204,
+   {
+    "status": "",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · милая · энергичная",
+    "kv2": {
+     "mode": "",
+     "sing": false,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 150
+   }
+  ],
+  [
+   1264,
+   {
+    "status": "",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · милая · энергичная",
+    "kv2": {
+     "mode": "",
+     "sing": false,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 150
+   }
+  ],
+  [
+   1324,
+   {
+    "status": "",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · милая · энергичная",
+    "kv2": {
+     "mode": "",
+     "sing": false,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 150
+   }
+  ],
+  [
+   1384,
+   {
+    "status": "",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · милая · энергичная",
+    "kv2": {
+     "mode": "",
+     "sing": false,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 150
+   }
+  ],
+  [
+   1444,
+   {
+    "status": "",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · милая · энергичная",
+    "kv2": {
+     "mode": "",
+     "sing": false,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 150
+   }
+  ],
+  [
+   1504,
+   {
+    "status": "",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · милая · энергичная",
+    "kv2": {
+     "mode": "",
+     "sing": false,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 150
+   }
+  ],
+  [
+   1564,
+   {
+    "status": "",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · милая · энергичная",
+    "kv2": {
+     "mode": "",
+     "sing": false,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 150
+   }
+  ],
+  [
+   1624,
+   {
+    "status": "",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · милая · энергичная",
+    "kv2": {
+     "mode": "",
+     "sing": false,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 150
+   }
+  ],
+  [
+   1684,
+   {
+    "status": "",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · милая · энергичная",
+    "kv2": {
+     "mode": "",
+     "sing": false,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 150
+   }
+  ],
+  [
+   1744,
+   {
+    "status": "",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · милая · энергичная",
+    "kv2": {
+     "mode": "",
+     "sing": false,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 150
+   }
+  ]
+ ],
+ "voice_snaps": [
+  [
+   3,
+   {
+    "status": "",
+    "busy": true,
+    "ready": "",
+    "line": "Аниме · обычная",
+    "kv2": {
+     "mode": "",
+     "sing": false,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 150
+   }
+  ],
+  [
+   65,
+   {
+    "status": "Скачиваю голос: 100% (только первый раз)",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · обычная · поёт нотами ✓",
+    "kv2": {
+     "mode": "native",
+     "sing": true,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 150
+   }
+  ],
+  [
+   125,
+   {
+    "status": "Скачиваю голос: 100% (только первый раз)",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · обычная · поёт нотами ✓",
+    "kv2": {
+     "mode": "native",
+     "sing": true,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 150
+   }
+  ],
+  [
+   185,
+   {
+    "status": "Скачиваю голос: 100% (только первый раз)",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · обычная · поёт нотами ✓",
+    "kv2": {
+     "mode": "native",
+     "sing": true,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 150
+   }
+  ],
+  [
+   245,
+   {
+    "status": "Скачиваю голос: 100% (только первый раз)",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · обычная · поёт нотами ✓",
+    "kv2": {
+     "mode": "native",
+     "sing": true,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 150
+   }
+  ],
+  [
+   305,
+   {
+    "status": "Скачиваю голос: 100% (только первый раз)",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · обычная · поёт нотами ✓",
+    "kv2": {
+     "mode": "native",
+     "sing": true,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 150
+   }
+  ],
+  [
+   365,
+   {
+    "status": "Скачиваю голос: 100% (только первый раз)",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · обычная · поёт нотами ✓",
+    "kv2": {
+     "mode": "native",
+     "sing": true,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 150
+   }
+  ],
+  [
+   425,
+   {
+    "status": "Скачиваю голос: 100% (только первый раз)",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · обычная · поёт нотами ✓",
+    "kv2": {
+     "mode": "native",
+     "sing": true,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 150
+   }
+  ],
+  [
+   485,
+   {
+    "status": "Скачиваю голос: 100% (только первый раз)",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · обычная · поёт нотами ✓",
+    "kv2": {
+     "mode": "native",
+     "sing": true,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 150
+   }
+  ],
+  [
+   545,
+   {
+    "status": "Скачиваю голос: 100% (только первый раз)",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · обычная · поёт нотами ✓",
+    "kv2": {
+     "mode": "native",
+     "sing": true,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 150
+   }
+  ],
+  [
+   605,
+   {
+    "status": "Скачиваю голос: 100% (только первый раз)",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · обычная · поёт нотами ✓",
+    "kv2": {
+     "mode": "native",
+     "sing": true,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 179
+   }
+  ],
+  [
+   665,
+   {
+    "status": "Скачиваю голос: 100% (только первый раз)",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · обычная · поёт нотами ✓",
+    "kv2": {
+     "mode": "native",
+     "sing": true,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 179
+   }
+  ],
+  [
+   725,
+   {
+    "status": "Скачиваю голос: 100% (только первый раз)",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · обычная · поёт нотами ✓",
+    "kv2": {
+     "mode": "native",
+     "sing": true,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 179
+   }
+  ],
+  [
+   785,
+   {
+    "status": "Скачиваю голос: 100% (только первый раз)",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · обычная · поёт нотами ✓",
+    "kv2": {
+     "mode": "native",
+     "sing": true,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 179
+   }
+  ],
+  [
+   845,
+   {
+    "status": "Скачиваю голос: 100% (только первый раз)",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · обычная · поёт нотами ✓",
+    "kv2": {
+     "mode": "native",
+     "sing": true,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 179
+   }
+  ],
+  [
+   905,
+   {
+    "status": "Скачиваю голос: 100% (только первый раз)",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · обычная · поёт нотами ✓",
+    "kv2": {
+     "mode": "native",
+     "sing": true,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 179
+   }
+  ],
+  [
+   965,
+   {
+    "status": "Скачиваю голос: 100% (только первый раз)",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · обычная · поёт нотами ✓",
+    "kv2": {
+     "mode": "native",
+     "sing": true,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 179
+   }
+  ],
+  [
+   1025,
+   {
+    "status": "Скачиваю голос: 100% (только первый раз)",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · обычная · поёт нотами ✓",
+    "kv2": {
+     "mode": "native",
+     "sing": true,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 179
+   }
+  ],
+  [
+   1085,
+   {
+    "status": "Скачиваю голос: 100% (только первый раз)",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · обычная · поёт нотами ✓",
+    "kv2": {
+     "mode": "native",
+     "sing": true,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 179
+   }
+  ],
+  [
+   1145,
+   {
+    "status": "Скачиваю голос: 100% (только первый раз)",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · обычная · поёт нотами ✓",
+    "kv2": {
+     "mode": "native",
+     "sing": true,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 179
+   }
+  ],
+  [
+   1205,
+   {
+    "status": "Скачиваю голос: 100% (только первый раз)",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · обычная · поёт нотами ✓",
+    "kv2": {
+     "mode": "native",
+     "sing": true,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 179
+   }
+  ],
+  [
+   1265,
+   {
+    "status": "Скачиваю голос: 100% (только первый раз)",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · обычная · поёт нотами ✓",
+    "kv2": {
+     "mode": "native",
+     "sing": true,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 179
+   }
+  ],
+  [
+   1325,
+   {
+    "status": "Скачиваю голос: 100% (только первый раз)",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · обычная · поёт нотами ✓",
+    "kv2": {
+     "mode": "native",
+     "sing": true,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 179
+   }
+  ],
+  [
+   1385,
+   {
+    "status": "Скачиваю голос: 100% (только первый раз)",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · обычная · поёт нотами ✓",
+    "kv2": {
+     "mode": "native",
+     "sing": true,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 179
+   }
+  ],
+  [
+   1445,
+   {
+    "status": "Скачиваю голос: 100% (только первый раз)",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · обычная · поёт нотами ✓",
+    "kv2": {
+     "mode": "native",
+     "sing": true,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 179
+   }
+  ],
+  [
+   1505,
+   {
+    "status": "Скачиваю голос: 100% (только первый раз)",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · обычная · поёт нотами ✓",
+    "kv2": {
+     "mode": "native",
+     "sing": true,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 179
+   }
+  ],
+  [
+   1565,
+   {
+    "status": "Скачиваю голос: 100% (только первый раз)",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · обычная · поёт нотами ✓",
+    "kv2": {
+     "mode": "native",
+     "sing": true,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 179
+   }
+  ],
+  [
+   1625,
+   {
+    "status": "Скачиваю голос: 100% (только первый раз)",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · обычная · поёт нотами ✓",
+    "kv2": {
+     "mode": "native",
+     "sing": true,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 179
+   }
+  ],
+  [
+   1685,
+   {
+    "status": "Скачиваю голос: 100% (только первый раз)",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · обычная · поёт нотами ✓",
+    "kv2": {
+     "mode": "native",
+     "sing": true,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 179
+   }
+  ],
+  [
+   1745,
+   {
+    "status": "Скачиваю голос: 100% (только первый раз)",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · обычная · поёт нотами ✓",
+    "kv2": {
+     "mode": "native",
+     "sing": true,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 179
+   }
+  ]
+ ],
+ "voice_sing_snaps": [
+  [
+   3,
+   {
+    "status": "Скачиваю голос: 100% (только первый раз)",
+    "busy": true,
+    "ready": "",
+    "line": "Аниме · милая · энергичная · поёт нотами ✓",
+    "kv2": {
+     "mode": "native",
+     "sing": true,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 179
+   }
+  ],
+  [
+   64,
+   {
+    "status": "Скачиваю голос: 100% (только первый раз)",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · милая · энергичная · поёт нотами ✓",
+    "kv2": {
+     "mode": "native",
+     "sing": true,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 215
+   }
+  ],
+  [
+   124,
+   {
+    "status": "Скачиваю голос: 100% (только первый раз)",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · милая · энергичная · поёт нотами ✓",
+    "kv2": {
+     "mode": "native",
+     "sing": true,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 215
+   }
+  ],
+  [
+   184,
+   {
+    "status": "Скачиваю голос: 100% (только первый раз)",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · милая · энергичная · поёт нотами ✓",
+    "kv2": {
+     "mode": "native",
+     "sing": true,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 215
+   }
+  ],
+  [
+   244,
+   {
+    "status": "Скачиваю голос: 100% (только первый раз)",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · милая · энергичная · поёт нотами ✓",
+    "kv2": {
+     "mode": "native",
+     "sing": true,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 215
+   }
+  ],
+  [
+   304,
+   {
+    "status": "Скачиваю голос: 100% (только первый раз)",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · милая · энергичная · поёт нотами ✓",
+    "kv2": {
+     "mode": "native",
+     "sing": true,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 215
+   }
+  ],
+  [
+   364,
+   {
+    "status": "Скачиваю голос: 100% (только первый раз)",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · милая · энергичная · поёт нотами ✓",
+    "kv2": {
+     "mode": "native",
+     "sing": true,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 215
+   }
+  ],
+  [
+   424,
+   {
+    "status": "Скачиваю голос: 100% (только первый раз)",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · милая · энергичная · поёт нотами ✓",
+    "kv2": {
+     "mode": "native",
+     "sing": true,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 215
+   }
+  ],
+  [
+   484,
+   {
+    "status": "Скачиваю голос: 100% (только первый раз)",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · милая · энергичная · поёт нотами ✓",
+    "kv2": {
+     "mode": "native",
+     "sing": true,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 215
+   }
+  ],
+  [
+   544,
+   {
+    "status": "Скачиваю голос: 100% (только первый раз)",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · милая · энергичная · поёт нотами ✓",
+    "kv2": {
+     "mode": "native",
+     "sing": true,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 215
+   }
+  ],
+  [
+   604,
+   {
+    "status": "Скачиваю голос: 100% (только первый раз)",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · милая · энергичная · поёт нотами ✓",
+    "kv2": {
+     "mode": "native",
+     "sing": true,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 215
+   }
+  ],
+  [
+   664,
+   {
+    "status": "Скачиваю голос: 100% (только первый раз)",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · милая · энергичная · поёт нотами ✓",
+    "kv2": {
+     "mode": "native",
+     "sing": true,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 215
+   }
+  ],
+  [
+   724,
+   {
+    "status": "Скачиваю голос: 100% (только первый раз)",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · милая · энергичная · поёт нотами ✓",
+    "kv2": {
+     "mode": "native",
+     "sing": true,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 215
+   }
+  ],
+  [
+   784,
+   {
+    "status": "Скачиваю голос: 100% (только первый раз)",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · милая · энергичная · поёт нотами ✓",
+    "kv2": {
+     "mode": "native",
+     "sing": true,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 215
+   }
+  ],
+  [
+   844,
+   {
+    "status": "Скачиваю голос: 100% (только первый раз)",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · милая · энергичная · поёт нотами ✓",
+    "kv2": {
+     "mode": "native",
+     "sing": true,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 215
+   }
+  ],
+  [
+   904,
+   {
+    "status": "Скачиваю голос: 100% (только первый раз)",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · милая · энергичная · поёт нотами ✓",
+    "kv2": {
+     "mode": "native",
+     "sing": true,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 215
+   }
+  ],
+  [
+   964,
+   {
+    "status": "Скачиваю голос: 100% (только первый раз)",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · милая · энергичная · поёт нотами ✓",
+    "kv2": {
+     "mode": "native",
+     "sing": true,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 215
+   }
+  ],
+  [
+   1024,
+   {
+    "status": "Скачиваю голос: 100% (только первый раз)",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · милая · энергичная · поёт нотами ✓",
+    "kv2": {
+     "mode": "native",
+     "sing": true,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 215
+   }
+  ],
+  [
+   1084,
+   {
+    "status": "Скачиваю голос: 100% (только первый раз)",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · милая · энергичная · поёт нотами ✓",
+    "kv2": {
+     "mode": "native",
+     "sing": true,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 215
+   }
+  ],
+  [
+   1144,
+   {
+    "status": "Скачиваю голос: 100% (только первый раз)",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · милая · энергичная · поёт нотами ✓",
+    "kv2": {
+     "mode": "native",
+     "sing": true,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 215
+   }
+  ],
+  [
+   1204,
+   {
+    "status": "Скачиваю голос: 100% (только первый раз)",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · милая · энергичная · поёт нотами ✓",
+    "kv2": {
+     "mode": "native",
+     "sing": true,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 215
+   }
+  ],
+  [
+   1264,
+   {
+    "status": "Скачиваю голос: 100% (только первый раз)",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · милая · энергичная · поёт нотами ✓",
+    "kv2": {
+     "mode": "native",
+     "sing": true,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 179
+   }
+  ],
+  [
+   1324,
+   {
+    "status": "Скачиваю голос: 100% (только первый раз)",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · милая · энергичная · поёт нотами ✓",
+    "kv2": {
+     "mode": "native",
+     "sing": true,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 179
+   }
+  ],
+  [
+   1384,
+   {
+    "status": "Скачиваю голос: 100% (только первый раз)",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · милая · энергичная · поёт нотами ✓",
+    "kv2": {
+     "mode": "native",
+     "sing": true,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 179
+   }
+  ],
+  [
+   1444,
+   {
+    "status": "Скачиваю голос: 100% (только первый раз)",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · милая · энергичная · поёт нотами ✓",
+    "kv2": {
+     "mode": "native",
+     "sing": true,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 179
+   }
+  ]
+ ]
+}

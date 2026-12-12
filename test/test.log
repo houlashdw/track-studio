@@ -1,0 +1,14 @@
+env {"href": "https://appassets.androidplatform.net/index.html", "secure": true, "caches": "object", "idb": "object", "ua": "Mozilla/5.0 (Linux; Android 15; sdk_gphone64_x86_64 Build/AE3A.240806.043; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/124.0.6367.219 Mobile Safari/537.36 TrackStudioApp/1", "bridge": "object", "platform": "android 35", "sw": false, "title": "Трек Студия", "analyze": "function", "installHidden": true, "inApp": true, "w": 320, "h": 592, "dpr": 1}
+understood "Понял: Хардстайл · 150 bpm · пение ~3,3 слога/с в такт"
+beat_started 1
+beat {"seconds": null, "status": "", "dur": null}
+save_link "Сохранено: Загрузки/TrackStudio/ci-test.txt"
+save_wav "нет кнопки"
+downloads_after_beat "total 8\n-rwxrwx--- 1 u0_a201 media_rw 16 2026-12-11 22:35 ci-test.txt\n"
+ds_install {"status": "{\"state\":\"ready\",\"progress\":1,\"loaded\":true,\"pitch\":\"installed\",\"renri\":\"none\",\"rprogress\":0,\"ru\":\"none\",\"ruprogress\":0,\"sil\":\"none\",\"pprogress\":1}", "seconds": 40}
+voice_ds_started {"attempt": 1, "after_s": 3.0, "snap": {"status": "", "busy": true, "ready": "", "line": "Аниме · милая · энергичная", "kv2": {"mode": "", "sing": false, "busy": false, "q": 0, "genMs": 0}, "mem": 141}}
+voice_ds {"seconds": null, "status": "", "voxInfo": null, "voxFail": null, "kv2": "{\"w\":null,\"on\":false,\"sing\":false,\"failed\":false,\"nid\":0,\"pend\":{},\"q\":[],\"busy\":false,\"mode\":\"\",\"info\":\"\",\"initP\":null,\"from\":\"\"}", "dur": null, "lineDiag": "null"}
+ds_used "{\"status\":\"{\\\"state\\\":\\\"ready\\\",\\\"progress\\\":1,\\\"loaded\\\":true,\\\"pitch\\\":\\\"installed\\\",\\\"renri\\\":\\\"none\\\",\\\"rprogress\\\":0,\\\"ru\\\":\\\"none\\\",\\\"ruprogress\\\":0,\\\"sil\\\":\\\"none\\\",\\\"pprogress\\\":1}\",\"kit\":null,\"bank\":773}"
+voice_started {"attempt": 1, "after_s": 3.1, "snap": {"status": "", "busy": true, "ready": "", "line": "Аниме · обычная", "kv2": {"mode": "", "sing": false, "busy": false, "q": 0, "genMs": 0}, "mem": 150}}
+voice {"seconds": null, "status": "Скачиваю голос: 100% (только первый раз)", "voxInfo": null, "voxFail": null, "kv2": "{\"w\":null,\"on\":true,\"sing\":true,\"failed\":false,\"nid\":1,\"pend\":{},\"q\":[],\"busy\":false,\"mode\":\"native\",\"info\":\"/encoder/Cast_output_0 / /encoder/F0_proj/Conv_output_0 · nan0×1 · нативно\",\"initP\":{},\"from\":\"файл приложения\",\"native\":true}", "dur": null, "lineDiag": "null"}
+voice_sing_started {"attempt": 1, "after_s": 3.0, "snap": {"status": "Скачиваю голос: 100% (только первый раз)", "busy": true, "ready": "", "line": "Аниме · милая · энергичная · поёт нотами ✓", "kv2": {"mode": "native", "sing": true, "busy": false, "q": 0, "genMs": 0}, "mem": 179}}

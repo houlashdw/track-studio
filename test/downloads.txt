@@ -1,0 +1,2 @@
+total 8
+-rwxrwx--- 1 u0_a201 media_rw 16 2026-12-11 22:35 ci-test.txt

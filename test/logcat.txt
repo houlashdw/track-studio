@@ -1,0 +1,244 @@
+12-11 22:20:12.038     0     0 I init    : Parsing file /system/etc/init/lmkd.rc...
+12-11 22:20:12.481     0     0 I init    : starting service 'lmkd'...
+12-11 22:20:12.481     0     0 I init    : Created socket '/dev/socket/lmkd', mode 660, user 1000, group 1000
+12-11 22:20:12.484     0     0 I init    : ... started service 'lmkd' has pid 141
+12-11 22:20:15.212     0     0 D BpfLoader: map /sys/fs/bpf/map_bpfMemEvents_lmkd_rb id 59
+12-11 22:20:15.213     0     0 D BpfLoader: prog /sys/fs/bpf/prog_bpfMemEvents_tracepoint_vmscan_mm_vmscan_direct_reclaim_begin_lmkd id 52
+12-11 22:20:15.213     0     0 D BpfLoader: prog /sys/fs/bpf/prog_bpfMemEvents_tracepoint_vmscan_mm_vmscan_direct_reclaim_end_lmkd id 53
+12-11 22:20:15.213     0     0 D BpfLoader: prog /sys/fs/bpf/prog_bpfMemEvents_tracepoint_vmscan_mm_vmscan_kswapd_wake_lmkd id 54
+12-11 22:20:15.213     0     0 D BpfLoader: prog /sys/fs/bpf/prog_bpfMemEvents_tracepoint_vmscan_mm_vmscan_kswapd_sleep_lmkd id 55
+12-11 22:20:15.612     0     0 I init    : service 'lmkd' requested start, but it is already running (flags: 36)
+12-11 22:20:16.174   353   353 D nativeloader: InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
+12-11 22:20:16.882   353   353 D nativeloader: InitDefaultPublicLibraries for_preload=0: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libclang_rt.hwasan-aarch64-android.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
+12-11 22:20:16.916   353   353 D nativeloader: Load libwebviewchromium_loader.so using system ns (caller=/system/framework/framework.jar!classes4.dex): ok
+12-11 22:20:22.125   141   141 I lowmemorykiller: lmkd data connection established
+12-11 22:20:22.125   551   600 I ActivityManager: Connection with lmkd established
+12-11 22:20:27.687   942   942 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-11 22:20:29.951     0     0 I init    : processing action (sys.boot_completed=1) from (/system/etc/init/lmkd.rc:13)
+12-11 22:20:29.954     0     0 I init    : starting service 'exec 22 (/system/bin/lmkd --boot_completed)'...
+12-11 22:20:29.962     0     0 I init    : ... started service 'exec 22 (/system/bin/lmkd --boot_completed)' has pid 1428
+12-11 22:20:29.826   141   141 I lowmemorykiller: lmkd data connection established
+12-11 22:20:29.826   141   141 I lowmemorykiller: Using memevents for direct reclaim and kswapd detection
+12-11 22:20:29.827   141   141 I lowmemorykiller: lmkd data connection dropped
+12-11 22:20:29.827   141   141 I lowmemorykiller: closing lmkd data connection
+12-11 22:20:29.979     0     0 I init    : Service 'exec 22 (/system/bin/lmkd --boot_completed)' (pid 1428) exited with status 0 oneshot service took 0.018000 seconds in background
+12-11 22:20:29.984     0     0 I init    : Sending signal 9 to service 'exec 22 (/system/bin/lmkd --boot_completed)' (pid 1428) process group...
+12-11 22:20:32.475  1371  1924 W chromium: [1211/222032.475596:WARNING:dns_config_service_android.cc(81)] Failed to read DnsConfig.
+12-11 22:20:34.555  1186  2125 W chromium: [1211/222034.555573:WARNING:dns_config_service_android.cc(81)] Failed to read DnsConfig.
+12-11 22:20:35.355  1186  1773 W FontLog : 	at org.chromium.net.impl.CronetUrlRequest.onError(:com.google.android.gms.dynamite_cronetdynamite@242335041@24.23.35 (190800-0):4)
+12-11 22:20:35.852   551   622 I ArtService: Adjusting the compiler filter for 'com.trackstudio.app' from 'speed-profile' to 'verify' because there is no valid profile
+12-11 22:20:35.853   713   713 I artd    : Dex parent of /data/app/~~1OCpeHlOPZNJqZHQiVwRsQ==/com.trackstudio.app-exvyefei7eb7iIYq8JBrjQ==/base.apk is not writable: Permission denied
+12-11 22:20:35.853   713   713 I artd    : GetBestInfo checking odex in dalvik-cache (/data/dalvik-cache/x86_64/data@app@~~1OCpeHlOPZNJqZHQiVwRsQ==@com.trackstudio.app-exvyefei7eb7iIYq8JBrjQ==@base.apk@classes.dex)
+12-11 22:20:35.853   713   713 I artd    : Loading /data/dalvik-cache/x86_64/data@app@~~1OCpeHlOPZNJqZHQiVwRsQ==@com.trackstudio.app-exvyefei7eb7iIYq8JBrjQ==@base.apk@classes.dex with executable: 0
+12-11 22:20:35.853   713   713 I artd    : OatFileAssistant test for existing oat file /data/dalvik-cache/x86_64/data@app@~~1OCpeHlOPZNJqZHQiVwRsQ==@com.trackstudio.app-exvyefei7eb7iIYq8JBrjQ==@base.apk@classes.dex: File /data/dalvik-cache/x86_64/data@app@~~1OCpeHlOPZNJqZHQiVwRsQ==@com.trackstudio.app-exvyefei7eb7iIYq8JBrjQ==@base.apk@classes.vdex does not exist.
+12-11 22:20:35.853   713   713 I artd    : GetBestInfo checking odex next to the dex file (/data/app/~~1OCpeHlOPZNJqZHQiVwRsQ==/com.trackstudio.app-exvyefei7eb7iIYq8JBrjQ==/oat/x86_64/base.odex)
+12-11 22:20:35.853   713   713 I artd    : Loading /data/app/~~1OCpeHlOPZNJqZHQiVwRsQ==/com.trackstudio.app-exvyefei7eb7iIYq8JBrjQ==/oat/x86_64/base.odex with executable: 0
+12-11 22:20:35.853   713   713 I artd    : OatFileAssistant test for existing oat file /data/app/~~1OCpeHlOPZNJqZHQiVwRsQ==/com.trackstudio.app-exvyefei7eb7iIYq8JBrjQ==/oat/x86_64/base.odex: File /data/app/~~1OCpeHlOPZNJqZHQiVwRsQ==/com.trackstudio.app-exvyefei7eb7iIYq8JBrjQ==/oat/x86_64/base.vdex does not exist.
+12-11 22:20:35.853   713   713 I artd    : GetBestInfo checking vdex in dalvik-cache (/data/dalvik-cache/x86_64/data@app@~~1OCpeHlOPZNJqZHQiVwRsQ==@com.trackstudio.app-exvyefei7eb7iIYq8JBrjQ==@base.apk@classes.vdex)
+12-11 22:20:35.853   713   713 I artd    : unable to open vdex file /data/dalvik-cache/x86_64/data@app@~~1OCpeHlOPZNJqZHQiVwRsQ==@com.trackstudio.app-exvyefei7eb7iIYq8JBrjQ==@base.apk@classes.vdex: File /data/dalvik-cache/x86_64/data@app@~~1OCpeHlOPZNJqZHQiVwRsQ==@com.trackstudio.app-exvyefei7eb7iIYq8JBrjQ==@base.apk@classes.vdex does not exist.
+12-11 22:20:35.853   713   713 I artd    : OatFileAssistant test for existing oat file /data/dalvik-cache/x86_64/data@app@~~1OCpeHlOPZNJqZHQiVwRsQ==@com.trackstudio.app-exvyefei7eb7iIYq8JBrjQ==@base.apk@classes.vdex: File /data/dalvik-cache/x86_64/data@app@~~1OCpeHlOPZNJqZHQiVwRsQ==@com.trackstudio.app-exvyefei7eb7iIYq8JBrjQ==@base.apk@classes.vdex does not exist.
+12-11 22:20:35.853   713   713 I artd    : GetBestInfo checking vdex next to the dex file (/data/app/~~1OCpeHlOPZNJqZHQiVwRsQ==/com.trackstudio.app-exvyefei7eb7iIYq8JBrjQ==/oat/x86_64/base.vdex)
+12-11 22:20:35.853   713   713 I artd    : unable to open vdex file /data/app/~~1OCpeHlOPZNJqZHQiVwRsQ==/com.trackstudio.app-exvyefei7eb7iIYq8JBrjQ==/oat/x86_64/base.vdex: File /data/app/~~1OCpeHlOPZNJqZHQiVwRsQ==/com.trackstudio.app-exvyefei7eb7iIYq8JBrjQ==/oat/x86_64/base.vdex does not exist.
+12-11 22:20:35.853   713   713 I artd    : OatFileAssistant test for existing oat file /data/app/~~1OCpeHlOPZNJqZHQiVwRsQ==/com.trackstudio.app-exvyefei7eb7iIYq8JBrjQ==/oat/x86_64/base.vdex: File /data/app/~~1OCpeHlOPZNJqZHQiVwRsQ==/com.trackstudio.app-exvyefei7eb7iIYq8JBrjQ==/oat/x86_64/base.vdex does not exist.
+12-11 22:20:35.853   713   713 I artd    : GetBestInfo checking dm (/data/app/~~1OCpeHlOPZNJqZHQiVwRsQ==/com.trackstudio.app-exvyefei7eb7iIYq8JBrjQ==/base.dm)
+12-11 22:20:35.853   713   713 W ziparchive: Unable to open '/data/app/~~1OCpeHlOPZNJqZHQiVwRsQ==/com.trackstudio.app-exvyefei7eb7iIYq8JBrjQ==/base.dm': No such file or directory
+12-11 22:20:35.853   713   713 I artd    : OatFileAssistant test for existing oat file /data/app/~~1OCpeHlOPZNJqZHQiVwRsQ==/com.trackstudio.app-exvyefei7eb7iIYq8JBrjQ==/base.dm: I/O error
+12-11 22:20:35.853   713   713 I artd    : GetBestInfo checking dm (/data/app/~~1OCpeHlOPZNJqZHQiVwRsQ==/com.trackstudio.app-exvyefei7eb7iIYq8JBrjQ==/base.dm)
+12-11 22:20:35.853   713   713 W ziparchive: Unable to open '/data/app/~~1OCpeHlOPZNJqZHQiVwRsQ==/com.trackstudio.app-exvyefei7eb7iIYq8JBrjQ==/base.dm': No such file or directory
+12-11 22:20:35.853   713   713 I artd    : OatFileAssistant test for existing oat file /data/app/~~1OCpeHlOPZNJqZHQiVwRsQ==/com.trackstudio.app-exvyefei7eb7iIYq8JBrjQ==/base.dm: I/O error
+12-11 22:20:35.854   713   713 I artd    : Running dex2oat: /apex/com.android.art/bin/art_exec --drop-capabilities --set-task-profile=Dex2OatBootComplete --set-priority=background --keep-fds=7:8:9:10 -- /apex/com.android.art/bin/dex2oat64 --zip-fd=7 --zip-location=/data/app/~~1OCpeHlOPZNJqZHQiVwRsQ==/com.trackstudio.app-exvyefei7eb7iIYq8JBrjQ==/base.apk --oat-fd=8 --oat-location=/data/app/~~1OCpeHlOPZNJqZHQiVwRsQ==/com.trackstudio.app-exvyefei7eb7iIYq8JBrjQ==/oat/x86_64/base.odex --output-vdex-fd=9 --swap-fd=10 --class-loader-context=PCL[] --classpath-dir=/data/app/~~1OCpeHlOPZNJqZHQiVwRsQ==/com.trackstudio.app-exvyefei7eb7iIYq8JBrjQ== --instruction-set=x86_64 --instruction-set-features=default --instruction-set-variant=x86_64 --compiler-filter=verify --compilation-reason=install --compact-dex-level=none --max-image-block-size=524288 --resolve-startup-const-strings=true --generate-mini-debug-info --runtime-arg -Xtarget-sdk-version:34 --runtime-arg -Xhidden-api-policy:enabled --runtime-arg -Xms64m --runtime-arg -Xmx512m --comments=app-name:com.trackstudio.app,app-version-name:1.212,app-version-code:212,art-version:350820300
+12-11 22:20:35.854   713   713 I artd    : Opened FDs: 7:/data/app/~~1OCpeHlOPZNJqZHQiVwRsQ==/com.trackstudio.app-exvyefei7eb7iIYq8JBrjQ==/base.apk 8:/data/app/~~1OCpeHlOPZNJqZHQiVwRsQ==/com.trackstudio.app-exvyefei7eb7iIYq8JBrjQ==/oat/x86_64/base.odex.NJTZk1.tmp 9:/data/app/~~1OCpeHlOPZNJqZHQiVwRsQ==/com.trackstudio.app-exvyefei7eb7iIYq8JBrjQ==/oat/x86_64/base.vdex.yvfW0b.tmp 10:/data/app/~~1OCpeHlOPZNJqZHQiVwRsQ==/com.trackstudio.app-exvyefei7eb7iIYq8JBrjQ==/oat/x86_64/base.odex.swap.EOgD1j.tmp 
+12-11 22:20:35.950  2400  2400 W dex2oat64: /apex/com.android.art/bin/dex2oat64 --zip-fd=7 --zip-location=/data/app/~~1OCpeHlOPZNJqZHQiVwRsQ==/com.trackstudio.app-exvyefei7eb7iIYq8JBrjQ==/base.apk --oat-fd=8 --oat-location=/data/app/~~1OCpeHlOPZNJqZHQiVwRsQ==/com.trackstudio.app-exvyefei7eb7iIYq8JBrjQ==/oat/x86_64/base.odex --output-vdex-fd=9 --swap-fd=10 --class-loader-context=PCL[] --classpath-dir=/data/app/~~1OCpeHlOPZNJqZHQiVwRsQ==/com.trackstudio.app-exvyefei7eb7iIYq8JBrjQ== --instruction-set=x86_64 --instruction-set-features=default --instruction-set-variant=x86_64 --compiler-filter=verify --compilation-reason=install --compact-dex-level=none --max-image-block-size=524288 --resolve-startup-const-strings=true --generate-mini-debug-info --runtime-arg -Xtarget-sdk-version:34 --runtime-arg -Xhidden-api-policy:enabled --runtime-arg -Xms64m --runtime-arg -Xmx512m --comments=app-name:com.trackstudio.app,app-version-name:1.212,app-version-code:212,art-version:350820300
+12-11 22:20:35.950  2400  2400 I dex2oat64: /apex/com.android.art/bin/dex2oat64 --output-vdex-fd=9 --class-loader-context=PCL[] --classpath-dir=/data/app/~~1OCpeHlOPZNJqZHQiVwRsQ==/com.trackstudio.app-exvyefei7eb7iIYq8JBrjQ== --compiler-filter=verify --compilation-reason=install --compact-dex-level=none --max-image-block-size=524288 --resolve-startup-const-strings=true --generate-mini-debug-info --comments=app-name:com.trackstudio.app,app-version-name:1.212,app-version-code:212,art-version:350820300
+12-11 22:20:36.064   551   622 I ArtService: Dexopt result: [packageName = com.trackstudio.app] DexContainerFileDexoptResult{dexContainerFile=/data/app/~~1OCpeHlOPZNJqZHQiVwRsQ==/com.trackstudio.app-exvyefei7eb7iIYq8JBrjQ==/base.apk, primaryAbi=true, abi=x86_64, actualCompilerFilter=verify, status=PERFORMED, dex2oatWallTimeMillis=202, dex2oatCpuTimeMillis=40, sizeBytes=247952, sizeBeforeBytes=0, extendedStatusFlags=[]}
+12-11 22:20:36.065   551   622 V BackupManagerService: [UserID:0] restoreAtInstall pkg=com.trackstudio.app token=1 restoreSet=0
+12-11 22:20:36.433   551   622 I AppsFilter: interaction: PackageSetting{853989a com.android.microdroid.empty_payload/10203} -> PackageSetting{a8edb31 com.trackstudio.app/10209} BLOCKED
+12-11 22:20:36.443   926   926 I SafetyLabelChangedBroadcastReceiver: received broadcast packageName: com.trackstudio.app, current user: UserHandle{0}, packageChangeEvent: NEW_INSTALL, intent user: UserHandle{0}
+12-11 22:20:36.445   551   890 I SdkSandboxManager: No SDKs used. Skipping SDK data reconcilation for CallingInfo{mUid=10209, mPackageName='com.trackstudio.app, mAppProcessToken='null'}
+12-11 22:20:36.494  2034  2459 W chromium: [1211/222036.494511:WARNING:dns_config_service_android.cc(81)] Failed to read DnsConfig.
+12-11 22:20:36.567  1050  1050 D CarrierSvcBindHelper: onPackageAdded: com.trackstudio.app
+12-11 22:20:36.634   551  2214 V SplashScreenExceptionList: SplashScreen checking exception for package com.trackstudio.app (target sdk:34) -> false
+12-11 22:20:36.649   551  2214 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=com.trackstudio.app/.MainActivity} with LAUNCH_SINGLE_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=0
+12-11 22:20:36.653   551   551 I AppsFilter: interaction: PackageSetting{a6a40b7 com.android.microdroid.empty_payload/10203} -> PackageSetting{37f8024 com.trackstudio.app/10209} BLOCKED
+12-11 22:20:36.663   551  2017 I AppsFilter: interaction: PackageSetting{a6a40b7 com.android.microdroid.empty_payload/10203} -> PackageSetting{62cb78d com.trackstudio.app/10209} BLOCKED
+12-11 22:20:36.668   914   953 V WindowManagerShell: Transition requested (#11): android.os.BinderProxy@f45590b TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=8 displayId=0 isRunning=true baseIntent=Intent { flg=0x10000000 cmp=com.trackstudio.app/.MainActivity } baseActivity=ComponentInfo{com.trackstudio.app/com.trackstudio.app.MainActivity} topActivity=ComponentInfo{com.trackstudio.app/com.trackstudio.app.MainActivity} origActivity=null realActivity=ComponentInfo{com.trackstudio.app/com.trackstudio.app.MainActivity} numActivities=1 lastActiveTime=30098 supportsMultiWindow=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{android.window.IWindowContainerToken$Stub$Proxy@b2a73e8} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=null topActivityInfo=ActivityInfo{dd43a01 com.trackstudio.app.MainActivity} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=false isVisible=false isVisibleRequested=false isSleeping=false locusId=null displayAreaFeatureId=1 isTopActivityTransparent=false appCompatTaskInfo=AppCompatTaskInfo { topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= falseisLetterboxEducationEnabled= true isLetterboxDoubleTapEnabled= false topActivityEligibleForUserAspectRatioButton= false topActivityBoundsLetterboxed= false isFromLetterboxDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=320 topActivityLetterboxHeight=640 isUserFullscreenOverrideEnabled=false isSystemFullscreenOverrideEnabled=false cameraCompatTaskInfo=CameraCompatTaskInfo { cameraCompatControlState=hidden freeformCameraCompatMode=inactive}}}, pipTask = null, remoteTransition = null, displayChange = null, flags = 0, debugId = 11 }
+12-11 22:20:36.678  1213  1213 I TopTaskTracker: onTaskMovedToFront: (moved taskInfo to front) taskId=8, baseIntent=Intent { flg=0x10000000 cmp=com.trackstudio.app/.MainActivity }
+12-11 22:20:36.693  1050  1283 D ImsResolver: maybeAddedImsService, packageName: com.trackstudio.app
+12-11 22:20:36.721  2497  2497 I trackstudio.app: Using CollectorTypeCMC GC.
+12-11 22:20:36.722  2497  2497 W trackstudio.app: Unexpected CPU variant for x86: x86_64.
+12-11 22:20:36.722  2497  2497 W trackstudio.app: Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, goldmont-without-sha-xsaves, tremont, kabylake, default
+12-11 22:20:36.724  2497  2497 E trackstudio.app: Not starting debugger since process cannot load the jdwp agent.
+12-11 22:20:36.729   551  1948 D CoreBackPreview: Window{a2a8faf u0 Splash Screen com.trackstudio.app}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@ad6c5a7, mPriority=0, mIsAnimationCallback=false}
+12-11 22:20:36.740   551   599 I ActivityManager: Start proc 2497:com.trackstudio.app/u0a209 for next-top-activity {com.trackstudio.app/com.trackstudio.app.MainActivity}
+12-11 22:20:36.794   551   586 V WindowManager: Sent Transition (#11) createdAt=12-11 22:20:36.617 via request=TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=8 displayId=0 isRunning=true baseIntent=Intent { flg=0x10000000 cmp=com.trackstudio.app/.MainActivity } baseActivity=ComponentInfo{com.trackstudio.app/com.trackstudio.app.MainActivity} topActivity=ComponentInfo{com.trackstudio.app/com.trackstudio.app.MainActivity} origActivity=null realActivity=ComponentInfo{com.trackstudio.app/com.trackstudio.app.MainActivity} numActivities=1 lastActiveTime=30098 supportsMultiWindow=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{RemoteToken{149f1aa Task{47e8ad7 #8 type=standard A=10209:com.trackstudio.app}}} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=null topActivityInfo=ActivityInfo{799e19b com.trackstudio.app.MainActivity} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=false isVisible=false isVisibleRequested=false isSleeping=false locusId=null displayAreaFeatureId=1 isTopActivityTransparent=false appCompatTaskInfo=AppCompatTaskInfo { topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= falseisLetterboxEducationEnabled= true isLetterboxDoubleTapEnabled= false topActivityEligibleForUserAspectRatioButton= false topActivityBoundsLetterboxed= false isFromLetterboxDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=320 topActivityLetterboxHeight=640 isUserFullscreenOverrideEnabled=false isSystemFullscreenOverrideEnabled=false cameraCompatTaskInfo=CameraCompatTaskInfo { cameraCompatControlState=hidden freeformCameraCompatMode=inactive}}}, pipTask = null, remoteTransition = null, displayChange = null, flags = 0, debugId = 11 }
+12-11 22:20:36.798   551   586 V WindowManager:         {WCT{RemoteToken{149f1aa Task{47e8ad7 #8 type=standard A=10209:com.trackstudio.app}}} m=OPEN f=NONE leash=Surface(name=Task=8)/@0x5e0d533 sb=Rect(0, 0 - 320, 640) eb=Rect(0, 0 - 320, 640) d=0 taskParent=-1},
+12-11 22:20:36.806  2497  2497 D nativeloader: Configuring clns-7 for other apk /data/app/~~1OCpeHlOPZNJqZHQiVwRsQ==/com.trackstudio.app-exvyefei7eb7iIYq8JBrjQ==/base.apk. target_sdk_version=34, uses_libraries=, library_path=/data/app/~~1OCpeHlOPZNJqZHQiVwRsQ==/com.trackstudio.app-exvyefei7eb7iIYq8JBrjQ==/lib/x86_64:/data/app/~~1OCpeHlOPZNJqZHQiVwRsQ==/com.trackstudio.app-exvyefei7eb7iIYq8JBrjQ==/base.apk!/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/com.trackstudio.app
+12-11 22:20:36.842  1050  1050 D CarrierSvcBindHelper: onPackageModified: com.trackstudio.app
+12-11 22:20:36.846  1327  2492 I Blockstore: [DataStoreImpl] Clearing Blockstore Data for package com.trackstudio.app [CONTEXT service_id=258 ]
+12-11 22:20:36.855  1186  2014 I FontLog : Package com.trackstudio.app has no metadata [CONTEXT service_id=132 ]
+12-11 22:20:36.860   551   865 I AppWidgetServiceImpl: Updating package stopped masked state for uid 10209 package com.trackstudio.app isStopped false
+12-11 22:20:36.861  2497  2497 W trackstudio.app: Entry not found
+12-11 22:20:36.882  1213  1259 D SessionCommitReceiver: Removing PromiseIcon for package: com.trackstudio.app, install reason: 0, alreadyAddedPromiseIcon: false
+12-11 22:20:36.889  2497  2497 D nativeloader: Load /system/lib64/libwebviewchromium_plat_support.so using ns clns-9 from class loader (caller=/data/app/~~xn5c9TnaAh98sck5zXITVA==/com.google.android.webview-T8G3NFi15FupyOaWU5hYnA==/WebViewGoogle.apk): ok
+12-11 22:20:36.905  2497  2532 I chromium: [INFO:variations_seed_loader.cc(66)] Failed to open file for reading.: No such file or directory (2)
+12-11 22:20:36.905  2497  2532 I cr_VariationsUtils: Failed reading seed file "/data/user/0/com.trackstudio.app/app_webview/variations_seed_new"
+12-11 22:20:36.905  2497  2532 I chromium: [INFO:variations_seed_loader.cc(66)] Failed to open file for reading.: No such file or directory (2)
+12-11 22:20:36.905  2497  2532 I cr_VariationsUtils: Failed reading seed file "/data/user/0/com.trackstudio.app/app_webview/variations_seed"
+12-11 22:20:36.907  1476  1476 I AiAiEcho: AppFetcherImplV2 updateApps package:[com.trackstudio.app], userId:[0], reason:[package is added.].
+12-11 22:20:36.937  1050  1283 D ImsResolver: maybeAddedImsService, packageName: com.trackstudio.app
+12-11 22:20:36.944  1476  1476 I AiAiEcho: AppFetcherImpl onPackageChanged com.trackstudio.app.
+12-11 22:20:36.945  1476  2230 I AiAiEcho: AppIndexer Package:[com.trackstudio.app] UserProfile:[0] Enabled:[true].
+12-11 22:20:36.945  1476  2230 I AiAiEcho: AppFetcherImplV2 updateApps package:[com.trackstudio.app], userId:[0], reason:[package is updated.].
+12-11 22:20:36.946   551   599 I ActivityManager: Start proc 2534:com.google.android.webview:webview_service/u0a151 for service {com.google.android.webview/org.chromium.android_webview.services.VariationsSeedServer}
+12-11 22:20:37.012  2497  2546 W chromium: [WARNING:dns_config_service_android.cc(81)] Failed to read DnsConfig.
+12-11 22:20:37.124  1213  1259 D PackageUpdatedTask: Package updated: mOp=ADD packages=[com.trackstudio.app]
+12-11 22:20:37.196  1213  1259 D PackageUpdatedTask: Package updated: mOp=UPDATE packages=[com.trackstudio.app]
+12-11 22:20:37.389   551   599 I ActivityManager: Start proc 2570:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0ai9000 for  {com.trackstudio.app/org.chromium.content.app.SandboxedProcessService0:0}
+12-11 22:20:37.414  2497  2546 E chromium: [ERROR:simple_file_enumerator.cc(21)] opendir /data/user/0/com.trackstudio.app/cache/WebView/Default/HTTP Cache/Code Cache/js: No such file or directory (2)
+12-11 22:20:37.415  2497  2546 E chromium: [ERROR:simple_index_file.cc(614)] Could not reconstruct index from disk
+12-11 22:20:37.415  2497  2546 E chromium: [ERROR:simple_file_enumerator.cc(21)] opendir /data/user/0/com.trackstudio.app/cache/WebView/Default/HTTP Cache/Code Cache/wasm: No such file or directory (2)
+12-11 22:20:37.415  2497  2546 E chromium: [ERROR:simple_index_file.cc(614)] Could not reconstruct index from disk
+12-11 22:20:37.473  2570  2570 I cr_WebViewApkApp: Launched version=124.0.6367.219 minSdkVersion=29 isBundle=false processName=com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0
+12-11 22:20:37.836  2570  2621 W chromium: [WARNING:runtime_features.cc(694)] SharedStorage for M118+ cannot be enabled in this configuration. Use --enable-features=SharedStorageAPI,SharedStorageAPIM118 in addition.
+12-11 22:20:37.836  2570  2621 W chromium: [WARNING:runtime_features.cc(730)] AttributionReportingCrossAppWeb cannot be enabled in this configuration. Use --enable-features=ConversionMeasurement,AttributionReportingCrossAppWeb in addition.
+12-11 22:20:37.964   551  1053 D CoreBackPreview: Window{86cc13d u0 com.trackstudio.app/com.trackstudio.app.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@44b707, mPriority=0, mIsAnimationCallback=false}
+12-11 22:20:38.009  2570  2621 I chromium: [INFO:viewport_data.cc(133)] E2E_Used ViewportFitCover
+12-11 22:20:38.032  2570  2621 I chromium: [INFO:document_style_environment_variables.cc(104)] E2E_Used SafeAreaInsetBottom
+12-11 22:20:38.220   551   683 I ImeTracker: com.trackstudio.app:b91db6d8: onRequestHide at ORIGIN_SERVER reason HIDE_UNSPECIFIED_WINDOW fromUser false
+12-11 22:20:38.221   551   683 I ImeTracker: com.trackstudio.app:b91db6d8: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-11 22:20:38.250  1371  1371 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1986 onStartInput(EditorInfo{EditorInfo{packageName=com.trackstudio.app, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=0, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCapsMode=0, label=null, fieldId=0, fieldName=null, extras=null, hintText=null, hintLocales=[]}}, false)
+12-11 22:20:38.253   551   586 I ActivityTaskManager: Displayed com.trackstudio.app/.MainActivity for user 0: +1s699ms
+12-11 22:20:38.287   551  2017 W PackageConfigPersister: App-specific configuration not found for packageName: com.trackstudio.app and userId: 0
+12-11 22:20:38.385   551  2214 D CoreBackPreview: Window{a2a8faf u0 Splash Screen com.trackstudio.app EXITING}: Setting back callback null
+12-11 22:20:38.393   551   879 D ShortcutService: adding package: com.trackstudio.app userId0
+12-11 22:20:38.393   551   879 D ShortcutService: handlePackageAdded: com.trackstudio.app user=0
+12-11 22:20:38.393   551   879 D ShortcutService: rescanPackageIfNeeded 0@com.trackstudio.app, forceRescan=true , isNewApp=true
+12-11 22:20:38.403   551   581 W InputManager-JNI: Input channel object 'a2a8faf Splash Screen com.trackstudio.app (client)' was disposed without first being removed with the input manager!
+12-11 22:20:38.421  2570  2621 I chromium: [INFO:document_style_environment_variables.cc(104)] E2E_Used SafeAreaInsetBottom
+12-11 22:20:38.423  2570  2621 I chromium: [INFO:document_style_environment_variables.cc(104)] E2E_Used SafeAreaInsetBottom
+12-11 22:20:38.458   551   879 D ShortcutService: Package com.trackstudio.app has 0 manifest shortcut(s), and 0 share target(s)
+12-11 22:20:38.458   551   879 D ShortcutService: changing package: com.trackstudio.app userId0
+12-11 22:20:38.462   551   879 D ShortcutService: handlePackageChanged: com.trackstudio.app user=0
+12-11 22:20:38.462   551   879 D ShortcutService: rescanPackageIfNeeded 0@com.trackstudio.app, forceRescan=true , isNewApp=true
+12-11 22:20:38.462   551   879 D ShortcutService: Package com.trackstudio.app has 0 manifest shortcut(s), and 0 share target(s)
+12-11 22:20:38.587  2570  2621 I chromium: [INFO:document_style_environment_variables.cc(104)] E2E_Used SafeAreaInsetBottom
+12-11 22:20:39.193   551   599 I ActivityManager: Start proc 2757:com.google.android.webview:webview_apk/u0a151 for service {com.google.android.webview/org.chromium.android_webview.nonembedded.AwComponentUpdateService}
+12-11 22:20:39.336  1213  1221 W s.nexuslauncher: ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~1OCpeHlOPZNJqZHQiVwRsQ==/com.trackstudio.app-exvyefei7eb7iIYq8JBrjQ==/base.apk' with 1 weak references
+12-11 22:20:39.422   551   863 W JobServiceContext: Sending onNetworkChanged for a job that isn't started. JobStatus{fe2f12 #u0a151/110 com.google.android.webview/org.chromium.android_webview.nonembedded.AwComponentUpdateService u=0 s=10151 NET READY}
+12-11 22:20:39.574  2757  2798 W cr_AWNetworkFetcherTask: 	at org.chromium.android_webview.nonembedded.NetworkFetcherTask.download(chromium-TrichromeWebViewGoogle6432.apk-stable-636771938:56)
+12-11 22:20:40.189  1585  2891 W chromium: [1211/222040.189653:WARNING:url_request_context_config.cc(716)] Unrecognized Cronet experimental option "enable_telemetry" with params "false
+12-11 22:20:40.189  1585  2891 W chromium: 
+12-11 22:20:40.535  1327  1335 W gle.android.gms: ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~1OCpeHlOPZNJqZHQiVwRsQ==/com.trackstudio.app-exvyefei7eb7iIYq8JBrjQ==/base.apk' with 1 weak references
+12-11 22:20:40.673  1476  1482 W ogle.android.as: ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~1OCpeHlOPZNJqZHQiVwRsQ==/com.trackstudio.app-exvyefei7eb7iIYq8JBrjQ==/base.apk' with 1 weak references
+12-11 22:20:41.343  1056  1071 W ndroid.settings: ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~1OCpeHlOPZNJqZHQiVwRsQ==/com.trackstudio.app-exvyefei7eb7iIYq8JBrjQ==/base.apk' with 1 weak references
+12-11 22:20:42.471  3069  3234 D nativeloader: Load /data/app/~~GhPLaT837Qacws2dY3U0RA==/com.android.chrome-WDBEsNhek0gonsVfWZ_vFg==/Chrome.apk!/lib/x86_64/libchromium_android_linker.so using ns clns-8 from class loader (caller=/data/app/~~GhPLaT837Qacws2dY3U0RA==/com.android.chrome-WDBEsNhek0gonsVfWZ_vFg==/Chrome.apk): ok
+12-11 22:20:43.661  2570  2621 I chromium: [INFO:document_style_environment_variables.cc(104)] E2E_Used SafeAreaInsetBottom
+12-11 22:20:43.664  2570  2621 I chromium: [INFO:document_style_environment_variables.cc(104)] E2E_Used SafeAreaInsetBottom
+12-11 22:20:44.641  1420  1426 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~1OCpeHlOPZNJqZHQiVwRsQ==/com.trackstudio.app-exvyefei7eb7iIYq8JBrjQ==/base.apk' with 1 weak references
+12-11 22:20:46.897  2497  2506 I trackstudio.app: Background concurrent mark compact GC freed 8607KB AllocSpace bytes, 28(27MB) LOS objects, 49% free, 13MB/26MB, paused 145us,334us total 138.707ms
+12-11 22:20:46.898  2497  2508 W trackstudio.app: ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~xn5c9TnaAh98sck5zXITVA==/com.google.android.webview-T8G3NFi15FupyOaWU5hYnA==/WebViewGoogle.apk' with 2 weak references
+12-11 22:20:47.255  1327  1335 W gle.android.gms: ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~1OCpeHlOPZNJqZHQiVwRsQ==/com.trackstudio.app-exvyefei7eb7iIYq8JBrjQ==/base.apk' with 1 weak references
+12-11 22:20:48.084  1585  1755 D nativeloader: Load /system/lib64/libwebviewchromium_plat_support.so using ns clns-9 from class loader (caller=/data/app/~~xn5c9TnaAh98sck5zXITVA==/com.google.android.webview-T8G3NFi15FupyOaWU5hYnA==/WebViewGoogle.apk): ok
+12-11 22:20:48.096  1585  3552 I chromium: [1211/222048.095975:INFO:variations_seed_loader.cc(66)] Failed to open file for reading.: No such file or directory (2)
+12-11 22:20:48.096  1585  3552 I chromium: [1211/222048.096326:INFO:variations_seed_loader.cc(66)] Failed to open file for reading.: No such file or directory (2)
+12-11 22:20:48.120  1585  3548 W chromium: [1211/222048.120432:WARNING:url_request_context_config.cc(716)] Unrecognized Cronet experimental option "enable_telemetry" with params "false
+12-11 22:20:48.120  1585  3548 W chromium: 
+12-11 22:20:48.153   551  2217 I ActivityManager: Start proc 3555:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0i1 for  {com.google.android.googlequicksearchbox/org.chromium.content.app.SandboxedProcessService0:0}
+12-11 22:20:48.187  3555  3555 I cr_WebViewApkApp: Launched version=124.0.6367.219 minSdkVersion=29 isBundle=false processName=com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0
+12-11 22:20:48.391  1585  3574 E chromium: [ERROR:simple_index_file.cc(302)] Could not create a directory to hold the index file
+12-11 22:20:50.160  1327  1335 W gle.android.gms: ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~1OCpeHlOPZNJqZHQiVwRsQ==/com.trackstudio.app-exvyefei7eb7iIYq8JBrjQ==/base.apk' with 1 weak references
+12-11 22:20:51.074  1420  1426 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~1OCpeHlOPZNJqZHQiVwRsQ==/com.trackstudio.app-exvyefei7eb7iIYq8JBrjQ==/base.apk' with 1 weak references
+12-11 22:20:52.378  1420  1426 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~1OCpeHlOPZNJqZHQiVwRsQ==/com.trackstudio.app-exvyefei7eb7iIYq8JBrjQ==/base.apk' with 1 weak references
+12-11 22:20:54.007  1420  1426 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~1OCpeHlOPZNJqZHQiVwRsQ==/com.trackstudio.app-exvyefei7eb7iIYq8JBrjQ==/base.apk' with 1 weak references
+12-11 22:20:55.417  1420  1426 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~1OCpeHlOPZNJqZHQiVwRsQ==/com.trackstudio.app-exvyefei7eb7iIYq8JBrjQ==/base.apk' with 1 weak references
+12-11 22:20:56.698     0     0 I init    : processing action (persist.device_config.lmkd_native.thrashing_limit_critical=*) from (/system/etc/init/lmkd.rc:47)
+12-11 22:20:56.705     0     0 I init    : processing action (lmkd.reinit=1) from (/system/etc/init/lmkd.rc:10)
+12-11 22:20:56.709     0     0 I init    : starting service 'exec 23 (/system/bin/lmkd --reinit)'...
+12-11 22:20:56.735     0     0 I init    : ... started service 'exec 23 (/system/bin/lmkd --reinit)' has pid 3861
+12-11 22:20:56.607   141   141 I lowmemorykiller: lmkd data connection established
+12-11 22:20:56.637   141   141 I lowmemorykiller: Using psi monitors for memory pressure detection
+12-11 22:20:56.637   141   141 I lowmemorykiller: Properties reinitilized
+12-11 22:20:56.637  3861  3861 I lowmemorykiller: lmkd updated properties successfully
+12-11 22:20:56.637   141   141 I lowmemorykiller: lmkd data connection dropped
+12-11 22:20:56.637   141   141 I lowmemorykiller: closing lmkd data connection
+12-11 22:20:56.784     0     0 I init    : Service 'exec 23 (/system/bin/lmkd --reinit)' (pid 3861) exited with status 0 oneshot service took 0.070000 seconds in background
+12-11 22:20:56.791     0     0 I init    : Sending signal 9 to service 'exec 23 (/system/bin/lmkd --reinit)' (pid 3861) process group...
+12-11 22:20:58.811  1327  3699 I cr_CronetUrlRequestContext: destroyNativeStreamLocked org.chromium.net.impl.CronetBidirectionalStream@2711842
+12-11 22:20:58.941  3154  3413 D StrictMode: 	at org.chromium.net.CronetEngine$Builder.getEnabledCronetProviders(PG:25)
+12-11 22:20:58.941  3154  3413 D StrictMode: 	at org.chromium.net.CronetEngine$Builder.createBuilderDelegate(PG:16)
+12-11 22:20:58.941  3154  3413 D StrictMode: 	at org.chromium.net.CronetEngine$Builder.<init>(PG:1)
+12-11 22:20:58.941  3154  3413 D StrictMode: 	at org.chromium.net.ExperimentalCronetEngine$Builder.<init>(PG:1)
+12-11 22:20:58.949  3154  3413 D StrictMode: 	at org.chromium.net.CronetEngine$Builder.getEnabledCronetProviders(PG:25)
+12-11 22:20:58.949  3154  3413 D StrictMode: 	at org.chromium.net.CronetEngine$Builder.createBuilderDelegate(PG:16)
+12-11 22:20:58.949  3154  3413 D StrictMode: 	at org.chromium.net.CronetEngine$Builder.<init>(PG:1)
+12-11 22:20:58.949  3154  3413 D StrictMode: 	at org.chromium.net.ExperimentalCronetEngine$Builder.<init>(PG:1)
+12-11 22:20:58.951  3154  3413 D StrictMode: 	at org.chromium.net.CronetEngine$Builder.getEnabledCronetProviders(PG:25)
+12-11 22:20:58.951  3154  3413 D StrictMode: 	at org.chromium.net.CronetEngine$Builder.createBuilderDelegate(PG:16)
+12-11 22:20:58.951  3154  3413 D StrictMode: 	at org.chromium.net.CronetEngine$Builder.<init>(PG:1)
+12-11 22:20:58.951  3154  3413 D StrictMode: 	at org.chromium.net.ExperimentalCronetEngine$Builder.<init>(PG:1)
+12-11 22:20:58.952  3154  3413 D StrictMode: 	at org.chromium.net.CronetEngine$Builder.getEnabledCronetProviders(PG:25)
+12-11 22:20:58.952  3154  3413 D StrictMode: 	at org.chromium.net.CronetEngine$Builder.createBuilderDelegate(PG:16)
+12-11 22:20:58.952  3154  3413 D StrictMode: 	at org.chromium.net.CronetEngine$Builder.<init>(PG:1)
+12-11 22:20:58.952  3154  3413 D StrictMode: 	at org.chromium.net.ExperimentalCronetEngine$Builder.<init>(PG:1)
+12-11 22:20:58.952  3154  3413 D StrictMode: 	at org.chromium.net.CronetEngine$Builder.getEnabledCronetProviders(PG:25)
+12-11 22:20:58.952  3154  3413 D StrictMode: 	at org.chromium.net.CronetEngine$Builder.createBuilderDelegate(PG:16)
+12-11 22:20:58.952  3154  3413 D StrictMode: 	at org.chromium.net.CronetEngine$Builder.<init>(PG:1)
+12-11 22:20:58.952  3154  3413 D StrictMode: 	at org.chromium.net.ExperimentalCronetEngine$Builder.<init>(PG:1)
+12-11 22:20:58.952  3154  3413 D StrictMode: 	at org.chromium.net.CronetEngine$Builder.getEnabledCronetProviders(PG:25)
+12-11 22:20:58.952  3154  3413 D StrictMode: 	at org.chromium.net.CronetEngine$Builder.createBuilderDelegate(PG:16)
+12-11 22:20:58.952  3154  3413 D StrictMode: 	at org.chromium.net.CronetEngine$Builder.<init>(PG:1)
+12-11 22:20:58.952  3154  3413 D StrictMode: 	at org.chromium.net.ExperimentalCronetEngine$Builder.<init>(PG:1)
+12-11 22:20:59.533  3154  3920 I cr_CronetUrlRequestContext: destroyNativeStreamLocked org.chromium.net.impl.CronetBidirectionalStream@7a77e0d
+12-11 22:21:00.702  3154  3920 I cr_CronetUrlRequestContext: destroyNativeStreamLocked org.chromium.net.impl.CronetBidirectionalStream@cd526f4
+12-11 22:21:06.859  1420  1426 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~1OCpeHlOPZNJqZHQiVwRsQ==/com.trackstudio.app-exvyefei7eb7iIYq8JBrjQ==/base.apk' with 1 weak references
+12-11 22:21:11.793  2497  2561 D trackstudio.app: PlayerBase::PlayerBase()
+12-11 22:21:12.889   551  1947 I MediaFocusControl: requestAudioFocus() from uid/pid 10209/2497 AA=USAGE_MEDIA/CONTENT_TYPE_UNKNOWN clientId=android.media.AudioManager@768c58org.chromium.content.browser.AudioFocusDelegate@54cc1b1 callingPack=com.trackstudio.app req=1 flags=0x0 sdk=34
+12-11 22:21:41.925  1327  1335 W gle.android.gms: ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~1OCpeHlOPZNJqZHQiVwRsQ==/com.trackstudio.app-exvyefei7eb7iIYq8JBrjQ==/base.apk' with 1 weak references
+12-11 22:21:42.715  1585  1750 E cr_CronetUrlRequestContext: 	at org.chromium.net.impl.af.run(PG:47)
+12-11 22:21:56.073   551   663 D ActivityManager: freezing 3555 com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0
+12-11 22:22:11.898  1056  1071 W ndroid.settings: ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~1OCpeHlOPZNJqZHQiVwRsQ==/com.trackstudio.app-exvyefei7eb7iIYq8JBrjQ==/base.apk' with 1 weak references
+12-11 22:22:22.656   551  1243 I MediaFocusControl: abandonAudioFocus() from uid/pid 10209/2497 clientId=android.media.AudioManager@768c58org.chromium.content.browser.AudioFocusDelegate@54cc1b1
+12-11 22:23:27.244   551   656 D ActivityManager: sync unfroze 3555 com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0 for 6
+12-11 22:23:37.292   551   663 D ActivityManager: freezing 3555 com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0
+12-11 22:26:01.577   551   656 D ActivityManager: sync unfroze 3555 com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0 for 6
+12-11 22:26:01.841   551   664 I RescueParty: Starting to observe: [android], updated namespace: lmkd_native
+12-11 22:26:01.991     0     0 I init    : processing action (persist.device_config.lmkd_native.thrashing_limit_critical=*) from (/system/etc/init/lmkd.rc:47)
+12-11 22:26:01.995     0     0 I init    : processing action (lmkd.reinit=1) from (/system/etc/init/lmkd.rc:10)
+12-11 22:26:01.996     0     0 I init    : starting service 'exec 24 (/system/bin/lmkd --reinit)'...
+12-11 22:26:02.016     0     0 I init    : ... started service 'exec 24 (/system/bin/lmkd --reinit)' has pid 4378
+12-11 22:26:01.876   141   141 I lowmemorykiller: lmkd data connection established
+12-11 22:26:01.905   141   141 I lowmemorykiller: Using psi monitors for memory pressure detection
+12-11 22:26:01.905   141   141 I lowmemorykiller: Properties reinitilized
+12-11 22:26:01.905  4378  4378 I lowmemorykiller: lmkd updated properties successfully
+12-11 22:26:01.905   141   141 I lowmemorykiller: lmkd data connection dropped
+12-11 22:26:01.905   141   141 I lowmemorykiller: closing lmkd data connection
+12-11 22:26:02.052     0     0 I init    : Service 'exec 24 (/system/bin/lmkd --reinit)' (pid 4378) exited with status 0 oneshot service took 0.054000 seconds in background
+12-11 22:26:02.054     0     0 I init    : Sending signal 9 to service 'exec 24 (/system/bin/lmkd --reinit)' (pid 4378) process group...
+12-11 22:26:11.664   551   663 D ActivityManager: freezing 3555 com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0
+12-11 22:26:14.822   914   921 W ndroid.systemui: ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~1OCpeHlOPZNJqZHQiVwRsQ==/com.trackstudio.app-exvyefei7eb7iIYq8JBrjQ==/base.apk' with 1 weak references
+12-11 22:30:13.344   551   656 D ActivityManager: sync unfroze 3555 com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0 for 6
+12-11 22:30:13.356   551  1948 W ProcessStats: Tracking association SourceState{c276f72 com.google.android.googlequicksearchbox:search/10144 ImpBg #6497} whose proc state 6 is better than process ProcessState{ea5ed2c com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/10144 pkg=com.google.android.googlequicksearchbox} proc state 14 (0 skipped)
+12-11 22:30:23.440   551   663 D ActivityManager: freezing 3555 com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0
+12-11 22:30:34.381   551  2216 W ActivityManager: Scheduling restart of crashed service com.google.android.webview/org.chromium.android_webview.services.MetricsBridgeService in 1000ms for connection
+12-11 22:35:59.717  1485  1645 I MediaProvider: Open with lower FS for /storage/emulated/0/Download/TrackStudio/ci-test.txt. Uid: 10209
+12-11 22:36:35.977  2497  4579 D nativeloader: Load /data/app/~~1OCpeHlOPZNJqZHQiVwRsQ==/com.trackstudio.app-exvyefei7eb7iIYq8JBrjQ==/base.apk!/lib/x86_64/libonnxruntime4j_jni.so using ns clns-7 from class loader (caller=/data/app/~~1OCpeHlOPZNJqZHQiVwRsQ==/com.trackstudio.app-exvyefei7eb7iIYq8JBrjQ==/base.apk): ok
+12-11 22:36:35.985  2497  4579 I TrackStudio: ds load, free mem 192 MB
+12-11 22:36:36.334  2497  4579 I TrackStudio: ds ready
+12-11 22:36:51.197  2497  2561 D trackstudio.app: PlayerBase::PlayerBase()
+12-11 22:36:51.747   551  2215 I MediaFocusControl: requestAudioFocus() from uid/pid 10209/2497 AA=USAGE_MEDIA/CONTENT_TYPE_UNKNOWN clientId=android.media.AudioManager@768c58org.chromium.content.browser.AudioFocusDelegate@54cc1b1 callingPack=com.trackstudio.app req=1 flags=0x0 sdk=34
+12-11 22:38:05.756   551   644 I MediaFocusControl: abandonAudioFocus() from uid/pid 10209/2497 clientId=android.media.AudioManager@768c58org.chromium.content.browser.AudioFocusDelegate@54cc1b1
+12-11 22:41:11.080   551   656 D ActivityManager: sync unfroze 3555 com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0 for 6
+12-11 22:41:21.127   551   663 D ActivityManager: freezing 3555 com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0
+12-11 22:57:32.796   551   656 D ActivityManager: sync unfroze 3555 com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0 for 6
+12-11 22:57:42.877   551   663 D ActivityManager: freezing 3555 com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0
+12-11 23:06:58.673  2497  2561 D trackstudio.app: PlayerBase::PlayerBase()
+12-11 23:06:59.694   551  1053 I MediaFocusControl: requestAudioFocus() from uid/pid 10209/2497 AA=USAGE_MEDIA/CONTENT_TYPE_UNKNOWN clientId=android.media.AudioManager@768c58org.chromium.content.browser.AudioFocusDelegate@54cc1b1 callingPack=com.trackstudio.app req=1 flags=0x0 sdk=34
+12-11 23:07:01.270  2497  2506 W trackstudio.app: Reducing the number of considered missed Gc histogram windows from 182 to 100
+12-11 23:07:06.613  2497  4579 I TrackStudio: kokoro native ready, elem 10, dur /encoder/Cast_output_0__pred
+12-11 23:07:08.659  2497  2497 I chromium: [INFO:CONSOLE(233)] "голос Kokoro: нативно на процессоре телефона", source: https://appassets.androidplatform.net/index.html (233)
+12-11 23:08:26.453   551  1053 I MediaFocusControl: abandonAudioFocus() from uid/pid 10209/2497 clientId=android.media.AudioManager@768c58org.chromium.content.browser.AudioFocusDelegate@54cc1b1
+12-11 23:31:31.891   551   656 D ActivityManager: sync unfroze 3555 com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0 for 6
+12-11 23:31:41.982   551   663 D ActivityManager: freezing 3555 com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0
+12-11 23:36:56.870  2497  2561 D trackstudio.app: PlayerBase::PlayerBase()
+12-11 23:36:57.397   551  1137 I MediaFocusControl: requestAudioFocus() from uid/pid 10209/2497 AA=USAGE_MEDIA/CONTENT_TYPE_UNKNOWN clientId=android.media.AudioManager@768c58org.chromium.content.browser.AudioFocusDelegate@54cc1b1 callingPack=com.trackstudio.app req=1 flags=0x0 sdk=34
+12-11 23:38:24.142   551   644 I MediaFocusControl: abandonAudioFocus() from uid/pid 10209/2497 clientId=android.media.AudioManager@768c58org.chromium.content.browser.AudioFocusDelegate@54cc1b1
