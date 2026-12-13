@@ -14,7 +14,7 @@ def render(out, prompt, seed, shift=0, name='beat'):
     srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Q, directory=ROOT)); threading.Thread(target=srv.serve_forever, daemon=True).start()
     url = 'http://127.0.0.1:%d/index.html' % srv.server_port; lib = 'http://127.0.0.1:%d/lib/' % srv.server_port
     JS = """async([pr,seed,sh])=>{const r=await TSL.generate(pr,{seed,noStore:true,rootShift:sh});const b=TSL.wavBlob(r.L,r.R),u=new Uint8Array(await b.arrayBuffer());let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));
-      const I=r.info,E=TSL.lastEvents;return{b64:btoa(s),root:I.root!=null?I.root:null,info:{line:I.line,profile:I.profile,pid:I.pid,mode:I.mode,modeRu:I.modeRu,root:I.root,bpm:I.bpm,ms:I.ms},ev:E}}"""
+      const I=r.info,E=TSL.lastEvents;return{b64:btoa(s),root:I.root!=null?I.root:null,info:{line:I.line,profile:I.profile,pid:I.pid,mode:I.mode,modeRu:I.modeRu,root:I.root,bpm:I.bpm,ms:I.ms,dist:I.dist,fx:I.fx,duck:I.duck,tex:I.tex,vec:I.genome&&I.genome.v,accent:I.accent},ev:E}}"""
     with sync_playwright() as p:
         b = p.chromium.launch(executable_path=os.environ.get('CHROME', '/usr/bin/google-chrome'), args=['--no-sandbox'])
         ctx = b.new_context(); ctx.add_init_script("window.TS_LIB_BASE='%s'" % lib)
@@ -25,7 +25,7 @@ def render(out, prompt, seed, shift=0, name='beat'):
     ev = r['ev']; bar = 240 / ev['bpm']; secs = [(s['name'], int(round((s['t1'] - s['t0']) / bar))) for s in ev['sections']]
     info = dict(r['info'], seed=seed, shift=shift, prompt=prompt, bpm=ev['bpm'], dur=ev['dur'], sections=ev['sections'], secs=secs, profile_id=ev['palette']['profile'])
     json.dump(info, open('%s/%s_info.json' % (out, name), 'w'), ensure_ascii=False, indent=1)
-    json.dump({k: ev[k] for k in ('kick', 'snare', 'lead', 'b808', 'sections', 'bpm')}, open('%s/%s_events.json' % (out, name), 'w'))
+    json.dump({k: ev[k] for k in ('kick', 'snare', 'hat', 'perc', 'lead', 'b808', 'arp', 'stab', 'fx', 'sections', 'bpm') if k in ev}, open('%s/%s_events.json' % (out, name), 'w'))
     return wav, info
 
 
