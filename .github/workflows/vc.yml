@@ -28,7 +28,7 @@ jobs:
         run: |
           pip install -q "numpy<2" torch==2.2.2 torchaudio==2.2.2 --index-url https://download.pytorch.org/whl/cpu --extra-index-url https://pypi.org/simple
           pip install -q soundfile
-          mkdir -p /tmp/vo; python3 tools/vc_knn.py /tmp/vs/src.flac /tmp/vs/ref.flac /tmp/vo --topk "${{ inputs.topk }}" 2>&1 | tail -12
+          mkdir -p /tmp/vo; python3 tools/vc_knn.py /tmp/vs/src.flac /tmp/vs/ref.flac /tmp/vo --topk "${{ inputs.topk }}" 2>&1 | tail -15
           rm -rf /tmp/vs
           cd /tmp/vo && for f in vc_k*.wav; do ffmpeg -v error -y -i "$f" -codec:a libmp3lame -b:a 256k "${f%.wav}.mp3"; done; rm -f *.wav
       - name: Шифрование и выдача

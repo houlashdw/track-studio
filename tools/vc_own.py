@@ -16,9 +16,8 @@ for s in a.styles.split(','):
     r = {} if a.no_fit else VS.fit_rhythm(c, work, a.shift, log=lambda *x: None)
     fn, nm, vm, dip = VS.STY[s]; d = os.path.join(a.out, '_d_' + s); os.makedirs(d, exist_ok=True)
     v, inf = fn(c, d, lambda *x: None); m = VS.mixdown(c, v, d, s, vm, dip, a.target)
-    stem = VS.WorldStem if False else None
     shutil.copy(os.path.join(d, 'mix.mp3'), os.path.join(a.out, '%s_%s.mp3' % (a.name, s)))
-    import soundfile as sf; shutil.copy(os.path.join(d, 'vox.wav'), os.path.join(a.out, '%s_%s_vox.wav' % (a.name, s))); shutil.copy(os.path.join(d, 'beat.wav'), os.path.join(a.out, 'beat_%s.wav' % s))
+    shutil.copy(os.path.join(d, 'vox_fx.mp3'), os.path.join(a.out, '%s_%s_voxstem.mp3' % (a.name, s))); shutil.copy(os.path.join(d, 'beat.mp3'), os.path.join(a.out, '%s_%s_beatstem.mp3' % (a.name, s)))
     rep[s] = dict(fit=r, mix=m, **inf); shutil.rmtree(d, ignore_errors=True); shutil.rmtree(work, ignore_errors=True)
     print(s, json.dumps({k: rep[s][k] for k in ('mix',)}), flush=True)
 json.dump(rep, open(os.path.join(a.out, '%s_report.json' % a.name), 'w'), indent=1, default=str)
