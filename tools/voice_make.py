@@ -36,17 +36,17 @@ def fit_voice(w, x, starts=(0, 1, 2, 3), iters=0, log=print, flow=None, flow_alp
     y, rep, _ = VG.run(x, G, [w.t_verse + k * w.bar for k in ok], w.n, log=log, iters=iters, flow=fl); rep['starts_bars'] = ok; return y, rep, G
 
 
-def mix(w, vox, out, name, vox_mid=4.4, dip=5.0, target=-9.5):
+def mix(w, vox, out, name, vox_mid=4.4, dip=5.0, target=-9.5, cap=3.0):   # target — LUFS микса
     import vocal_styles as VS
-    os.makedirs(out, exist_ok=True); c = VS.C(); c.beat = w.beat; c.bpm = w.bpm; m = VS.mixdown(c, vox, out, name, vox_mid, dip, target); return m
+    os.makedirs(out, exist_ok=True); c = VS.C(); c.beat = w.beat; c.bpm = w.bpm; m = VS.mixdown(c, vox, out, name, vox_mid, dip, target, cap=cap); return m
 
 
-def stage(w, y, cmode, name, out, log=print, tag=''):
+def stage(w, y, cmode, name, out, log=print, tag='', target=-9.5, vox_mid=4.4, dip=5.0, cap=3.0):
     """цвет -> параметры -> цепочка -> сведение. cmode: auto | clean | mid | dirty -> (отчёт)"""
     t0 = time.time(); col = VA.beat_color(w.beat, w.info, w.ev, w.bpm); c = col['c'] if cmode == 'auto' else VA.PRESETS[cmode]
     P = VA.chain_params(c, w.bpm, col['dist'], (w.info.get('dist') or {}).get('crushBits', [None])[0] if (w.info.get('dist') or {}).get('crushBits') else None)
-    R = VA.apply_chain(y, P, w.bpm, w.k0, w.scale, w.hook)
-    d = os.path.join(out, '_w_' + name); m = mix(w, R['vox'], d, name)
+    R = VA.apply_chain(y, P, w.bpm, w.k0, w.scale, getattr(w, 'hooks', None) or w.hook)
+    d = os.path.join(out, '_w_' + name); m = mix(w, R['vox'], d, name, vox_mid=vox_mid, dip=dip, target=target, cap=cap)
     shutil.copy(os.path.join(d, 'mix.mp3'), os.path.join(out, name + '.mp3')); shutil.copy(os.path.join(d, 'vox_fx.mp3'), os.path.join(out, name + '_voxstem.mp3')); shutil.copy(os.path.join(d, 'beat.mp3'), os.path.join(out, name + '_beatstem.mp3'))
     rep = dict(mode=cmode, beat_color=col['c'], used_color={k: round(v, 3) for k, v in c.items()}, raw=col['raw'], dist=col['dist'], mix=m, secs=round(time.time() - t0, 1),
                voice=VA.voice_metrics(R['dry']), voice_thd=VA.thd_proxy(R['dry'], y), params={k: (round(v, 3) if isinstance(v, float) else v) for k, v in P.items() if k != 'c'})

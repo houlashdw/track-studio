@@ -230,7 +230,10 @@ def apply_chain(x, P, bpm, k0=None, scale=None, hook=None, log=lambda *a: None):
     # дубль: расстройка +-cents через ресемпл небольшой величины + Haas, только на хуке (hook=(t0,t1)) и шире по ширине бита
     dbl = np.zeros((n, 2), np.float32)
     if hook:
-        a, b = int(hook[0] * SR), int(hook[1] * SR); gate = np.zeros(n, np.float32); gate[a:b] = 1; gate = sosfilt(sos('lowpass', 12, 1), gate).clip(0, 1)
+        hl = hook if isinstance(hook[0], (tuple, list)) else [hook]   # один хук (t0,t1) или список хуков
+        gate = np.zeros(n, np.float32)
+        for h0, h1 in hl: gate[int(h0 * SR):int(h1 * SR)] = 1
+        gate = sosfilt(sos('lowpass', 12, 1), gate).clip(0, 1)
         for sgn, ch in ((1, 0), (-1, 1)):
             r = 2 ** (sgn * P['dbl_cents'] / 1200); y = librosa.effects.pitch_shift(x.astype(np.float32), sr=SR, n_steps=sgn * P['dbl_cents'] / 100.) if False else np.interp(np.arange(n) * r, np.arange(n), x).astype(np.float32)
             d = int(P['dbl_haas_ms'] * SR / 1000 * (1 + ch)); y = np.concatenate([np.zeros(d, np.float32), y])[:n]; dbl[:, ch] = y * gate * 10 ** (P['dbl_db'] / 20)
