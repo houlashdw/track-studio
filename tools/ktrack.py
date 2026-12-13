@@ -19,7 +19,7 @@ def kaggle_lego_many(qs):
     slug = 'tsv-' + secrets.token_hex(3); KREF = KU + '/' + slug   # каждый раз новый ноутбук: новая версия старого висела в очереди
     fl = ['job.json']
     if os.environ.get('TS_REFAB'):   # A/B внутри запуска: нечётные дубли (TS_REFAB=all — все) с референсом тембра (сгенерированный голос P2, не реальный человек), чётные — без
-        rb = base64.b64encode(open(os.path.join(ROOT, 'tools', 'eleven', 'p2_ref.mp3'), 'rb').read()).decode()
+        rb = base64.b64encode(open(os.environ.get('TS_REF_FILE') or os.path.join(ROOT, 'tools', 'eleven', 'p2_ref.mp3'), 'rb').read()).decode()   # TS_REF_FILE: другой сгенерированный референс (Gemini/MiniMax-вокал), приходит зашифрованным из ветки ref-in
         qs = [dict(q, ref_b64=rb) if (os.environ['TS_REFAB'] == 'all' or i % 2) else q for i, q in enumerate(qs)]
     if qs[0].get('beat_b64'): open(d + '/beat.mp3', 'wb').write(base64.b64decode(qs[0]['beat_b64'])); fl.insert(0, 'beat.mp3')
     json.dump([{k: v for k, v in q.items() if k != 'beat_b64'} for q in qs], open(d + '/job.json', 'w'), ensure_ascii=False)
@@ -70,7 +70,7 @@ if __name__ == '__main__':
     work = tempfile.mkdtemp(prefix='trk')
     if os.environ.get('MODE') == 'localbeat':   # бит — из локального движка (headless Chrome), BEAT_PROMPT/BEAT_SEED; сведение ffmpeg, Reaper не нужен
         import local_beat; q['ext_render'] = lambda sh: local_beat.render(work + '/lb', os.environ.get('BEAT_PROMPT', 'phonk dark 808'), int(os.environ.get('BEAT_SEED') or seed), sh, 'beat_s%+d' % sh)
-        q['lang'] = 'ru' if q.get('lyrics') else q['lang']
+        q['lang'] = os.environ.get('TS_LANG') or ('ru' if q.get('lyrics') else q['lang'])
     mp3, info, V, seed = modal_ace.build_track(q, kaggle_lego_many, pack, os.path.join(ROOT, 'app', 'smp'), work, track)
     tag = os.environ.get('TS_TAG', ''); open(f'{out}/track_s{seed}{tag}.mp3', 'wb').write(mp3)
     os.makedirs(out + '/st', exist_ok=True)
