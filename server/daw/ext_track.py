@@ -131,6 +131,7 @@ def make_track_ext(render, genre, seed, work, sing, target=-9.5, log=print, vsty
             vi_ = dict(grid_before=round(f0, 2), ms_before=round(m0, 1), grid_after=round(f1, 2), ms_after=round(m1, 1), grid_t0_ms=round(gt0 * 1000))
             sh_, a_, b_ = track.chord_fix(W('beat0.wav'), W('vox%d.wav' % i))
             cov, leak = track.vox_cover(W('vox_raw%d.mp3' % i), secs, bpm); cm = float(np.mean(cov)) if cov else 1.0
+            _nm = [n for n, _ in secs if n in ('verse', 'hook', 'break')]; mcv_ = min([c for c, n in zip(cov, _nm) if n != 'break'] or [1.0])   # куплет/хук пустой — дубль не годится (брейк короткий, ACE часто молчит)
             short = len(x) / voxprep.SR < .9 * bdur; vi_.update(cov=cov, leak=leak, dur=round(len(x) / voxprep.SR, 1), short=bool(short)); vp = None
             if os.environ.get('TS_VOXPICK', '1') != '0' and not short:
                 try:
@@ -138,7 +139,7 @@ def make_track_ext(render, genre, seed, work, sing, target=-9.5, log=print, vsty
                     if vp: vp['take'] = i; vp['ref'] = bool(os.environ.get('TS_REFAB') == 'all' or (os.environ.get('TS_REFAB') and i % 2)); log('  голос-дубль %d: сходство P2 %.3f, ASR %.2f, призрак %.2f, HNR %s, F0 %s → %.2f' % (i, vp['sim'], vp['asr'], vp['ghost'], vp['hnr'], vp['f0'], vp['total']))
                 except Exception as e: log('  voxpick не вышел: %s' % str(e)[:100])
             if vp: vi_['vox_pick'] = vp; PICKS.append(vp)
-            takes.append((b_ - .006 * abs(sh_) + .5 * f1 + .6 * cm - .6 * leak - (9 if short else 0) + (1.5 * vp['total'] if vp and not vp.get('short') else 0), i, vi_, round(b_, 3), cm, min(cov) if cov else 1.0, short))
+            takes.append((b_ - .006 * abs(sh_) + .5 * f1 + .6 * cm - .6 * leak - (3.0 if mcv_ < .12 else 0) - (9 if short else 0) + (1.5 * vp['total'] if vp and not vp.get('short') else 0), i, vi_, round(b_, 3), cm, min(cov) if cov else 1.0, short))
 
     def get_raws(attempt=0):
         try: r = sing(beat_bytes, bpm, key=key, sections=[list(s) for s in secs], takes=int(os.environ.get('TS_TAKES') or 2), **({'attempt': attempt} if attempt else {}))
