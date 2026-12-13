@@ -1,0 +1,39 @@
+name: vc
+# kNN-VC (конверсия тембра на CPU): вход — ветка vc-in (шифр in-key: src.flac + ref.flac), выход — ветка vc-out (шифр out_pub, mp3)
+on:
+  workflow_dispatch:
+    inputs:
+      topk: { description: 'k для kNN (через запятую)', default: '4,8,16' }
+permissions:
+  contents: write
+concurrency: { group: vc, cancel-in-progress: false }
+jobs:
+  r:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.11' }
+      - name: Вход (ветка vc-in, ключ из тома)
+        env: { MODAL_TOKEN_ID: '${{ secrets.MODAL_TOKEN_ID }}', MODAL_TOKEN_SECRET: '${{ secrets.MODAL_TOKEN_SECRET }}' }
+        run: |
+          sudo apt-get -qq update && sudo apt-get -qq install -y ffmpeg >/dev/null
+          pip install -q modal; umask 077; modal volume get ts-ace /keys/in.pem /tmp/in.pem >/dev/null
+          git fetch -q origin vc-in && mkdir -p /tmp/vin /tmp/vs && git archive origin/vc-in | tar -x -C /tmp/vin
+          P=$(openssl pkeyutl -decrypt -inkey /tmp/in.pem -pkeyopt rsa_padding_mode:oaep -in /tmp/vin/rm_in.key)
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in /tmp/vin/rm_in.enc -pass "pass:$P" | tar -xz -C /tmp/vs
+          rm -f /tmp/in.pem; rm -rf /tmp/vin; ls /tmp/vs | wc -l
+      - name: kNN-VC
+        run: |
+          pip install -q "numpy<2" torch==2.2.2 torchaudio==2.2.2 --index-url https://download.pytorch.org/whl/cpu --extra-index-url https://pypi.org/simple
+          pip install -q soundfile
+          mkdir -p /tmp/vo; python3 tools/vc_knn.py /tmp/vs/src.flac /tmp/vs/ref.flac /tmp/vo --topk "${{ inputs.topk }}" 2>&1 | tail -12
+          rm -rf /tmp/vs
+          cd /tmp/vo && for f in vc_k*.wav; do ffmpeg -v error -y -i "$f" -codec:a libmp3lame -b:a 256k "${f%.wav}.mp3"; done; rm -f *.wav
+      - name: Шифрование и выдача
+        if: always()
+        run: |
+          bash tools/enc_out.sh /tmp/vo o
+          cd o && git init -q -b vc-out && git config user.name gha && git config user.email gha@users.noreply.github.com
+          git add -A && git commit -q -m "vc" && git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" vc-out
