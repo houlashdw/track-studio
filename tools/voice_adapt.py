@@ -197,19 +197,28 @@ def autotune_world(x, k0, scale, strength, fshift, glide_ms=22.):
     return (y * mask + x * (1 - mask)).astype(np.float32)   # глухие участки (согласные/дыхание) остаются исходными
 
 
-def apply_chain(x, P, bpm, k0=None, scale=None, hook=None, log=lambda *a: None):
+def apply_chain(x, P, bpm, k0=None, scale=None, hook=None, log=lambda *a: None, clean_chain=False):
     """x — сухой голос (моно, SR, подогнан по времени). -> dict(vox стерео, dbl стерео, dry_chain моно (до посылок), rt)"""
     x = np.asarray(x, np.float32); n = len(x); rs = np.random.RandomState(7); c = P['c']
+    if clean_chain:   # порядок по гайду: ФВЧ 80–120 -> вырез 200–400 -> присутствие/воздух -> компрессор 1.5–3:1 медленная атака (+лёгкий второй) -> ревер/дилей на посылках, низкий возврат с ФВЧ
+        P = dict(P, hp_hz=105 + 45 * c['lofi'], rev_rt=min(P['rev_rt'], 1.6), rev_wet=min(P['rev_wet'], .14), dly_wet=min(P['dly_wet'], .20), comp_ratio=min(P['comp_ratio'], 3.))
     x = deess_dyn(x, .35)                                                       # шипящие до искажений
     if k0 is not None and P['tune'] > .12 and scale: x = autotune_world(x, k0, scale, P['tune'], P['fshift'])
     if c['lofi'] > .08: x = wobble(x, P['wow_ms'], seed=2)
     x = sosfilt(sos('highpass', P['hp_hz'], 2), x)
     x = parallel_dist(x, P)
+    if clean_chain: x = shelf(x, 300, -2.5, 'peak', Q=1.0)
     x = shelf(x, 3000, P['pres_db'], 'peak', Q=.8); x = shelf(x, 5500, P['shelf_db'], 'high'); x = deess_dyn(x, P['deess'])
+    if clean_chain and P['lp_hz'] > 11000: x = shelf(x, 10000, 1.5, 'high')
     x = sosfilt(sos('lowpass', min(P['lp_hz'], 19000), 2), x)
     tmp = '/tmp/va_%d.wav' % os.getpid(); sf.write(tmp, x, SR, subtype='FLOAT'); tmp2 = tmp + '.o.wav'
-    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', tmp, '-af', 'acompressor=threshold=-26dB:ratio=%.2f:attack=4:release=70:makeup=3,alimiter=limit=0.9:level=disabled' % P['comp_ratio'], tmp2], check=True)
-    x = sf.read(tmp2)[0].astype(np.float32); [os.remove(f) for f in (tmp, tmp2)]; dry = x.copy()
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', tmp, '-af', (('acompressor=threshold=-24dB:ratio=%.2f:attack=18:release=%.0f:makeup=2,acompressor=threshold=-30dB:ratio=1.5:attack=30:release=250:makeup=1.5,alimiter=limit=0.9:level=disabled' % (P['comp_ratio'], float(np.clip(30000. / bpm, 80, 250)))) if clean_chain else 'acompressor=threshold=-26dB:ratio=%.2f:attack=4:release=70:makeup=3,alimiter=limit=0.9:level=disabled' % P['comp_ratio']), tmp2], check=True)
+    x = sf.read(tmp2)[0].astype(np.float32); [os.remove(f) for f in (tmp, tmp2)]
+    if clean_chain:   # контроль пиков голоса относительно СРЕДНЕГО уровня (крест-фактор ≤ ~12.5 дБ): медленная атака компрессора пропускает пики, без этого мастер-лимитер давит их вместе с битом
+        H_ = int(.02 * SR); k_ = len(x) // H_; e_ = (x[:k_ * H_].reshape(k_, H_) ** 2).mean(1); act_ = e_ > e_.max() * 10 ** (-30 / 10); rms_ = float(np.sqrt(e_[act_].mean()))
+        tmp = '/tmp/va_%d.wav' % os.getpid(); sf.write(tmp, x, SR, subtype='FLOAT'); tmp2 = tmp + '.o.wav'
+        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', tmp, '-af', 'alimiter=limit=%.4f:attack=5:release=50:level=disabled' % float(np.clip(rms_ * 10 ** (12.5 / 20), .0625, .9)), tmp2], check=True); x = sf.read(tmp2)[0].astype(np.float32); [os.remove(f) for f in (tmp, tmp2)]
+    dry = x.copy()
     # маски фраз для посылок
     H = int(.02 * SR); k = n // H; e = 20 * np.log10(np.sqrt((x[:k * H].reshape(k, H) ** 2).mean(1)) + 1e-9); act = e > e.max() - 40; ph = np.zeros(n, np.float32); tails = np.zeros(n, np.float32)
     i = 0
@@ -222,6 +231,8 @@ def apply_chain(x, P, bpm, k0=None, scale=None, hook=None, log=lambda *a: None):
     tails = sosfilt(sos('lowpass', 15, 1), tails).clip(0, 1) * .85 + .15
     wet = reverb_ir(x, P['rev_rt'], P['rev_wet'], P['rev_pre'], damp=7000 - 3500 * c['lofi'])
     dL, dR = delay_send(x, bpm, P['dly_frac'], P['dly_fb'], P['dly_tone'], P['dly_wet'], tails)
+    if clean_chain:   # возвраты посылок без низа (не мутят бас/808)
+        hp3 = sos('highpass', 300, 2); wet = sosfilt(hp3, wet).astype(np.float32); dL = sosfilt(hp3, dL).astype(np.float32); dR = sosfilt(hp3, dR).astype(np.float32)
     L = x + wet + dL; R = x + wet + dR
     if c['lofi'] > .1:
         hiss = (sosfilt(sos('highpass', 2500, 2), rs.randn(n)) * 10 ** (P['hiss_db'] / 20)).astype(np.float32); L += hiss; R += np.roll(hiss, 11)

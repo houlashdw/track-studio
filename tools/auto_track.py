@@ -110,9 +110,23 @@ def credits_left():
 
 # ---------------- выбор вариантов ----------------
 def load_line(path, SR, lvl=-22.):
+    """озвучка строки -> моно SR: обрезка, уровень (деноиз/фейды — позже, postclean по подогнанному голосу: подгонка по сетке идёт по тем же сигналам, что и раньше)"""
     import librosa, numpy as np
     x = librosa.load(path, sr=SR, mono=True)[0]; x, _ = librosa.effects.trim(x, top_db=38); pad = int(.03 * SR); x = np.pad(x, (pad, pad)); e = x[np.abs(x) > .02 * np.abs(x).max()]
     g = 10 ** (lvl / 20) / (np.sqrt((e ** 2).mean()) + 1e-9); x = (x * g).astype(np.float32); f = int(.006 * SR); x[:f] *= np.linspace(0, 1, f); x[-f:] *= np.linspace(1, 0, f); return x
+
+
+def postclean(y, SR, denoise_db=7., fade_ms=12.):
+    """чистка подогнанного голоса секции (после подгонки по сетке, до цепочки): мягкий деноиз по профилю из пауз (ElevenLabs mp3 128: шипение пауз/«электронные» хвосты), де-клик,
+    косинусные фейды 10–30 мс на границах кусков речи (стыки строк/секций). -> (y, {noise_floor_db до/после, clicks, phrases})"""
+    import numpy as np, voice_clean as VC, voice_qa as QA
+    f0 = VC.noise_floor_db(y, SR)
+    if denoise_db > 0: y = VC.denoise(y, SR, max_db=denoise_db)
+    y, nc = VC.declick(y); n = 0
+    for a, b in QA.phrases(y, SR, gap=.12):
+        i0 = max(0, a - int(.03 * SR)); i1 = min(len(y), b + int(.03 * SR))   # граница — чуть шире найденной (порог −38 дБ режет начало/хвост)
+        y[i0:i1] = VC.fade_edges(y[i0:i1], SR, fade_ms); n += 1
+    return y.astype(np.float32), dict(floor_before=round(f0, 1), floor_after=round(VC.noise_floor_db(y, SR), 1), clicks=nc, phrases=n)
 
 
 def rank_variants(cache, orig, spoken_list, a):
@@ -162,7 +176,7 @@ def main():
     ap.add_argument('--max-credits', type=float, default=200.); ap.add_argument('--total-cap', type=float, default=400.); ap.add_argument('--dry', action='store_true', help='только план/оценка кредитов, без ElevenLabs и рендера')
     ap.add_argument('--color', default='auto', choices=['auto', 'clean', 'mid', 'dirty']); ap.add_argument('--flow-template', default='auto'); ap.add_argument('--flow-alpha', type=float, default=.5)
     ap.add_argument('--lufs', type=float, default=-11.5); ap.add_argument('--no-anime', action='store_true'); ap.add_argument('--anime-st', type=float, default=None); ap.add_argument('--anime-fs', type=float, default=1.10)
-    ap.add_argument('--line-bars', default='auto', choices=['auto', '2'], help='auto: короткая строка (<1 такта) занимает 1 такт, иначе блоки по 2'); ap.add_argument('--vox-mid', type=float, default=6.0); ap.add_argument('--dip', type=float, default=6.0); ap.add_argument('--cap', type=float, default=6.0, help='голос может быть громче broadband-fader на столько дБ'); ap.add_argument('--name', default='auto'); ap.add_argument('--beat-dir', default=None, help='готовый каталог local_beat (иначе рендерится в OUT/beat)'); ap.add_argument('--no-listen', action='store_true'); ap.add_argument('--credits', action='store_true', help='напечатать остаток кредитов')
+    ap.add_argument('--line-bars', default='auto', choices=['auto', '2'], help='auto: короткая строка (<1 такта) занимает 1 такт, иначе блоки по 2'); ap.add_argument('--vox-mid', type=float, default=6.0); ap.add_argument('--dip', type=float, default=6.0); ap.add_argument('--cap', type=float, default=6.0, help='голос может быть громче broadband-fader на столько дБ'); ap.add_argument('--name', default='auto'); ap.add_argument('--beat-dir', default=None, help='готовый каталог local_beat (иначе рендерится в OUT/beat)'); ap.add_argument('--no-listen', action='store_true'); ap.add_argument('--denoise', type=float, default=7., help='макс. подавление шума озвучки, дБ (0 = выкл)'); ap.add_argument('--fade-ms', type=float, default=12., help='косинусные фейды краёв кусков голоса, мс'); ap.add_argument('--vox-peak', type=float, default=-4.5, help='пик голоса перед мастер-лимитером, dBFS (голосовой лимитер; 99 = выкл)'); ap.add_argument('--glue', type=int, default=1, help='лёгкий мастер: ФВЧ 25 Гц + склейка 1.5:1 до замера громкости'); ap.add_argument('--no-qa', action='store_true'); ap.add_argument('--credits', action='store_true', help='напечатать остаток кредитов')
     a = ap.parse_args(); os.makedirs(a.out, exist_ok=True); os.makedirs(a.cache, exist_ok=True); t00 = time.time()
     extra = json.load(open(a.translit, encoding='utf8')) if a.translit else {}; extra = {k.lower(): v for k, v in extra.items()}
     sec = parse_text(a.text); lines = sec['verse'] + sec['hook']; tr = {l: translit_line(l, extra) for l in lines}; texts = []
@@ -178,7 +192,7 @@ def main():
     import numpy as np, soundfile as sf, librosa
     bd = a.beat_dir or os.path.join(a.out, 'beat')
     if not os.path.exists(os.path.join(bd, 'beat.wav')): r = run([sys.executable, os.path.join(ROOT, 'tools', 'local_beat.py'), bd, a.beat, str(a.seed)]); assert os.path.exists(os.path.join(bd, 'beat.wav')), r.stderr[-400:]
-    import voice_grid as VG, voice_make as VM, voice_adapt as VA
+    import voice_grid as VG, voice_make as VM, voice_adapt as VA, voice_clean as VC, voice_qa as QA
     SR = VG.SR; binfo = json.load(open(os.path.join(bd, 'beat_info.json'))); ev0 = json.load(open(os.path.join(bd, 'beat_events.json'))); bar = 240. / float(ev0['bpm']); vs0 = [s for s in ev0['sections'] if s['name'] == 'verse'][0]
     w = VM.load_beat(bd, int(round(vs0['t0'] / bar)), float(binfo['dur']) + .1); w.hooks = [(s[1], s[2]) for s in w.sec if s[0] == 'hook']; n = w.n; log(f'бит: {w.bpm:.0f} bpm, {w.mname}, секции {[(s[0], round(s[1], 1)) for s in w.sec]}')
     # ---- выбор вариантов (по строке; повторы одной строки берут следующий по рангу) ----
@@ -188,7 +202,7 @@ def main():
     def take(l):
         i = used.get(l, 0); used[l] = i + 1; R_ = ranks[l]; good = [c for c in R_ if c['wer'] <= max(.45, R_[0]['wer'] + .15)] or R_[:1]; return good[i % len(good)]
     # ---- сборка по секциям + подгонка ----
-    G = VG.slot_map(w.ev, w.bpm, 0., n / SR); y_all = np.zeros(n, np.float32); secrep = []; picks = []; nb_total = int(n / SR // w.bar)
+    G = VG.slot_map(w.ev, w.bpm, 0., n / SR); y_all = np.zeros(n, np.float32); y_raw = np.zeros(n, np.float32); cleanrep = []; secrep = []; picks = []; nb_total = int(n / SR // w.bar)
     for si, (nm, t0, t1) in enumerate(w.sec):
         if nm not in ('verse', 'hook') or not sec[nm]: continue
         bars = int(round((t1 - t0) / w.bar)); seq = []; used_bars = 0; i = 0
@@ -206,23 +220,26 @@ def main():
             xs.append(np.pad(x, (0, max(0, int(q * w.bar * SR) - len(x))))); picks.append(dict(sec=si, name=nm, line=lines.index(l), spoken='translit' if c['spoken'] != l else 'orig', k=c['k'], wer=c['wer'], bars=q, anime_st=round(st, 2)))
         xsec = np.concatenate(xs); b0 = int(round(t0 / w.bar)); b1 = b0 + used_bars
         reg = dict(vb=b0, hook_bar=(b0 if nm == 'hook' else None), n_bars=b1)
-        y, rep, _ = VG.run(xsec, G, [t0], n, log=lambda *q: None, iters=0, flow=dict(spec=a.flow_template, alpha=a.flow_alpha, regions=reg)); y_all[:len(y)] += y[:n]
+        y, rep, _ = VG.run(xsec, G, [t0], n, log=lambda *q: None, iters=0, flow=dict(spec=a.flow_template, alpha=a.flow_alpha, regions=reg)); y_raw[:len(y)] += y[:n]; y, pc = postclean(y, SR, a.denoise, a.fade_ms); y_all[:len(y)] += y[:n]; cleanrep.append(pc)
         st_ = rep['stretch']; secrep.append(dict(sec=si, name=nm, bars=used_bars, syl=rep['syl'], r=rep['r'], word_max=st_['word_max'], phrase_max=st_['phrase_max'], ref=' '.join(l for l, _, _, _ in seq), flow=rep.get('flow_template', {}).get('ids') or rep.get('flow_template', {}).get('verse') or rep.get('flow_template', {}).get('hook'),
                                                   planned_on20=rep['planned_realized']['on20'], indep_B_on20=rep['after']['B'].get('on20'), hnr_after=rep['quality_after']['hnr_db'], hnr_before=rep['quality_before']['hnr_db'], y=y))
         log(f'  секция {si} {nm}: {used_bars} тактов, слогов {rep["syl"]}, r {rep["r"]}, растяжка слово/фраза {st_["word_max"]}/{st_["phrase_max"]}, ударные на кик/снейр ±20 мс (независимо) {rep["after"]["B"].get("on20")}')
-    y_all = y_all / max(1., float(np.abs(y_all).max()) / .9)
+    y_raw = y_raw / max(1., float(np.abs(y_raw).max()) / .9); y_all = y_all / max(1., float(np.abs(y_all).max()) / .9)
     # ---- цвет, цепочка, сведение ----
-    rep = VM.stage(w, y_all, a.color, a.name, a.out, target=a.lufs, vox_mid=a.vox_mid, dip=a.dip, cap=a.cap); d = rep.pop('_dir'); dry = np.load(os.path.join(d, 'dry.npy')); shutil.rmtree(d, ignore_errors=True)
-    ind = VG.measure(y_all, G, alt_bias=0.)  # независимая проверка по всему голосу
+    rep = VM.stage(w, y_all, a.color, a.name, a.out, target=a.lufs, vox_mid=a.vox_mid, dip=a.dip, cap=a.cap, vox_peak=(None if a.vox_peak > 50 else a.vox_peak), glue=bool(a.glue)); d = rep.pop('_dir'); dry = np.load(os.path.join(d, 'dry.npy')); shutil.rmtree(d, ignore_errors=True)
+    ind = VG.measure(y_raw, G, alt_bias=0.); ind_clean = VG.measure(y_all, G, alt_bias=0.)  # независимая проверка по всему голосу: до чистки (= подгонка) и после чистки
     # WER по секциям на подогнанном сухом голосе (куски по 7 с)
     import asr_meter as M, rapfit as R
-    wers = []
+    wers = []; pairs = []
     for s in secrep:
         y = s.pop('y'); ref = s.pop('ref'); hyp = ' '.join(M.transcribe(c, SR, 'ru', 'small') for c in chunks(y, SR))
-        ww = R.wer_translit(ref, hyp); s['wer_fit'] = round(ww, 3); wers.append(ww)
-    rep.update(dict(picks=picks, sections=secrep, indep_all=ind, wer_fit_mean=round(float(np.mean(wers)), 3) if wers else None, credits=dict(spent=spent, before=before, after=after), beat=dict(prompt=a.beat, seed=a.seed, bpm=w.bpm, key=w.mname), secs=round(time.time() - t00, 1)))
+        ww = R.wer_translit(ref, hyp); s['wer_fit'] = round(ww, 3); wers.append(ww); pairs.append(dict(ref=ref, hyp=hyp, sec=s['name']))
+    rep.update(dict(picks=picks, sections=secrep, indep_all=ind, indep_all_clean=ind_clean, clean=cleanrep, wer_fit_mean=round(float(np.mean(wers)), 3) if wers else None, credits=dict(spent=spent, before=before, after=after), beat=dict(prompt=a.beat, seed=a.seed, bpm=w.bpm, key=w.mname), secs=round(time.time() - t00, 1)))
+    if not a.no_qa:
+        bref = os.path.join(a.out, '_beat_ref.wav'); sf.write(bref, (w.beat * 10 ** (rep['mix']['gain'] / 20)).astype(np.float32), SR)
+        rep['qa'] = QA.qa(os.path.join(a.out, a.name + '_voxstem.mp3'), os.path.join(a.out, a.name + '_beatstem.mp3'), os.path.join(a.out, a.name + '.mp3'), pairs, bref); os.remove(bref); rep['qa']['hyps'] = pairs
     json.dump(rep, open(os.path.join(a.out, a.name + '_report.json'), 'w'), indent=1, default=str, ensure_ascii=False)
-    m = rep['mix']; log(f'ИТОГ {a.name}: LUFS {m["lufs"]}, голос-бит fader {m["fader"]} дБ; ударные ±20 мс (независимо, по всему голосу) {ind.get("B", {}).get("on20")}, ±40 {ind.get("B", {}).get("on40")}; WER после подгонки {rep["wer_fit_mean"]}; {rep["secs"]} с')
+    m = rep['mix']; log(f'ИТОГ {a.name}: LUFS {m["lufs"]}, голос-бит fader {m["fader"]} дБ; ударные ±20 мс (независимо, по всему голосу) {ind.get("B", {}).get("on20")}, ±40 {ind.get("B", {}).get("on40")} (после чистки {ind_clean.get("B", {}).get("on20")}); WER после подгонки {rep["wer_fit_mean"]}; {rep["secs"]} с')
     if not a.no_listen:
         lj = os.path.join(a.out, a.name + '_listen.json'); r = run([sys.executable, os.path.join(ROOT, 'tools', 'listen.py'), os.path.join(a.out, a.name + '.mp3'), '--voice', os.path.join(a.out, a.name + '_voxstem.mp3'), '--music', os.path.join(a.out, a.name + '_beatstem.mp3'), '--no-asr', '--json', lj]); open(os.path.join(a.out, a.name + '_listen.txt'), 'w').write(r.stdout)
         keep = [l for l in r.stdout.splitlines() if re.search(r'LUFS|пик|голос|1–4|бас|моно', l, re.I)]; log('\n'.join(keep[:14]))

@@ -48,17 +48,17 @@ def prep(vocals, beat_dir, work, src_bpm, shift, pre_bars=4, vox_bars=17, tail_b
     c.grid_phase_ms = round(ph * 1000); wr(os.path.join(work, 'beat_cut.wav'), beat); return c
 
 
-def mixdown(c, vox, out, tag, vox_mid=4.0, dip=6.0, target=-9.5, cap=3.0, want=-3.0):
+def mixdown(c, vox, out, tag, vox_mid=4.0, dip=6.0, target=-9.5, cap=3.0, want=-3.0, vox_peak=None, glue=False):
     os.makedirs(out, exist_ok=True); W = lambda n: os.path.join(out, n); n = len(c.beat)
     vox = np.asarray(vox, np.float32); vox = vox[:n] if len(vox) >= n else np.pad(vox, ((0, n - len(vox)), (0, 0)))
     wr(W('beat.wav'), c.beat); wr(W('vox.wav'), vox)
     tg = target
     for _ in range(3):   # лимитер/потолок истинного пика съедают громкость: подправляем цель, пока LUFS не ляжет в ±.15
-        vv, g = ext_track.finish_mix(W, c.bpm, n / SR, tg, want, vox_mid=vox_mid, log=lambda *a: None, chain=lambda i, o, bpm: shutil.copy(i, o), dip=dip, dip_stem=True, cap=cap, tp_max=-1.0)
+        vv, g = ext_track.finish_mix(W, c.bpm, n / SR, tg, want, vox_mid=vox_mid, log=lambda *a: None, chain=lambda i, o, bpm: shutil.copy(i, o), dip=dip, dip_stem=True, cap=cap, tp_max=-1.0, vox_peak=vox_peak, glue=glue)
         L = track.lufs(W('mix.mp3'))
         if abs(L - target) <= .15: break
         tg += target - L
-    return dict(fader=round(vv, 1), gain=round(g, 1), lufs=round(track.lufs(W('mix.mp3')), 2))
+    return dict(fader=round(vv, 1), gain=round(g, 1), lufs=round(track.lufs(W('mix.mp3')), 2), vox_peak_db=getattr(ext_track, 'LAST', {}).get('vox_peak'))
 
 
 def clean(out, keep=('mix.mp3', 'vox_fx.mp3', 'beat.mp3', 'report.json')):
