@@ -3,7 +3,7 @@
 Запуск: python3 tools/test_txt.py [папка_wav] [папка_mp3] [--fast] [--no-asr]   (playwright, numpy, soundfile, ffmpeg; ASR — tools/asr_meter.py, модели /root/asr_models)
 4 подсказки (dark phonk, drill, trap, lofi) x ru-текст (4 строки куплета + 2 строки хука) и en-текст, сид 111, голос включён словом vocaloid + opts.txt.
 Проверяет: hit (доля ударных слогов в пределах ±1/16 от кика/снейра; в движке и независимо по TSL.lastEvents) >= 70 %, ошибка слота от сетки <= 12 мс, p95 F0 <= 440 Гц,
-голос/музыка 1-4 кГц на хуке >= +2 дБ (медиана), LUFS -10,9..-9,4, пик <= -0,8, прибавка к сборке <= +3 с (к инструменталу), хук > остального, ASR (Whisper small, стем голоса):
+голос/музыка 1-4 кГц на хуке >= +2 дБ (медиана), LUFS -12..-9,8 (мастер v17), пик <= -0,8, прибавка к сборке <= +3 с (к инструменталу), хук > остального, ASR (Whisper small, стем голоса):
 доля узнанных слов куплета и хука; повтор сида+текста даёт те же слоги, другой текст — другие; UI (кнопка «Рэп / Текст», поле, localStorage ts_ltext, «Создать» без запросов к серверу).
 Пишет mp3 (28 с вокруг первого хука) по каждому кейсу + сухой голос (стем) для ru phonk."""
 import sys, os, json, base64, re, subprocess, threading, http.server, functools
@@ -94,7 +94,7 @@ for (pr, lang), r in res.items():
     secs = info['secs']; hk = [x for x in secs if x['name'] == 'hook']; vs = [x for x in secs if x['name'] == 'verse']; add = (info['ms'] - inst[pr]) / 1000
     rw = np.sqrt(np.mean(s ** 2)); fin = np.isfinite(s).all()
     chk(tx['hit'] >= .7 and hit_i >= .7, f'{tag}: hit движок {tx["hit"]:.2f} / независимо {hit_i:.2f} < 0,70'); chk(tx['errMs'] <= 12, f'{tag}: ошибка слота {tx["errMs"]} мс > 12'); chk(p95 <= 440, f'{tag}: p95 F0 {p95:.0f} Гц > 440')
-    chk(v2m >= 2, f'{tag}: голос/музыка 1-4 кГц {v2m:.1f} дБ < +2'); chk(-10.9 <= lu <= -9.2, f'{tag}: LUFS {lu}'); chk(tp <= -.8, f'{tag}: пик {tp}'); chk(add <= 3, f'{tag}: прибавка сборки {add:.1f} с > 3'); chk(fin and rw > 1e-5, f'{tag}: стем голоса пуст/NaN')
+    chk(v2m >= 2, f'{tag}: голос/музыка 1-4 кГц {v2m:.1f} дБ < +2'); chk(-12.0 <= lu <= -9.8, f'{tag}: LUFS {lu}'); chk(tp <= -.8, f'{tag}: пик {tp}'); chk(add <= 3, f'{tag}: прибавка сборки {add:.1f} с > 3'); chk(fin and rw > 1e-5, f'{tag}: стем голоса пуст/NaN')
     chk(info['secAdj'] is None or True, ''); 
     row = dict(tag=tag, lines=tx['lines'], syl=tx['syl'], dropped=tx['dropped'], flow=tx['flow'], hit=tx['hit'], hit_i=round(hit_i, 2), exact=round(exact, 2), errMs=tx['errMs'], p95=round(p95), v2m=round(v2m, 1), lufs=round(lu, 1), peak=round(tp, 1), add=round(add, 1), rel=v['rel'], ms=info['ms'] / 1000)
     # ASR: стем голоса, первый куплет и первый хук

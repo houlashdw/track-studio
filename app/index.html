@@ -7,7 +7,7 @@ body.simple [data-tab="fx"], body.simple [data-tab="teach"], body.simple #lyrWra
 </style></head><body>
 <title>Трек Студия</title>
 <!-- TS-OTA -->
-<meta name="ts-version" content="26">
+<meta name="ts-version" content="27">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
@@ -213,7 +213,7 @@ body.clean #make{margin:0;font:600 16px var(--f-body);border-radius:12px;min-hei
 .tgl i::after{content:"";position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;background:var(--mut);transition:transform .15s,background .15s}
 .tgl input:checked+i{background:var(--acc);border-color:var(--acc)}
 .tgl input:checked+i::after{transform:translateX(18px);background:var(--acc-ink)}
-#langRow,#dirtLocRow,#voxLocRow{display:flex;flex-direction:column;gap:8px}
+#langRow,#dirtLocRow,#voxLocRow,#mastLocRow,#timLocRow{display:flex;flex-direction:column;gap:8px}
 .nlab{font-size:13px;color:var(--mut)}
 .nseg{margin:0}
 #result{display:flex;flex-direction:column;gap:12px;margin-top:2px}
@@ -223,7 +223,7 @@ body.clean #make{margin:0;font:600 16px var(--f-body);border-radius:12px;min-hei
 #cover,#coverImg{width:100%;max-width:360px;aspect-ratio:1/1;border-radius:6px;align-self:center;background:#000}#coverImg{object-fit:cover}
 .nrow{display:flex;gap:8px;flex-wrap:wrap}.nrow button{flex:1}
 .seg2{grid-template-columns:repeat(2,1fr)}
-body:not(.localmode) #dirtLocRow,body:not(.localmode) #voxLocRow{display:none}
+body:not(.localmode) #dirtLocRow,body:not(.localmode) #voxLocRow,body:not(.localmode) #mastLocRow,body:not(.localmode) #timLocRow{display:none}
 #txtLoc{width:100%;box-sizing:border-box;background:var(--bg2,#14161c);color:inherit;border:1px solid var(--line,#333);border-radius:8px;padding:8px;font-size:13px;line-height:1.35;font-family:inherit;resize:vertical;min-height:84px}#voxLocRow[data-vox="off"] #txtLoc,#voxLocRow[data-vox="chop"] #txtLoc{display:none}
 body.localmode #langRow,body.localmode #lyrWrap,body.localmode #newOpts .tgl,body.localmode #cloudKey{display:none!important}
 #localInfo{font-size:12px;color:var(--mut);margin:0;word-break:break-word}
@@ -590,6 +590,8 @@ const VOICE_PACK = { rows: 320, ids: ["af_heart", "jf_alpha", "af_sky", "af_jess
         <div class="seg3 nseg seg2" id="modeLoc" role="group" aria-label="Где собирать трек"><button type="button" data-v="local" class="on">Локально</button><button type="button" data-v="server">Сервер (с голосом)</button></div>
         <p class="hint" id="locHint" hidden>Локально: без интернета, CPU. По умолчанию инструментал; «Голос: Вокалоид» добавляет синтетический поющий голос по мелодии (слоги, без слов); «Нарезка» — короткие синтез-выкрики на стыках и в хуке. Живой ИИ-голос — в режиме «Сервер».</p>
         <div id="dirtLocRow"><span class="nlab">Грязь</span><div class="seg3 nseg" id="dirtLoc" role="group" aria-label="Грязь и искажения (локально)"><button type="button" data-v="clean">Чисто</button><button type="button" data-v="norm" class="on">Норм</button><button type="button" data-v="hard">Жёстко</button></div></div>
+        <div id="mastLocRow"><span class="nlab">Громкость</span><div class="seg3 nseg" id="mastLoc" role="group" aria-label="Громкость мастера (локально)"><button type="button" data-v="soft">Мягко</button><button type="button" data-v="norm" class="on">Норм</button><button type="button" data-v="loud">Громко</button></div></div>
+        <div id="timLocRow"><span class="nlab">Тембр голоса</span><div class="seg3 nseg seg2" id="timLoc" role="group" aria-label="Тембр голоса (локально)"><button type="button" data-v="" class="on">Авто</button><button type="button" data-v="A">A грудной</button><button type="button" data-v="B">B светлый</button><button type="button" data-v="C">C робот</button></div></div>
         <div id="voxLocRow"><span class="nlab">Голос</span><div class="seg3 nseg seg2" id="voxLoc" role="group" aria-label="Голос (локально)"><button type="button" data-v="off" class="on">Нет</button><button type="button" data-v="voc">Вокалоид</button><button type="button" data-v="chop">Нарезка</button><button type="button" data-v="vc">Вокалоид + нарезка</button><button type="button" data-v="txt">Рэп / Текст</button></div><textarea id="txtLoc" rows="6" spellcheck="false" placeholder="Текст для голоса (режимы «Вокалоид» и «Рэп / Текст»). Строки куплета — по одной на строку; пустая строка или [hook] / [припев] — начало хука, [verse] / [куплет] — куплет. Без хука последние строки станут хуком. Ударение: заглавная гласная (дОма) или ё. Пусто — голос поёт слоги."></textarea></div>
         <label class="tgl" for="instrOn"><input type="checkbox" id="instrOn"><i></i><span>Только инструментал</span></label>
         <div id="langRow"><span class="nlab">Язык голоса</span><div class="seg3 nseg" id="cloudLangSeg"><button type="button" data-v="auto" class="on">Авто</button><button type="button" data-v="ja">日本語</button><button type="button" data-v="en">English</button></div></div>
@@ -11049,7 +11051,7 @@ shine,сияние,glow,свечение,laser,лазер,prism,призма,cry
     const N = bs.length, lo = runBq(runBq(bs, biq('lp', 300, .7071, 0)), biq('lp', 300, .7071, 0)), sb = runBq(bs, biq('lp', 110, .7071, 0)); let a = 0, c = 0; for (let i = 0; i < N; i += 3) { a += lo[i] * lo[i]; c += sb[i] * sb[i]; }
     const rl = Math.sqrt(a / (N / 3)) + 1e-9, rs = Math.sqrt(c / (N / 3)) + 1e-9; if (rs < 1e-5) return null; const gr = S.vec[DI.grit], dr = 2.4 + 3.2 * gr + (S.heavy ? 1 : 0), k = 1 / (2.2 * rl);
     for (let i = 0; i < N; i++) { const x = lo[i] * k; lo[i] = sat(x * dr + .18 * x * x * dr) - sat(.18 * .0); }
-    let h = runBq(runBq(lo, biq('hp', 110, .7071, 0)), biq('lp', 1400, .7071, 0)); const d = S.b8d; if (d && d[1] > .05 && d[0]) distMatch(d[0], Math.min(.8, d[1] * 1.2), h, null, 1, 0, { light: true, exc: 0, pres: .35, split: 1 });
+    let h = runBq(runBq(lo, biq('hp', 110, .7071, 0)), biq('lp', 1400, .7071, 0)); const d = S.b8d; runBq(h, biq('pk', 300, .8, -3.5), h); if (d && d[1] > .05 && d[0]) distMatch(d[0], Math.min(.8, d[1] * 1.2 * (S.dtame == null ? 1 : S.dtame)), h, null, 1, 0, { light: true, exc: 0, pres: .35, split: 1 });
     let e = 0; for (let i = 0; i < N; i += 3) e += h[i] * h[i]; const rh = Math.sqrt(e / (N / 3)) + 1e-9, tgt = Math.pow(10, (-5.2 + 3 * gr + (S.heavy ? 1 : 0) + (d ? 1.2 * d[1] : 0)) / 20), g = Math.min(8, rs * tgt / rh);
     for (let i = 0; i < N; i++) bs[i] += h[i] * g; return { harmDb: +(20 * Math.log10(tgt)).toFixed(1) };
   }
@@ -11120,11 +11122,12 @@ shine,сияние,glow,свечение,laser,лазер,prism,призма,cry
     return a;
   }
   const truePeak = (L, R) => { const a = peakEnv(L, R); let m = 0; for (let i = 0; i < a.length; i++) if (a[i] > m) m = a[i]; return m; };
-  function limiter(L, R, ceil) {   /* лимитер с упреждением 2 мс по огибающей истинного пика: минимум в окне + сглаживание скользящим средним */
-    const N = L.length, LA = 96, tg = peakEnv(L, R), mn = new Float32Array(N), dq = new Int32Array(N + 1);
-    for (let i = 0; i < N; i++) { const a = tg[i]; tg[i] = a > ceil ? ceil / a : 1; }
+  function limiter(L, R, ceil) {   /* v17: лимитер с упреждением 5 мс по огибающей истинного пика, мягкое колено (tanh от −3 дБ до потолка), восстановление ≈90 мс — без пампинга */
+    const N = L.length, LA = 240, tg = peakEnv(L, R), mn = new Float32Array(N), dq = new Int32Array(N + 1), kn = ceil * .7, kw = ceil - kn;
+    for (let i = 0; i < N; i++) { const a = tg[i]; tg[i] = a > kn ? (kn + kw * Math.tanh((a - kn) / kw)) / a : 1; }
     let h = 0, t = 0; for (let i = N - 1; i >= 0; i--) { while (t > h && tg[dq[t - 1]] >= tg[i]) t--; dq[t++] = i; while (dq[h] > i + LA) h++; mn[i] = tg[dq[h]]; }
     let acc = 0; const win = LA + 1, g = tg; for (let i = 0; i < N; i++) { acc += mn[i]; if (i >= win) acc -= mn[i - win]; g[i] = Math.min(acc / Math.min(i + 1, win), mn[i]); }
+    const rk = 1 - Math.exp(-1 / (SR * .09)); let r = 1; for (let i = 0; i < N; i++) { r = Math.min(g[i], r + (1 - r) * rk); g[i] = r; }
     for (let i = 0; i < N; i++) { L[i] *= g[i]; R[i] *= g[i]; }
   }
   function secLevels(L, secs) {   /* K-взвешенная громкость секций, дБ */
@@ -11138,14 +11141,17 @@ shine,сияние,glow,свечение,laser,лазер,prism,призма,cry
     return adj;
   }
   function master(L, R, S, target, ceilDb, secs) {
-    const N = L.length, hpq = biq('hp', 28, .7071, 0), info0 = {}; runBq(L, hpq, L); runBq(R, hpq, R);
-    const drive = 1 + S.dirt * .9, nd = sat(drive), cm = clampv(.07 + S.dirt * .1 + (S.fx.crush || 0), .04, .26), q = 1 << 10;   /* грязь ДО замера громкости */
+    const N = L.length, hpq = biq('hp', 28, .7071, 0), info0 = {}, dt = S.dtame == null ? 1 : S.dtame; runBq(L, hpq, L); runBq(R, hpq, R);
+    const drive = 1 + S.dirt * .9 * dt, nd = sat(drive), cm = clampv((.07 + S.dirt * .1) * dt + (S.fx.crush || 0), .04, .26), q = 1 << 10;   /* грязь ДО замера громкости */
     let hL = 0, hR = 0, l1 = 0, l2 = 0, r1 = 0, r2 = 0; const lk = 1 - Math.exp(-TAU * 7000 / SR);   /* биткраш: копия с пониженной частотой дискретизации, срезанная ФНЧ, чтобы зеркала не давали межвыборочных пиков */
     for (let i = 0; i < N; i++) { const a = sat(L[i] * drive) / nd, b = sat(R[i] * drive) / nd; if ((i & 1) === 0) { hL = Math.round(a * q) / q; hR = Math.round(b * q) / q; } l1 += lk * (hL - l1); l2 += lk * (l1 - l2); r1 += lk * (hR - r1); r2 += lk * (r1 - r2); L[i] = a * (1 - cm) + l2 * cm; R[i] = b * (1 - cm) + r2 * cm; }
-    if (S.mcol) { const c = S.mcol; if (c[0] === 'cass') { distMatch('tape', c[1], L, R, .85, .4); if (!S.noise) addHiss(L, R, -46, S.seed); } else distMatch(c[0], c[1], L, R, .8, .2, { split: 110, pres: .8, exc: .8 }); }   /* v6: цвет мастера по профилю (до замера громкости) */
+    if (S.mcol) { const c = S.mcol; if (c[0] === 'cass') { distMatch('tape', c[1] * dt, L, R, .85, .4); if (!S.noise) addHiss(L, R, -46, S.seed); } else distMatch(c[0], c[1] * dt, L, R, .8 * Math.min(1, dt + .2), .2, { split: 110, pres: .8, exc: .8 }); }   /* v6: цвет мастера по профилю (до замера громкости) */
     if (S.noise) addHiss(L, R, -34, S.seed);
     if (S.prof.bright || S.bw1 || !S.clean) { const q = biq('hs', 5500, .7071, (S.prof.bright || 0) + (S.bw1 ? 2.2 : 0) + (S.clean ? 0 : 3.2 * S.dk * clampv(hfkOf(S.prof), .3, 1.3))); runBq(L, q, L); runBq(R, q, R); }   /* цвет мастера профиля: яркость */
-    let env = 0; const thr = .3, at = Math.exp(-1 / (SR * .008)), rl = Math.exp(-1 / (SR * .12));   /* компрессор 3:1 */
+    { const mq = biq('pk', 300, .8, -(S.mastMud == null ? 1.5 : S.mastMud)); runBq(L, mq, L); runBq(R, mq, R);   /* v17: чистка «каши» 200–400 Гц */
+      const lq = biq('lp', 120, .7071, 0), sd = new Float32Array(N); for (let i = 0; i < N; i++) sd[i] = (L[i] - R[i]) * .5; const sl = runBq(runBq(sd, lq), lq); for (let i = 0; i < N; i++) { L[i] -= sl[i]; R[i] += sl[i]; } }   /* бас моно <120 Гц */
+    let env = 0; const thr = .3, ra = S.mastRatio || 1.8, kdb = 8, at = Math.exp(-1 / (SR * .03)), rl = Math.exp(-1 / (SR * .25)), rt = 1 / ra - 1;   /* v17: компрессор-склейка 1,8:1, медленный (атака 30 мс, релиз 250 мс), мягкое колено 8 дБ */
+    for (let i = 0; i < N; i++) { const a = Math.max(Math.abs(L[i]), Math.abs(R[i])); env = a > env ? at * env + (1 - at) * a : rl * env + (1 - rl) * a; const xd = 20 * Math.log10(env / thr + 1e-9); let gd = 0; if (xd > kdb / 2) gd = rt * xd; else if (xd > -kdb / 2) gd = rt * (xd + kdb / 2) * (xd + kdb / 2) / (2 * kdb); if (gd) { const gn = dbg(gd); L[i] *= gn; R[i] *= gn; } }
     for (let i = 0; i < N; i++) { const a = Math.max(Math.abs(L[i]), Math.abs(R[i])); env = a > env ? at * env + (1 - at) * a : rl * env + (1 - rl) * a; if (env > thr) { const gn = Math.pow(env / thr, 1 / 3 - 1); L[i] *= gn; R[i] *= gn; } }
     if (secs) info0.secAdj = secShape(L, R, secs, secs.map((c) => c.db), .85, 5).map((a) => +a.toFixed(1));
     const ceil = dbg(ceilDb - .6), cL = L.slice(), cR = R.slice(), info = { secAdj: info0.secAdj }; let gain = dbg(target - lufs(L, R));
@@ -11276,6 +11282,12 @@ shine,сияние,glow,свечение,laser,лазер,prism,призма,cry
     const motif = []; for (let k = 0; k < (R() < .5 ? 4 : 6); k++) motif.push({ c: wp(cw, CONSK), v: wp(vsw, vs) });
     return { reg: 60, mix: 1, fs: q(r(1.0, 1.1)), tf: Math.round(r(3600, 5000) * (1 + .1 * (ag - .5))), br: q(r(.004, .009) * (1 + .3 * dr), 4), vd: q(r(3, 6), 1), vr: q(r(4.6, 5.4), 2), jit: q(r(.0003, .0008), 4), sf: q(r(.2, .3), 2), lv: q(r(-2.4, -.8), 1), rs: q(.07 + .06 * dr, 2), ds: q(.05 + .08 * gl, 2), hv: q(r(-13, -11), 1), harm: R() < .5 ? 'oct' : 'third', verse: R() < .65, hpn: q(r(.2, .5), 2), motif, sd: Math.floor(R() * 1e9), oq: q(r(.55, .65), 2) };
   }
+  /* v17: три тембра голоса поверх сид-параметров (spec.vox.tim): A грудной низкий, B светлый «аниме»-женский, C жёсткий роботизированный рэп */
+  const VTIMB = {
+    A: { reg: 53, vb: 45, fs: .93, tf: 2500, oq: .5, br: .004, vd: 3.5, vr: 4.8, jit: .0004, sf: .34, bw: 1, pe: .55, hp: 105, pk3: 7, mud: -.8, hs: 1.5, rob: 0, exb: 5.5 },
+    B: { reg: 64, vb: 53, fs: 1.17, tf: 5200, oq: .68, br: .011, vd: 5, vr: 5.6, jit: .0005, sf: .22, bw: 1.05, pe: .75, hp: 170, pk3: 6, mud: -3, hs: 4.5, rob: 0 },
+    C: { reg: 57, vb: 47, fs: .99, tf: 3300, oq: .48, br: .001, vd: 0, vr: 5, jit: 0, sf: .4, bw: .78, pe: .9, hp: 150, pk3: 8, mud: -3, hs: 3, rob: .32 },
+  };
   function voxPlan(S, E, V) {   /* ноты голоса из событий лида (ld): хук — вся линия, куплет — короткие фразы; слоги — детерминированный ЦВ-генератор без слов */
     const R = mkR(V.sd + 3), spb = S.spb, secOf = (t) => E.secs.find((s) => t >= s.t0 - 1e-6 && t < s.t1 - 1e-6), notes = [];
     const lead = E.inst.filter((e) => e.ld).sort((a, b) => a.t - b.t);
@@ -11421,7 +11433,7 @@ shine,сияние,glow,свечение,laser,лазер,prism,призма,cry
     const lead = E.inst.filter((e) => e.ld).sort((a, b) => a.t - b.t); for (const e of lead) { const b = Math.floor(e.t / spb + .02); let bs = 0, bd = 1e9; for (let s = 0; s < 16; s++) { const d = Math.abs(stepT(b, s) - e.t); if (d < bd) { bd = d; bs = s; } } if (bd < sd * .45) ldm.set(b * 16 + bs, 1); }
     const reg = V.reg == null ? 60 : V.reg, secOf = (t) => E.secs.find((s) => t >= s.t0 - 1e-6 && t < s.t1 - 1e-6); const hm = []; for (const e of lead) { const sc = secOf(e.t); if (sc && sc.name === 'hook') hm.push(e.m); } hm.sort((a, b) => a - b); const med = hm.length ? hm[hm.length >> 1] : reg; let sh = 0; while (med + sh > reg + 6) sh -= 12; while (med + sh < reg - 6) sh += 12;
     const leadM = (t) => { let lo = 0, hi = lead.length - 1, r = -1; while (lo <= hi) { const m = (lo + hi) >> 1; if (lead[m].t <= t + .04) { r = m; lo = m + 1; } else hi = m - 1; } if (r < 0) r = 0; if (!lead.length) return reg; let m = lead[r].m + sh; while (m > reg + 9) m -= 12; while (m < reg - 12) m += 12; return m; };
-    const t0 = 47 + ((((S.root - 47) % 12) + 12) % 12), sc = S.scale || [0, 2, 3, 5, 7, 8, 10], U = [...new Set([sc[sc.length - 1] - 12, 0, sc[1], sc[2]].filter((x) => x >= -3 && x <= 4))].sort((a, b) => a - b), it0 = U.indexOf(0);
+    const vb0 = V.vb == null ? 47 : V.vb, t0 = vb0 + ((((S.root - vb0) % 12) + 12) % 12), sc = S.scale || [0, 2, 3, 5, 7, 8, 10], U = [...new Set([sc[sc.length - 1] - 12, 0, sc[1], sc[2]].filter((x) => x >= -3 && x <= 4))].sort((a, b) => a - b), it0 = U.indexOf(0);
     const notes = [], info = { lines: 0, syl: 0, lang: '', dropped: 0, nSt: 0, hit: 0, exact: 0, errMs: 0, flows: {} }; let lang0 = 'ru', cy = 0, la = 0; for (const l of doc.all) for (const ch of l) { if (/[А-Яа-яЁё]/.test(ch)) cy++; else if (/[A-Za-z]/.test(ch)) la++; } info.lang = cy >= la ? 'ru' : 'en';
     const cache = new Map(), sylOf = (line) => { if (!cache.has(line)) cache.set(line, txG2P(line).syl); return cache.get(line).map((x) => Object.assign({}, x)); };
     const ctot = (s) => { let t = 0; const k = s ? s.split(' ') : []; for (const x of k) t += VCONS[x].cd * (k.length > 1 ? .8 : 1); return t; };
@@ -11550,7 +11562,7 @@ shine,сияние,glow,свечение,laser,лазер,prism,призма,cry
     return { L: vL, R: vR, sgR, sgD, notes, chops, txi: sungOn && plan.txi ? plan.txi : null };
   }
   function voxEQ(M, V) {   /* v12: срез 300 Гц (−2,5 дБ), присутствие 2,8 кГц, воздух 5 кГц, затем мягкий компрессор 2,2:1 (слоги ровнее) */
-    const mx = V.mix == null ? 1 : V.mix; runBq(M, biq('pk', 300, .9, -2.5), M); runBq(M, biq('pk', 1900, .8, 2.5 * (.5 + .5 * mx)), M); runBq(M, biq('pk', 3000, .9, 7 * (.5 + .5 * mx)), M); runBq(M, biq('hs', 4800, .7071, 3), M);
+    const mx = V.mix == null ? 1 : V.mix; runBq(M, biq('pk', 300, .9, V.mud == null ? -2.5 : V.mud), M); runBq(M, biq('pk', 1900, .8, 2.5 * (.5 + .5 * mx)), M); runBq(M, biq('pk', 3000, .9, (V.pk3 == null ? 7 : V.pk3) * (.5 + .5 * mx)), M); runBq(M, biq('hs', 4800, .7071, V.hs == null ? 3 : V.hs), M);
     let env = 0; const ka = Math.exp(-1 / (SR * .004)), kr = Math.exp(-1 / (SR * .07)), thr = .1, rt = 1 / 2.2 - 1; for (let i = 0; i < M.length; i++) { const a = Math.abs(M[i]); env = a > env ? ka * env + (1 - ka) * a : kr * env + (1 - kr) * a; if (env > thr) M[i] *= Math.pow(env / thr, rt); }
   }
   function voxBus(vx, S, E, V, kicks, N) {   /* обработка шины голоса: ФВЧ 180, де-эссер, присутствие/искажение в цвет профиля (мягче), сайдчейн от кика, FX-события (глитч/гейт). Искажение — по моно-«середине» (центральный голос), стороны (гармония) остаются чище; считается только на активном отрезке */
@@ -11563,12 +11575,13 @@ shine,сияние,glow,свечение,laser,лазер,prism,призма,cry
     for (const [b0, b1] of BL) {
     const M = new Float32Array(b1 - b0), D = new Float32Array(b1 - b0);
     for (let i = b0; i < b1; i++) { M[i - b0] = (L[i] + R[i]) * .5; D[i - b0] = (L[i] - R[i]) * .5; }
-    const T0 = performance.now(), hp = biq('hp', 150, .7071, 0); runBq(M, hp, M); runBq(D, hp, D);
+    const T0 = performance.now(), hp = biq('hp', V.hp || 150, .7071, 0); runBq(M, hp, M); runBq(D, hp, D);
     for (const X of [M]) { const hq = biq('hp', 5200, .7071, 0), h = runBq(X, hq); let env = 0; for (let i = 0; i < X.length; i++) { const a = Math.abs(h[i]); env = a > env ? env + .3 * (a - env) : env * .997; const thr = .55, gn = env > thr ? thr / env : 1; X[i] += h[i] * (gn - 1); } }   /* де-эссер: ограничение полосы >5 кГц */
     runBq(M, biq('lp', 8500, .7071, 0), M); runBq(D, biq('lp', 8500, .7071, 0), D);   /* v12: потолок 8,5 кГц (шипящие читаются), выше — без писка */
     vx.tp[0] += performance.now() - T0; if (!S.clean) {   /* v11: искажение только ПАРАЛЛЕЛЬНО (≤25 % мокрого): сухие атаки и согласные остаются чистыми; краш — только по слову crush */
       const mc = S.mcol, ty = mc ? (mc[0] === 'cass' ? 'tape' : mc[0]) : 'soft', a = clampv((mc ? mc[1] : .3) * .5 * (S.P && S.P.dirty ? 1.2 : 1) * (S.P && S.P.soft ? .7 : 1), .15, .5), W = M.slice(); distMatch(ty, a, W, null, .55, .2, { split: 200, pres: .5, exc: .6 });
       if (S.crushBits && S.P && S.P.crush) distMatch('crushn', .3, W, null, .35, .1, { split: 260, pres: .4, exc: .4 }); const wet = S.P && S.P.crush ? .3 : .22; for (let i = 0; i < M.length; i++) M[i] += wet * (W[i] - M[i]); }
+    if (V.rob) { const dl = Math.round(.0021 * SR), cp = M.slice(); for (let i = dl; i < M.length; i++) M[i] = (cp[i] + V.rob * cp[i - dl]) / (1 + V.rob * .6); }   /* v17: тембр C — металлическая гребёнка (роботизированный рэп) */
     voxEQ(M, V);   /* v12: срез «мути» 300 Гц, присутствие 2,8 кГц, мягкий компрессор */
     vx.tp[1] += performance.now() - T0;
     for (let i = b0; i < b1; i++) { const d = du[i], m = M[i - b0] * d, s = D[i - b0] * d; L[i] = m + s; R[i] = m - s; if (Math.abs(m) > 3e-4) { ea += m * m; c++; } }
@@ -11604,7 +11617,7 @@ shine,сияние,glow,свечение,laser,лазер,prism,призма,cry
     for (let i = 0; i < N; i++) { mL[i] = mL[i] * duM[i] + pL[i] * duP[i]; mR[i] = mR[i] * duM[i] + pR[i] * duP[i]; bs[i] *= duB[i]; }
     const voxOn = opts.vox != null ? !!opts.vox : !!P.vox, chopOn = opts.chop != null ? !!opts.chop : !!P.chop; let vx = null, VP = null;
     if (voxOn || chopOn) {   /* v10: вокалоид-голос; параметры хранятся в spec.vox (повтор seed N) */
-      prog(.66, 'Голос…'); await tick(); VP = S.spec && S.spec.vox ? S.spec.vox : voxParams(S); if (opts.voxReg != null) VP.reg = opts.voxReg; if (opts.voxMix != null) VP.mix = opts.voxMix; if (S.spec) S.spec.vox = VP;
+      prog(.66, 'Голос…'); await tick(); VP = S.spec && S.spec.vox ? S.spec.vox : voxParams(S); if (opts.voxTim && VTIMB[opts.voxTim]) { Object.assign(VP, VTIMB[opts.voxTim]); VP.tim = opts.voxTim; } if (opts.voxReg != null) VP.reg = opts.voxReg; if (opts.voxMix != null) VP.mix = opts.voxMix; if (S.spec) S.spec.vox = VP;
       if (voxOn) { const T = opts.txt != null ? String(opts.txt) : (VP.txt && VP.txt.s) || ''; if (/[A-Za-zА-Яа-яЁё]{2}/.test(T)) { let h = 2166136261; for (let i = 0; i < T.length; i++) h = Math.imul(h ^ T.charCodeAt(i), 16777619); VP.txt = { s: T.slice(0, 2400), h: (h >>> 0).toString(16) }; } else if (opts.txt != null) delete VP.txt; }   /* v16: текст пользователя; хранится в spec.vox.txt (повтор seed N) */ const tv0 = performance.now(); vx = voxRender(S, E, VP, N, voxOn, chopOn); vx.tr = performance.now() - tv0; vx.sung = voxOn; vx.chopOn = chopOn; E.vox = vx.notes.map((n) => ({ t: n.t, d: n.d, m: n.m, v: n.vel, k: 'sung' })).concat(vx.chops.map((c) => ({ t: c.t, d: c.x.length / SR, m: c.m, v: .8, k: 'chop', id: c.id })));
     }
     E.fx.push(...planXfx(E, S)); applyFx(E, [mL, mR, bs], S);
@@ -11623,7 +11636,10 @@ shine,сияние,glow,свечение,laser,лазер,prism,призма,cry
       if (opts.keepStems) window.TSL.lastVox = { chops: vx.chops.map((c) => ({ t: c.t, d: c.x.length / SR, id: c.id, kind: c.kind, fx: c.fx, ch: c.ch, sec: c.sec, m: c.m })), notes: vx.notes.map((n) => ({ t: n.t, d: n.d, m: n.m, c: n.c, cc: n.cc, v1: n.v1, v2: n.v2, hook: n.hook, k: n.k, st: n.st, step: n.step, txt: n.txt, syl: n.syl, dbl: n.dbl })), params: VP };
     }
     try { window.TSVIZ && TSVIZ.hook(E, S); } catch (e) { }   /* TS-VIZ: события для визуала */
-    if (S.bd) distMatch(S.bd[0], S.bd[1], dL, dR, .7, .1, { split: 140, pres: .8, exc: .8 }); S.bbus = bassBus(bs, S);   /* v6: цвет шин ударных и 808 */
+    { const hv = ['rage', 'darkphonk', 'glitchcore', 'jump'].includes(S.prof.id) || S.heavy, mt = opts.master;   /* v17: мастер — параметр: Мягко −11,5 / Норм −10,5 (rage и «тяжёлые» −11,5) / Громко −9,5; искажения на музыке мягче, особенно под голосом */
+      S.dtame = (vx ? .6 : .85) * (hv ? .85 : 1); S.mastMud = hv ? 2.5 : 1.5; S.mastRatio = hv ? 2 : 1.7;
+      S.lufsT = opts.lufs != null ? opts.lufs : S.amb ? -13 : mt === 'soft' ? -11.5 : mt === 'loud' ? -9.5 : S.soft ? -11 : hv ? -11.5 : -10.5; }
+    if (S.bd) distMatch(S.bd[0], S.bd[1] * S.dtame, dL, dR, .7, .1, { split: 140, pres: .8, exc: .8 }); S.bbus = bassBus(bs, S);   /* v6: цвет шин ударных и 808 */
     if (opts.keepStems) window.TSL.lastBass = E.bass.map((e) => ({ t: e.t, d: e.d, m: e.m, v: e.v, leg: e.leg }));
     if (opts.keepStems) window.TSL.stems = { bs: bs.slice(), kicks: kicks.slice(), SR };   /* тесты: стем 808 после ducking+искажений */
     S.sweepOn = !!(S.xw && S.xw.sweep && mkR(seed * 77 + 1)() < Math.min(.9, S.xw.sweep * .7)); if (S.sweepOn) busSweep(mL, mR, S);
@@ -11641,7 +11657,7 @@ shine,сияние,glow,свечение,laser,лазер,prism,призма,cry
       const nt = vx.notes.filter((n) => n.hook && n.d >= .1), rat = [];
       for (const n of nt) { const a0 = Math.floor((n.t + .03) * SR), b0 = Math.min(N, Math.floor((n.t + Math.min(n.d, .35)) * SR)); if (b0 - a0 < 400) continue; const vs = new Float32Array(b0 - a0), ms = new Float32Array(b0 - a0); for (let i = 0; i < vs.length; i++) { vs[i] = (vx.L[a0 + i] + vx.R[a0 + i]) * .5 * gM; ms[i] = (dL[a0 + i] + dR[a0 + i]) * .5; }
         const bp = (x) => { const y = runBq(runBq(x, biq('hp', 1000, .7071, 0)), biq('lp', 4000, .7071, 0)); let e = 0; for (let i = 0; i < y.length; i++) e += y[i] * y[i]; return Math.sqrt(e / y.length) + 1e-9; }; rat.push(20 * Math.log10(bp(vs) / bp(ms))); }
-      rat.sort((x, y) => x - y); const med = rat.length ? rat[rat.length >> 1] : 3, ex = clampv(3.0 - med, 0, 3.5); vx.exDb = +ex.toFixed(1); vx.v2m0 = +med.toFixed(1);
+      rat.sort((x, y) => x - y); const med = rat.length ? rat[rat.length >> 1] : 3, ex = clampv(3.0 - med, 0, 3.5) + ((VP && VP.exb) || 0); vx.exDb = +ex.toFixed(1); vx.v2m0 = +med.toFixed(1);
       if (ex > 0) { const k = dbg(ex); for (let i = 0; i < N; i++) { vx.L[i] *= k; vx.R[i] *= k; } } }
     if (vx) { const vl = vx.L, vr = vx.R; { let em = 0, nm = 0, ev = 0, nv = 0; for (const sc of E.secs) if (sc.name === 'hook') for (let i = Math.floor(sc.t0 * SR); i < Math.min(N, Math.floor(sc.t1 * SR)); i += 3) { const m = (dL[i] + dR[i]) * .5, v = (vl[i] + vr[i]) * .5 * gM; em += m * m; nm++; if (Math.abs(v) > 3e-4) { ev += v * v; nv++; } } vx.rel = 10 * Math.log10((ev / Math.max(1, nv)) / (em / Math.max(1, nm)) + 1e-12); }   /* уровень голоса (активные выборки) к миксу хука до мастера, дБ */
       for (let i = 0; i < N; i++) { dL[i] += vl[i] * gM; dR[i] += vr[i] * gM; } if (opts.keepStems) { const st = window.TSL.stems || (window.TSL.stems = { SR }); const o = new Float32Array(N); for (let i = 0; i < N; i++) o[i] = (vl[i] + vr[i]) * .5 * gM; st.vx = o; st.mx = window.TSL.stemsMx.mx; st.wetDry = window.TSL.stemsMx.wetDry; } }   /* голос идёт на ту же шину-баланс, что и музыка (gM): вокал-бас уже выровнен по RMS хука */
@@ -11653,7 +11669,7 @@ shine,сияние,glow,свечение,laser,лазер,prism,призма,cry
       sm += (cur - sm) * (S.amb ? .00006 : .0007); dL[i] *= sm; dR[i] *= sm; }
     const L = dL, Rr = dR; prog(.8, 'Сведение…'); await tick();
     prog(.82, 'Мастер…'); await tick();
-    const mi = master(L, Rr, S, S.amb ? -13 : S.soft ? -11 : -9.5, -.5, E.secs);
+    const mi = master(L, Rr, S, S.lufsT, -.5, E.secs);
     prog(1, 'Готово');
     const instM = { lead: S.lead, hook: S.leadH, hook2: S.leadH2, brk: S.leadB, counter: S.counter, arp: S.arp, pad: S.pad, bass: S.bassL || '-', stab: S.stab || '-' }, inst = {}; for (const k of Object.keys(instM)) inst[k] = rootOf(instM[k]); delete inst.hook2;
     const st = cacheStats(), samples = kit.files.slice();
@@ -11662,7 +11678,7 @@ shine,сияние,glow,свечение,laser,лазер,prism,призма,cry
     info.line = 'seed ' + seed + ' · ' + info.key + ' · ' + S.bpm + ' bpm · ' + 'профиль ' + S.prof.ru + (S.accent ? ' (акцент ' + S.accent + ')' : '') + ' · ДНК ритма k' + S.dna.kA.length + '/h' + S.dna.hb + ' · ' + ' · ' + [rootOf(S.lead), rootOf(S.leadH) !== rootOf(S.lead) ? rootOf(S.leadH) : '', rootOf(S.counter), rootOf(S.pad), rootOf(S.arp)].filter(Boolean).join('/') + ' · 808 ' + S.b8 + ' · fx ' + S.fx.name + (S.distTypes.length ? ' (' + S.distTypes.map((t) => DT_RU[t] || t).join('/') + ')' : '') + (S.crushBits ? ' · краш ' + (S.crushBits[0] === S.crushBits[1] ? S.crushBits[0] : S.crushBits[0] + '–' + S.crushBits[1]) + ' бит' : '') + (S.bw1 ? ' · ярко' : '') + ' · эволюция ' + S.evo.gen + ' · паки ' + S.kit + ' (' + S.packs.length + ') · ' + kit.nBuf + ' сэмплов' + (LIB.stat && LIB.stat.inst.length ? ' · живые: ' + LIB.stat.inst.join('/') : '') + (LIB.stat && LIB.stat.inst.some((n) => n === 'wurli' || n === 'pianet' || n === 'cp80') ? ' · кредит: Greg Sullivan (sullivang.net), CC BY 3.0' : '');
     info.bass = Object.assign(bassStats(E, S), { harmDb: S.bbus && S.bbus.harmDb });
     if (vx) { const ns = vx.notes; info.chop = vx.chopOn ? { n: vx.chops.length, bySec: E.secs.map((s, i) => ({ name: s.name, bars: Math.round((s.t1 - s.t0) / S.spb), n: vx.chops.filter((c) => c.sec === i).length, lim: CHSEC(s, S.spb) })), ids: vx.chops.map((c) => c.id + (c.fx !== 'none' ? '/' + c.fx : '')).join(' '), lv: VP.ch.lv, fsb: VP.ch.fsb, ch: VP.ch } : null;
-    info.vox = { sung: !!vx.sung, chopOn: !!vx.chopOn, reg: VP.reg == null ? 60 : VP.reg, mix: VP.mix == null ? 1 : VP.mix, fs: VP.fs, tf: VP.tf, br: VP.br, vd: VP.vd, sf: VP.sf, lv: VP.lv, harm: VP.harm, verse: VP.verse, n: ns.length, nHook: ns.filter((n) => n.hook).length, syl: ns.slice(0, 16).map((n) => n.syl).join(' '), motif: VP.motif.map((m) => m.c + m.v).join(' '), gv: +vx.gv.toFixed(3), bad: vx.bad, rel: +(vx.rel || 0).toFixed(1), td: Math.round(vx.td || 0), ms: [Math.round(vx.tr), Math.round(vx.tb)].concat((vx.tp || []).map(Math.round)), hookRms: +(20 * Math.log10(vx.rh + 1e-9)).toFixed(1), txt: vx.txi ? Object.assign({ h: VP.txt && VP.txt.h, v2m0: vx.v2m0, exDb: vx.exDb }, vx.txi) : null }; info.line += vx.sung ? ' · голос: вокалоид (fs ' + VP.fs + ', слоги ' + VP.motif.map((m) => m.c + m.v).join('-') + ')' + (vx.chopOn ? ' + нарезка ' + vx.chops.length : '') : ' · нарезка-выкрики ' + vx.chops.length + ' (' + [...new Set(vx.chops.map((c) => c.id))].join('/') + ')'; if (vx.txi) info.line += ' · текст ' + vx.txi.lang + ': ' + vx.txi.lines + ' строк, ' + vx.txi.syl + ' слогов, на бит ' + Math.round(vx.txi.hit * 100) + '% (' + vx.txi.flow + ')'; } else info.vox = null;
+    info.vox = { tim: VP.tim || null, sung: !!vx.sung, chopOn: !!vx.chopOn, reg: VP.reg == null ? 60 : VP.reg, mix: VP.mix == null ? 1 : VP.mix, fs: VP.fs, tf: VP.tf, br: VP.br, vd: VP.vd, sf: VP.sf, lv: VP.lv, harm: VP.harm, verse: VP.verse, n: ns.length, nHook: ns.filter((n) => n.hook).length, syl: ns.slice(0, 16).map((n) => n.syl).join(' '), motif: VP.motif.map((m) => m.c + m.v).join(' '), gv: +vx.gv.toFixed(3), bad: vx.bad, rel: +(vx.rel || 0).toFixed(1), td: Math.round(vx.td || 0), ms: [Math.round(vx.tr), Math.round(vx.tb)].concat((vx.tp || []).map(Math.round)), hookRms: +(20 * Math.log10(vx.rh + 1e-9)).toFixed(1), txt: vx.txi ? Object.assign({ h: VP.txt && VP.txt.h, v2m0: vx.v2m0, exDb: vx.exDb }, vx.txi) : null }; info.line += vx.sung ? ' · голос: вокалоид (fs ' + VP.fs + ', слоги ' + VP.motif.map((m) => m.c + m.v).join('-') + ')' + (vx.chopOn ? ' + нарезка ' + vx.chops.length : '') : ' · нарезка-выкрики ' + vx.chops.length + ' (' + [...new Set(vx.chops.map((c) => c.id))].join('/') + ')'; if (vx.txi) info.line += ' · текст ' + vx.txi.lang + ': ' + vx.txi.lines + ' строк, ' + vx.txi.syl + ' слогов, на бит ' + Math.round(vx.txi.hit * 100) + '% (' + vx.txi.flow + ')'; } else info.vox = null;
     info.sem = { top: P.sem.top, unmatched: P.sem.unm, n: P.sem.n, s: +P.sem.s.toFixed(2), bpm: P.sem.bpm && P.sem.bpm.map(Math.round), modes: P.sem.modes.slice(0, 3).map((x) => x[0]), drum: P.sem.drum, fam: P.sem.fam, remote: !!SEM.remote, mood: P.sem.mood };
     const isSmp = (nm) => { if (!nm) return null; const lf = leaves(nm).filter((x) => PRE[x.n].eng === 'lib'); if (!lf.length) return 'synth'; return lf.some((x) => LIB.stat && LIB.stat.inst.indexOf(PRE[x.n].lib) >= 0) ? 'sample' : 'fb'; };   /* v15: что реально играет — сэмпл lib или синтез-замена */
     info.instReq = { src: { lead: isSmp(S.lead), hook: isSmp(S.leadH), counter: isSmp(S.counter), arp: isSmp(S.arp), stab: isSmp(S.stab), bass: isSmp(S.bassL) }, words: P.instInfo.words, roles: P.inst, label: P.instInfo.label, amb: !!P.amb, nodrums: !!P.nodrums, drone: !!S.drone, got: { lead: rootOf(S.lead), hook: rootOf(S.leadH), brk: rootOf(S.leadB), counter: rootOf(S.counter), arp: rootOf(S.arp), pad: rootOf(S.pad), stab: S.stab ? rootOf(S.stab) : null, bass: S.bassL ? rootOf(S.bassL) : null } };
@@ -11751,7 +11767,7 @@ shine,сияние,glow,свечение,laser,лазер,prism,призма,cry
     msg.textContent = pre + 'Собираю локально…';
     try {
       const dv = ls('ts_ldirt', 'norm'), lvx = ls('ts_lvox', 'off'), dw = (dv === 'clean' ? ' clean' : dv === 'hard' ? ' distort dirty crunch' : '') + (lvx === 'voc' || lvx === 'vc' || lvx === 'txt' ? ' vocaloid' : '') + (lvx === 'chop' || lvx === 'vc' ? ' chop' : '');   /* v7: чипы «Грязь» просто добавляют слова к подсказке (норм = по профилю) */
-      const r = await TSL.generate(prompt + dw, { txt: (lvx === 'voc' || lvx === 'vc' || lvx === 'txt') ? ls('ts_ltext', '') : '', onProgress: (p, m) => { if (tok === LM.tok) msg.textContent = pre + 'Локально: ' + String(m).replace('…', '') + ' ' + Math.round(p * 100) + '%'; } });
+      const r = await TSL.generate(prompt + dw, { txt: (lvx === 'voc' || lvx === 'vc' || lvx === 'txt') ? ls('ts_ltext', '') : '', master: ls('ts_lmast', 'norm'), voxTim: ls('ts_ltim', '') || null, onProgress: (p, m) => { if (tok === LM.tok) msg.textContent = pre + 'Локально: ' + String(m).replace('…', '') + ' ' + Math.round(p * 100) + '%'; } });
       if (tok !== LM.tok) return;
       const wav = TSL.wavBlob(r.L, r.R); if (CLOUD.url) URL.revokeObjectURL(CLOUD.url); CLOUD.url = URL.createObjectURL(wav); LM.wav = wav;
       CLOUD.local = true; CLOUD.seed = r.info.seed; CLOUD.genre = r.info.genre; CLOUD.prompt = prompt; CLOUD.own = ''; CLOUD.blob = null;
@@ -11788,6 +11804,7 @@ shine,сияние,glow,свечение,laser,лазер,prism,призма,cry
     document.querySelectorAll('#modeLoc button').forEach((b) => { b.onclick = () => { LM.mode = b.dataset.v; ss('ts_mode', LM.mode); applyMode(); }; });
     const vrow = $('#voxLocRow'), tarea = $('#txtLoc'); if (vrow) vrow.dataset.vox = ls('ts_lvox', 'off'); if (tarea) { tarea.value = ls('ts_ltext', ''); tarea.oninput = () => ss('ts_ltext', tarea.value); }   /* v16: текст голоса */
     document.querySelectorAll('#voxLoc button').forEach((b) => { b.classList.toggle('on', b.dataset.v === ls('ts_lvox', 'off')); b.onclick = () => { ss('ts_lvox', b.dataset.v); if (vrow) vrow.dataset.vox = b.dataset.v; document.querySelectorAll('#voxLoc button').forEach((x) => x.classList.toggle('on', x === b)); }; });
+    for (const [id, key, def] of [['#mastLoc', 'ts_lmast', 'norm'], ['#timLoc', 'ts_ltim', '']]) document.querySelectorAll(id + ' button').forEach((b) => { b.classList.toggle('on', b.dataset.v === ls(key, def)); b.onclick = () => { ss(key, b.dataset.v); document.querySelectorAll(id + ' button').forEach((x) => x.classList.toggle('on', x === b)); }; });   /* v17: громкость мастера / тембр голоса */
     document.querySelectorAll('#dirtLoc button').forEach((b) => { b.classList.toggle('on', b.dataset.v === ls('ts_ldirt', 'norm')); b.onclick = () => { ss('ts_ldirt', b.dataset.v); document.querySelectorAll('#dirtLoc button').forEach((x) => x.classList.toggle('on', x === b)); }; });
     applyMode();
   }, 0);
