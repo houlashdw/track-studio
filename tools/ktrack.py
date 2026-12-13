@@ -18,9 +18,10 @@ def kaggle_lego_many(qs):
     t0 = time.time(); d = tempfile.mkdtemp()
     slug = 'tsv-' + secrets.token_hex(3); KREF = KU + '/' + slug   # каждый раз новый ноутбук: новая версия старого висела в очереди
     fl = ['job.json']
-    if os.environ.get('TS_REFAB'):   # A/B внутри запуска: нечётные дубли (TS_REFAB=all — все) с референсом тембра (сгенерированный голос P2, не реальный человек), чётные — без
-        rb = base64.b64encode(open(os.environ.get('TS_REF_FILE') or os.path.join(ROOT, 'tools', 'eleven', 'p2_ref.mp3'), 'rb').read()).decode()   # TS_REF_FILE: другой сгенерированный референс (Gemini/MiniMax-вокал), приходит зашифрованным из ветки ref-in
-        qs = [dict(q, ref_b64=rb) if (os.environ['TS_REFAB'] == 'all' or i % 2) else q for i, q in enumerate(qs)]
+    if os.environ.get('TS_REFAB'):   # A/B внутри запуска: нечётные дубли (TS_REFAB=all — все) с референсом тембра (сгенерированный голос P2 или другие сгенерированные вокалы, не реальный человек), чётные — без
+        RF = [f for f in (os.environ.get('TS_REF_FILE') or '').split(',') if f] or [os.path.join(ROOT, 'tools', 'eleven', 'p2_ref.mp3')]   # TS_REF_FILE: список через запятую, дубль i берёт RF[i % n]
+        RB = [base64.b64encode(open(f, 'rb').read()).decode() for f in RF]
+        qs = [dict(q, ref_b64=RB[i % len(RB)]) if (os.environ['TS_REFAB'] == 'all' or i % 2) else q for i, q in enumerate(qs)]
     if qs[0].get('beat_b64'): open(d + '/beat.mp3', 'wb').write(base64.b64decode(qs[0]['beat_b64'])); fl.insert(0, 'beat.mp3')
     json.dump([{k: v for k, v in q.items() if k != 'beat_b64'} for q in qs], open(d + '/job.json', 'w'), ensure_ascii=False)
     if os.path.exists('/tmp/adapters.tar'): shutil.copy('/tmp/adapters.tar', d); fl.append('adapters.tar')   # адаптер голоса едет внутри задания (датасет к ноутбуку подвешивал очередь)
@@ -39,10 +40,11 @@ def kaggle_lego_many(qs):
     def push():
         print(run(['kaggle', 'kernels', 'push', '-p', k])[-300:], flush=True)   # GPU по умолчанию (явный тип T4 висел в очереди)
     push(); time.sleep(30); st = ''
-    while time.time() - t0 < 55 * 60:
+    while time.time() - t0 < float(os.environ.get('TS_KWAIT') or 55) * 60:
         try: st = run(['kaggle', 'kernels', 'status', KREF]).strip().splitlines()[-1]
         except subprocess.CalledProcessError as e: st = 'status? ' + (e.stdout or '')[-100:]
-        print('%4.0f с  %s' % (time.time() - t0, st), flush=True)
+        if st != getattr(kaggle_lego_many, '_st', None) or int(time.time() - t0) % 600 < 20: print('KST %4.0f с  %s' % (time.time() - t0, st), flush=True)
+        kaggle_lego_many._st = st
         if any(x in st.lower() for x in ('complete', 'error', 'cancel')): break
         time.sleep(20)
     o = d + '/out'; os.makedirs(o); subprocess.run(['kaggle', 'kernels', 'output', KREF, '-p', o], capture_output=True, text=True)

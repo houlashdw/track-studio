@@ -633,7 +633,7 @@ def build_track(q, lego_many, pack_dir, smp, work, track, log=lambda m: print(m,
         if win: qq.update(rep_start=win[0], rep_end=win[1])
         def var(i):   # ext_render: A/B внутри запуска (TS_EXT_AB=1): нечётные дубли — язык «unknown» (авто), со второй пары — 50 шагов; TS_CAPS='тег1||тег2' — свои caption по кругу (пресеты рэп-голоса)
             cp = [c.strip() for c in (os.environ.get('TS_CAPS') or '').split('||') if c.strip()]
-            cv = {'caption': cp[i % len(cp)]} if (q.get('ext_render') and cp) else {}
+            nr = max(1, len([f for f in (os.environ.get('TS_REF_FILE') or '').split(',') if f])); cv = {'caption': cp[(i // nr) % len(cp)]} if (q.get('ext_render') and cp) else {}
             if not (q.get('ext_render') and os.environ.get('TS_EXT_AB')): return cv
             return dict(cv, lang='unknown' if i % 2 else V['lang'], steps=50 if i >= 2 else int(q.get('steps', 30)))
         out = lego_many([dict(qq, seed=V['vseed'] + 7919 * i + 104729 * attempt, tries=1 if takes > 1 else 3, **var(i)) for i in range(max(1, takes))])   # с дублями — без пересъёмки каждого

@@ -19,6 +19,7 @@ on:
       rmglue: { description: 'mode=reapermix: TS_GLUE_UP, дБ (порог склейки выше = меньше сжатия)', default: '' }
       rmceil: { description: 'mode=reapermix: TS_CEIL, дБ (потолок лимитера Reaper, по умолчанию -2.0)', default: '' }
       refsrc: { description: 'mode=localbeat: имя референса (файл <имя>.flac из зашифрованной ветки ref-in, tools/enc_in.sh) вместо P2; нужен refab=all', default: '' }
+      kwait: { description: 'ожидание Kaggle, мин (по умолчанию 55; очередь бывает >60)', default: '' }
       caps: { description: 'mode=localbeat: свои caption ACE для дублей по кругу, разделитель ||', default: '' }
       lang: { description: 'mode=localbeat: язык вокала (en/ru/unknown), пусто — ru при своём тексте', default: '' }
       rmdbl: { description: 'mode=reapermix: 1 — подключить дубли (dbl.flac из стемов)', default: '1' }
@@ -35,6 +36,7 @@ jobs:
       TS_TAKES: '${{ inputs.takes }}'
       TS_REFAB: '${{ inputs.refab }}'
       TS_EXT_AB: '${{ inputs.ab }}'
+      TS_KWAIT: '${{ inputs.kwait }}'
       TS_CAPS: '${{ inputs.caps }}'
       TS_LANG: '${{ inputs.lang }}'
       TS_VOXPICK_DIR: /tmp/ts_voxpick
@@ -92,7 +94,8 @@ jobs:
           P=$(openssl pkeyutl -decrypt -inkey /tmp/in.pem -pkeyopt rsa_padding_mode:oaep -in /tmp/rfin/rm_in.key)
           openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in /tmp/rfin/rm_in.enc -pass "pass:$P" | tar -xz -C /tmp/rf
           rm -f /tmp/in.pem; rm -rf /tmp/rfin
-          ffmpeg -v error -y -i "/tmp/rf/${{ inputs.refsrc }}.flac" -ar 44100 -ac 1 -b:a 128k /tmp/ref_in.mp3 && echo "TS_REF_FILE=/tmp/ref_in.mp3" >> $GITHUB_ENV && ls -la /tmp/ref_in.mp3
+          L=""; for n in $(echo "${{ inputs.refsrc }}" | tr ',' ' '); do ffmpeg -v error -y -i "/tmp/rf/$n.flac" -ar 44100 -ac 1 -b:a 128k "/tmp/ref_$n.mp3" && L="$L,/tmp/ref_$n.mp3"; done
+          echo "TS_REF_FILE=${L#,}" >> $GITHUB_ENV; ls -la /tmp/ref_*.mp3
       - name: Стемы для reapermix (ветка rm-in, расшифровка ключом из тома)
         if: inputs.mode == 'reapermix'
         run: |
@@ -125,7 +128,7 @@ jobs:
             for V in on off; do
               case "$FXM" in on) [ $V = off ] && continue;; off) [ $V = on ] && continue;; esac
               if [ $V = off ]; then export TS_FX_OFF=1 TS_TAG=_base; else unset TS_FX_OFF; export TS_TAG=""; fi
-              T0=$(date +%s); python3 tools/ktrack.py "${PACK:-/tmp/nopack/x}" /tmp/tt "$S" "${{ inputs.genre }}" $( [ -f /tmp/lyr_$((I-1)).txt ] && echo /tmp/lyr_$((I-1)).txt || echo /tmp/lyr.txt ) "$ST" 2>&1 | grep -vE "^\s*$" | grep -vE "QUEUED|RUNNING" | tail -60 || echo "seed $S: ошибка"; echo "seed $S ($V): $(( $(date +%s) - T0 )) с"
+              T0=$(date +%s); python3 tools/ktrack.py "${PACK:-/tmp/nopack/x}" /tmp/tt "$S" "${{ inputs.genre }}" $( [ -f /tmp/lyr_$((I-1)).txt ] && echo /tmp/lyr_$((I-1)).txt || echo /tmp/lyr.txt ) "$ST" 2>&1 | grep -vE "^\s*$" | grep -vE "^NOPE$" | tail -60 || echo "seed $S: ошибка"; echo "seed $S ($V): $(( $(date +%s) - T0 )) с"
             done
           done
           ls -la /tmp/tt
