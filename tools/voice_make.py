@@ -27,10 +27,13 @@ def load_beat(beat_dir, bars_pre=2, dur=38., first_v=0):
     return w
 
 
-def fit_voice(w, x, starts=(0, 1, 2, 3), iters=0, log=print):
+def fit_voice(w, x, starts=(0, 1, 2, 3), iters=0, log=print, flow=None, flow_alpha=.5):
     """голос -> по сетке бита: -> (вокал в окне, отчёт). Старты — такты после начала куплета (выбор по DP-стоимости); отсекаем те, где голос (r<=1.3) не влезает до конца окна"""
     G = VG.slot_map(w.ev, w.bpm, 0., w.n / SR); dur = len(x) / SR; ok = [k for k in starts if w.t_verse + k * w.bar + dur * 1.3 + .5 <= w.n / SR] or [0]
-    y, rep, _ = VG.run(x, G, [w.t_verse + k * w.bar for k in ok], w.n, log=log, iters=iters); rep['starts_bars'] = ok; return y, rep, G
+    fl = None
+    if flow:   # шаблоны флоу: блоки по 2 такта от начала куплета / хука (такты окна)
+        fl = dict(spec=flow, alpha=flow_alpha, regions=dict(vb=int(round(w.t_verse / w.bar)), hook_bar=int(round(w.hook[0] / w.bar)) if w.hook else None, n_bars=int(w.n / SR // w.bar)))
+    y, rep, _ = VG.run(x, G, [w.t_verse + k * w.bar for k in ok], w.n, log=log, iters=iters, flow=fl); rep['starts_bars'] = ok; return y, rep, G
 
 
 def mix(w, vox, out, name, vox_mid=4.4, dip=5.0, target=-9.5):
@@ -52,11 +55,12 @@ def stage(w, y, cmode, name, out, log=print, tag=''):
 
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument('--beat', required=True); ap.add_argument('--vox', required=True); ap.add_argument('--out', required=True); ap.add_argument('--color', default='auto', choices=['auto', 'clean', 'mid', 'dirty'])
-    ap.add_argument('--name', default='mix'); ap.add_argument('--bars-pre', type=int, default=2); ap.add_argument('--dur', type=float, default=38.); ap.add_argument('--no-fit', action='store_true'); a = ap.parse_args()
+    ap.add_argument('--name', default='mix'); ap.add_argument('--bars-pre', type=int, default=2); ap.add_argument('--dur', type=float, default=38.); ap.add_argument('--no-fit', action='store_true')
+    ap.add_argument('--flow-template', default=None, help='ID | ID1,ID2 | auto (tools/flow_templates.json)'); ap.add_argument('--flow-alpha', type=float, default=.5); a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True); w = load_beat(a.beat, a.bars_pre, a.dur); x = librosa.load(a.vox, sr=SR, mono=True)[0]; x = x / (np.abs(x).max() + 1e-9) * .8; t0 = time.time()
-    y, grid, G = fit_voice(w, x, log=lambda *q: None); rep = stage(w, y, a.color, a.name, a.out); rep['grid'] = grid; rep['total_s'] = round(time.time() - t0, 1)
+    y, grid, G = fit_voice(w, x, log=lambda *q: None, flow=a.flow_template, flow_alpha=a.flow_alpha); rep = stage(w, y, a.color, a.name, a.out); rep['grid'] = grid; rep['total_s'] = round(time.time() - t0, 1)
     shutil.rmtree(rep.pop('_dir'), ignore_errors=True); json.dump(rep, open(os.path.join(a.out, a.name + '_report.json'), 'w'), indent=1, default=str)
-    print(json.dumps(dict(mix=rep['mix'], color=rep['used_color'], on20_stressed=grid['planned_realized']['on20'], indep_B=grid['after']['B']['on20'], before_B=grid['before']['B']['on20'], secs=rep['total_s'])))
+    print(json.dumps(dict(flow=grid.get('flow_template'), mix=rep['mix'], color=rep['used_color'], on20_stressed=grid['planned_realized']['on20'], indep_B=grid['after']['B']['on20'], before_B=grid['before']['B']['on20'], secs=rep['total_s'])))
 
 
 if __name__ == '__main__': main()

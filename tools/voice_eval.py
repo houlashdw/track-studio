@@ -22,10 +22,10 @@ def corr(a, b):
 
 
 def main():
-    ap = argparse.ArgumentParser(); ap.add_argument('--vox', required=True); ap.add_argument('--out', required=True); ap.add_argument('--beats', required=True); ap.add_argument('--presets', default=''); a = ap.parse_args()
+    ap = argparse.ArgumentParser(); ap.add_argument('--vox', required=True); ap.add_argument('--out', required=True); ap.add_argument('--beats', required=True); ap.add_argument('--presets', default=''); ap.add_argument('--flow-template', default=None); a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True); x = librosa.load(a.vox, sr=SR, mono=True)[0]; x = x / (np.abs(x).max() + 1e-9) * .8; R = {}
     for item in a.beats.split(','):
-        nm, d = item.split('='); t0 = time.time(); w = VM.load_beat(d); y, grid, G = VM.fit_voice(w, x, log=lambda *q: None); r = dict(grid=grid)
+        nm, d = item.split('='); t0 = time.time(); w = VM.load_beat(d); y, grid, G = VM.fit_voice(w, x, log=lambda *q: None, flow=a.flow_template); r = dict(grid=grid)
         for mode, name in (('auto', nm), ('mid', nm + '_ctrl_mid')):
             rep = VM.stage(w, y, mode, name, a.out); shutil.rmtree(rep.pop('_dir'), ignore_errors=True); rep['listen'] = listen(a.out, name); r[mode] = rep
         if a.presets and (a.presets == 'all' or nm in a.presets.split(',')):
