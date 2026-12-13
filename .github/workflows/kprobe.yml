@@ -1,0 +1,40 @@
+name: kprobe
+# проба бесплатных моделей вокала (DiffRhythm, YuE) на Kaggle; очередь общая с ktrack. Результат зашифрован → ветка kprobe-out
+on:
+  workflow_dispatch:
+    inputs:
+      lyr: { description: 'текст, зашифрованный ключом in-key (tools/enc_lyr.py)', default: '' }
+permissions:
+  contents: write
+concurrency: { group: ktrack, cancel-in-progress: false }
+jobs:
+  r:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    env:
+      KAGGLE_USERNAME: '${{ secrets.KAGGLE_USERNAME }}'
+      KAGGLE_KEY: '${{ secrets.KAGGLE_KEY }}'
+      MODAL_TOKEN_ID: '${{ secrets.MODAL_TOKEN_ID }}'
+      MODAL_TOKEN_SECRET: '${{ secrets.MODAL_TOKEN_SECRET }}'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.11' }
+      - run: |
+          pip install -q kaggle six modal
+          case "$KAGGLE_KEY" in KGAT*) echo "KAGGLE_API_TOKEN=$KAGGLE_KEY" >> $GITHUB_ENV;; esac
+      - name: Текст (расшифровка ключом из тома)
+        env: { LYR_ENC: '${{ inputs.lyr }}' }
+        run: |
+          umask 077; modal volume get ts-ace /keys/in.pem /tmp/in.pem >/dev/null
+          python3 -c "import os,base64,subprocess as S; k,e=os.environ['LYR_ENC'].split(':'); open('/tmp/lk','wb').write(base64.b64decode(k)); open('/tmp/le','wb').write(base64.b64decode(e)); p=S.run(['openssl','pkeyutl','-decrypt','-inkey','/tmp/in.pem','-pkeyopt','rsa_padding_mode:oaep','-in','/tmp/lk'],capture_output=True,check=True).stdout; S.run(['openssl','enc','-d','-aes-256-cbc','-pbkdf2','-iter','200000','-in','/tmp/le','-out','/tmp/lyr.txt','-pass','pass:'+p.decode()],check=True)"
+          rm -f /tmp/in.pem /tmp/lk
+      - name: Проба на Kaggle
+        env: { PUSH_URL: 'https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git' }
+        run: mkdir -p /tmp/tt && python3 tools/kprobe.py /tmp/lyr.txt /tmp/tt; ls -la /tmp/tt
+      - name: Шифрование и выдача
+        if: always()
+        run: |
+          mkdir -p /tmp/tt; bash tools/enc_out.sh /tmp/tt o
+          cd o && git init -q -b kprobe-out && git config user.name gha && git config user.email gha@users.noreply.github.com
+          git add -A && git commit -q -m kprobe && git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" kprobe-out
