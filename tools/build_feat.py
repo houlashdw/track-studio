@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Считает дешёвые признаки каждого сэмпла из app/smp и дописывает их в app/smp/index.json (идемпотентно).
 pk — пик дБ, rm — RMS дБ первых 120 мс, dc — спад до -35 дБ от пика (мс), ct — спектральный центроид (Гц), lo — доля энергии <150 Гц,
-br — доля энергии >5 кГц, tn — «тональность» 0..1 (1 − плоскость спектра), g — множитель выравнивания громкости внутри роли.
+br — доля энергии >5 кГц, tn — «тональность» 0..1 (1 − плоскость спектра), bz — 1, если в НЧ-огибающей (ФНЧ 220 Гц ×2, RMS 25 мс) за первые 70 мс два пика (двойной удар внутри сэмпла; v32), g — множитель выравнивания громкости внутри роли.
 Использование: python3 tools/build_feat.py"""
 import json, os, numpy as np, soundfile as sf
 D = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'app', 'smp'); IX = os.path.join(D, 'index.json')
@@ -19,7 +19,16 @@ def feat(x, sr):
     if len(y) >= 3000 and np.abs(y).max() > 1e-3:
         ac = np.correlate(y, y, 'full')[len(y) - 1:]; ac = ac / (ac[0] + 1e-12); lag = np.arange(len(ac)); k2 = (lag > sr / 800) & (lag < sr / 25)
         j = np.argmax(np.where(k2, ac, -1)); hz = sr / j if ac[j] > .6 else 0.
-    return dict(pk=round(20 * np.log10(pk), 1), rm=round(20 * np.log10(rm), 1), dc=int(min(dc, 5000)), ct=int(ct // 10 * 10), lo=round(lo, 2), br=round(br, 2), tn=round(tn, 2)), hz
+    bz = 0
+    try:
+        from scipy.signal import lfilter
+        b_ = 1 - np.exp(-2 * np.pi * 220 / sr); y1 = lfilter([b_], [1, -(1 - b_)], x); y2 = lfilter([b_], [1, -(1 - b_)], y1); h = int(.002 * sr); w2 = int(.025 * sr); cs = np.concatenate([[0], np.cumsum(y2 ** 2)])
+        nn = max(0, (len(y2) - w2) // h); e = np.array([np.sqrt((cs[i * h + w2] - cs[i * h]) / w2) for i in range(nn)]) if nn > 8 else np.zeros(8); g0 = e.max() + 1e-12
+        pkk = [i for i in range(3, len(e) - 3) if e[i] >= e[i - 3:i + 4].max() and e[i] > .2 * g0]
+        for a_, b2 in zip(pkk, pkk[1:]):
+            if (b2 - a_) * h / sr < .07 and e[a_:b2 + 1].min() < .6 * min(e[a_], e[b2]) and e[b2] > .5 * e[a_]: bz = 1; break
+    except Exception: pass
+    return dict(bz=bz, pk=round(20 * np.log10(pk), 1), rm=round(20 * np.log10(rm), 1), dc=int(min(dc, 5000)), ct=int(ct // 10 * 10), lo=round(lo, 2), br=round(br, 2), tn=round(tn, 2)), hz
 R = {}
 for c, v in ix.items():
     if c == '_credits': continue
