@@ -1,0 +1,52 @@
+name: packget
+# сводка пака (только счётчики) и «банк пользователя» (ogg-нарезка). CPU, без Kaggle-GPU. Выход шифруется открытым ключом, ветка packget-out.
+on:
+  workflow_dispatch:
+    inputs:
+      mode: { description: 'summary | bank', default: 'summary' }
+      maxmb: { default: '58' }
+      bars: { default: '4' }
+      stereo: { description: '1 — мелодия стерео', default: '0' }
+permissions:
+  contents: write
+jobs:
+  r:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      KAGGLE_USERNAME: '${{ secrets.KAGGLE_USERNAME }}'
+      KAGGLE_KEY: '${{ secrets.KAGGLE_KEY }}'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.11' }
+      - name: Зависимости
+        run: |
+          sudo apt-get -qq update && sudo apt-get -qq install -y ffmpeg >/dev/null
+          pip install -q numpy soundfile kaggle six
+          case "$KAGGLE_KEY" in KGAT*) echo "KAGGLE_API_TOKEN=$KAGGLE_KEY" >> $GITHUB_ENV;; esac
+      - name: Пак (приватный датасет Kaggle)
+        run: |
+          mkdir -p /tmp/pk && kaggle datasets download "$KAGGLE_USERNAME/ts-pack1" -p /tmp/pk --unzip -q
+          for t in /tmp/pk/*.tar; do [ -f "$t" ] && tar xf "$t" -C /tmp/pk; done
+          P=$(dirname "$(find /tmp/pk -name pack.json | head -1)"); echo "PACK=$P" >> $GITHUB_ENV; echo "файлов: $(ls "$P" | wc -l)"
+      - name: Сводка и банк (в логах только счётчики)
+        run: |
+          mkdir -p /tmp/out
+          A=""; [ "${{ inputs.mode }}" = summary ] && A="--summary-only"; [ "${{ inputs.stereo }}" = 1 ] && A="$A --stereo-mel"
+          python3 tools/bank_build.py --pack "$PACK" --out /tmp/out --max-mb ${{ inputs.maxmb }} --bars ${{ inputs.bars }} $A > /tmp/bb.log 2>&1 || true
+          # в лог — только числа/ошибки, без значений полей пака
+          grep -E "Traceback|Error|error" -A3 /tmp/bb.log | head -20 || true
+          ls -la /tmp/out | head; mkdir -p /tmp/up; cp /tmp/out/summary.json /tmp/out/bank_stats.json /tmp/up/ 2>/dev/null || true
+      - name: Выгрузка (шифр открытым ключом)
+        if: always()
+        run: |
+          bash tools/enc_out.sh /tmp/up o
+          if [ -f /tmp/out/bank.zip ]; then
+            K=$(openssl rand -hex 32); export K
+            printf %s "$K" | openssl pkeyutl -encrypt -pubin -inkey server/out_pub.pem -pkeyopt rsa_padding_mode:oaep -out o/key.bin   # общий ключ на ветку: переписываем, шифруем всё заново
+            rm -f o/*.enc
+            for f in /tmp/up/*.json /tmp/out/bank.zip; do openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -in "$f" -out "o/$(basename "$f").enc" -pass env:K; done
+          fi
+          cd o && git init -q -b packget-out && git config user.name gha && git config user.email gha@users.noreply.github.com
+          git add -A && git commit -q -m pg && git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" packget-out
