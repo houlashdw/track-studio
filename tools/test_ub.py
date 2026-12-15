@@ -8,7 +8,7 @@ from playwright.sync_api import sync_playwright
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.join(HERE, '..', 'app')
 a = sys.argv[1:]; OUT = a[0] if a else '/tmp/ub_out'; os.makedirs(OUT, exist_ok=True)
 def opt(n, d=None): return a[a.index(n) + 1] if n in a else d
-BANK = opt('--bank'); SYNTH = '--synth' in a; SEEDS = [int(x) for x in opt('--seeds', '101,202,303').split(',')]; PROMPTS = opt('--prompts', 'trap|dark phonk|soft piano lofi').split('|'); MP3 = opt('--mp3'); BASE = opt('--base', 'HEAD')
+BANK = opt('--bank'); SYNTH = '--synth' in a; SEEDS = [int(x) for x in opt('--seeds', '101,202,303').split(',')]; PROMPTS = opt('--prompts', 'trap|dark phonk|soft piano lofi').split('|'); MP3 = opt('--mp3'); BASE = opt('--base', 'HEAD'); UBL = opt('--ubl', 'norm')
 def serve(d):
     class Q(http.server.SimpleHTTPRequestHandler):
         def log_message(self, *x, **k): pass
@@ -19,7 +19,7 @@ for n in os.listdir(ROOT):
     if n != 'index.html': os.symlink(os.path.abspath(os.path.join(ROOT, n)), os.path.join(OLD, n))
 open(os.path.join(OLD, 'index.html'), 'wb').write(subprocess.run(['git', '-C', HERE, 'show', f'{BASE}:app/index.html'], capture_output=True, check=True).stdout)
 S2 = serve(OLD); U2 = f'http://127.0.0.1:{S2.server_port}/index.html'
-JS = """async([pr,seed,ub,keep])=>{const B64=(u)=>{let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return btoa(s)};TSL.lastUB=null;const r=await TSL.generate(pr,{seed,noStore:true,ub,keepStems:keep});const b=TSL.wavBlob(r.L,r.R),u=new Uint8Array(await b.arrayBuffer());let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));
+JS = """async([pr,seed,ub,keep,ubl])=>{const B64=(u)=>{let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return btoa(s)};TSL.lastUB=null;const r=await TSL.generate(pr,{seed,noStore:true,ub,keepStems:keep,ubl:ubl||'norm'});const b=TSL.wavBlob(r.L,r.R),u=new Uint8Array(await b.arrayBuffer());let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));
  const lu=keep&&TSL.lastUB?TSL.lastUB.map(x=>({k:x.k,role:x.role,id:x.id,t:x.t,rho:x.rho,b64:B64(new Uint8Array(new Float32Array(x.lay.filter((_,i)=>i%2===0)).buffer))})):null;
  return{info:r.info,b64:btoa(s),lu}}"""
 def wav(b64):
@@ -68,7 +68,7 @@ with sync_playwright() as p:
         rows = []; allb = []
         for pr in PROMPTS:
             for sd in SEEDS:
-                t0 = time.time(); r = pb.evaluate(JS, [pr, sd, True, bool(SYNTH)]); name = f'{pr.replace(" ", "-")}_{sd}'; x, sr = wav(r['b64']); open(f'{OUT}/{name}.wav', 'wb').write(base64.b64decode(r['b64']))
+                t0 = time.time(); r = pb.evaluate(JS, [pr, sd, True, bool(SYNTH), UBL]); name = f'{pr.replace(" ", "-")}_{sd}'; x, sr = wav(r['b64']); open(f'{OUT}/{name}.wav', 'wb').write(base64.b64decode(r['b64']))
                 ro_ = pn.evaluate(JS, [pr, sd, True, False]); xo, _ = wav(ro_['b64']); open(f'{OUT}/{name}_base.wav', 'wb').write(base64.b64decode(ro_['b64']))
                 lu, tp = loud(f'{OUT}/{name}.wav'); lub, tpb = loud(f'{OUT}/{name}_base.wav'); cen, lm, sp = feat(x, sr); ceb, lmb, spb_ = feat(xo, sr); ub = r['info'].get('ub') or {}; bpm = r['info']['bpm'] if 'bpm' in r['info'] else None
                 row = dict(name=name, used=ub.get('used'), layers=[(l['id'], l['k'], l['nb'], l['rho'], l['t'], l['mem']) for l in (ub.get('layers') or [])], ms=r['info']['ms'], ms_base=ro_['info']['ms'], lufs=lu, tp=tp, lufs_base=lub, cen=int(cen), cen_base=int(ceb), clip=int((np.abs(x) > .999).sum()), err=ub.get('err'), ub_ms=(ub.get('ms') or 0) + (ub.get('mix_ms') or 0), line_has=('банк:' in r['info']['line']))
@@ -78,6 +78,13 @@ with sync_playwright() as p:
                         y = np.frombuffer(base64.b64decode(L['b64']), '<f4'); sr2 = sr / 2; ch = pcs(y, sr2); it = [i for i in ub['layers'] if i['id'] == L['id']][0]
                         sc = {(ub['root'] + v) % 12 for v in ub['scale']}; w_in = float(sum(ch[i] for i in sc) / ch.sum()); row['m1_pcs'] = [int(i) for i in np.argsort(-ch)[:4]]; row['m1_in_scale_w'] = round(w_in, 2); row['m1_in_scale'] = w_in >= .5
                         it0 = BI[L['id']]; ex = {(['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'].index(it0['key']) + L['t'] + {'minor': [0, 2, 3, 5, 7, 8, 10], 'major': [0, 2, 4, 5, 7, 9, 11]}[it0['mode']][d]) % 12 for d in (0, 2, 4, 1)}; row['m1_expected_pcs'] = sorted(ex); row['m1_match'] = len(ex & set(int(i) for i in np.argsort(-ch)[:4])); row['m1_ok_pitch'] = row['m1_match'] >= 3; row['m1_t'] = L['t']
+                n_ = min(len(x), len(xo)); a_ = x[:n_].mean(1)[::2]; b_ = xo[:n_].mean(1)[::2]   # нуль-тест на 22 кГц моно
+                row['rel_diff_db'] = round(float(20 * np.log10(np.sqrt(np.mean((a_ - b_) ** 2)) / (np.sqrt(np.mean(b_ ** 2)) + 1e-12) + 1e-12)), 1); row['corr'] = round(float(np.corrcoef(a_, b_)[0, 1]), 3)
+                g_ = float(np.dot(a_, b_) / (np.dot(a_, a_) + 1e-12)); row['rel_diff_gm_db'] = round(float(20 * np.log10(np.sqrt(np.mean((g_ * a_ - b_) ** 2)) / (np.sqrt(np.mean(b_ ** 2)) + 1e-12) + 1e-12)), 1)   # после подгонки общего усиления
+                from scipy.signal import butter, sosfilt
+                sos_ = butter(4, 150, 'hp', fs=sr // 2, output='sos'); ah_ = sosfilt(sos_, a_); bh_ = sosfilt(sos_, b_)   # то же, но выше 150 Гц (бас вне зоны лупов)
+                row['rel_diff_hp150_db'] = round(float(20 * np.log10(np.sqrt(np.mean((ah_ - bh_) ** 2)) / (np.sqrt(np.mean(bh_ ** 2)) + 1e-12) + 1e-12)), 1); row['corr_hp150'] = round(float(np.corrcoef(ah_, bh_)[0, 1]), 3)
+                row['mode'] = ub.get('mode'); row['mel_layers'] = sum(1 for l in (ub.get('layers') or []) if l['role'] == 'mel'); row['nfound'] = ub.get('nfound')
                 rows.append(row); allb.append((lm, lmb, cen, ceb, sp, spb_)); print(json.dumps(row, ensure_ascii=False))
                 if MP3: os.makedirs(MP3, exist_ok=True); subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', f'{OUT}/{name}.wav', '-b:a', '192k', f'{MP3}/{name}.mp3'])
         R['rows'] = rows; R['external_requests'] = nreq[:5]; print('внешние запросы при сборке:', len(nreq))
@@ -91,6 +98,8 @@ with sync_playwright() as p:
                 for j in range(i + 1, len(v)): D.append(float(np.sqrt(np.mean((v[i][0] - v[j][0]) ** 2))))
             c = [z[idx + 2] for z in allb]; return float(np.mean(D)), float(np.std(np.log2(c)))
         d1, c1 = div(0); d0, c0 = div(1); R['diversity'] = dict(spec_dist_before=d0, spec_dist_after=d1, cen_logstd_before=c0, cen_logstd_after=c1, cen_mean_before=int(np.mean([z[3] for z in allb])), cen_mean_after=int(np.mean([z[2] for z in allb])), cent_std_in_time_before=float(np.mean([z[5] for z in allb])), cent_std_in_time_after=float(np.mean([z[4] for z in allb])))
+        mel_ok = [r['name'] for r in rows if r.get('mel_layers')]; R['mel_found'] = f"{len(mel_ok)}/{len(rows)}"; rd = [r['rel_diff_db'] for r in rows]; cr = [r['corr'] for r in rows]
+        R['nulltest'] = dict(rel_hp150_median=float(np.median([r['rel_diff_hp150_db'] for r in rows])), corr_hp150_median=float(np.median([r['corr_hp150'] for r in rows])), rel_diff_median=float(np.median(rd)), corr_median=float(np.median(cr)), rel=rd, corr=cr); print('нуль-тест: rel diff медиана', np.median(rd), 'дБ; корреляция медиана', np.median(cr), '| выше 150 Гц: rel', R['nulltest']['rel_hp150_median'], 'corr', R['nulltest']['corr_hp150_median'], '| лупов-мелодий найдено', R['mel_found'], '| центроиды по сидам', [r['cen'] for r in rows], 'без банка', [r['cen_base'] for r in rows])
         print('разнообразие (до → после):', json.dumps(R['diversity']))
     b.close()
 json.dump(R, open(f'{OUT}/report.json', 'w'), indent=1, default=str); print('ИТОГ:', 'OK' if ok else 'ЕСТЬ ЗАМЕЧАНИЯ')
