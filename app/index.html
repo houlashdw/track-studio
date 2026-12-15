@@ -7,7 +7,7 @@ body.simple [data-tab="fx"], body.simple [data-tab="teach"], body.simple #lyrWra
 </style></head><body>
 <title>Трек Студия</title>
 <!-- TS-OTA -->
-<meta name="ts-version" content="28">
+<meta name="ts-version" content="29">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
@@ -213,7 +213,7 @@ body.clean #make{margin:0;font:600 16px var(--f-body);border-radius:12px;min-hei
 .tgl i::after{content:"";position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;background:var(--mut);transition:transform .15s,background .15s}
 .tgl input:checked+i{background:var(--acc);border-color:var(--acc)}
 .tgl input:checked+i::after{transform:translateX(18px);background:var(--acc-ink)}
-#langRow,#dirtLocRow,#voxLocRow,#mastLocRow,#timLocRow{display:flex;flex-direction:column;gap:8px}
+#langRow,#dirtLocRow,#voxLocRow,#mastLocRow,#timLocRow,#ubRow{display:flex;flex-direction:column;gap:8px}
 .nlab{font-size:13px;color:var(--mut)}
 .nseg{margin:0}
 #result{display:flex;flex-direction:column;gap:12px;margin-top:2px}
@@ -223,7 +223,7 @@ body.clean #make{margin:0;font:600 16px var(--f-body);border-radius:12px;min-hei
 #cover,#coverImg{width:100%;max-width:360px;aspect-ratio:1/1;border-radius:6px;align-self:center;background:#000}#coverImg{object-fit:cover}
 .nrow{display:flex;gap:8px;flex-wrap:wrap}.nrow button{flex:1}
 .seg2{grid-template-columns:repeat(2,1fr)}
-body:not(.localmode) #dirtLocRow,body:not(.localmode) #voxLocRow,body:not(.localmode) #mastLocRow,body:not(.localmode) #timLocRow{display:none}
+body:not(.localmode) #dirtLocRow,body:not(.localmode) #voxLocRow,body:not(.localmode) #mastLocRow,body:not(.localmode) #timLocRow,body:not(.localmode) #ubRow{display:none}
 #txtLoc{width:100%;box-sizing:border-box;background:var(--bg2,#14161c);color:inherit;border:1px solid var(--line,#333);border-radius:8px;padding:8px;font-size:13px;line-height:1.35;font-family:inherit;resize:vertical;min-height:84px}#voxLocRow[data-vox="off"] #txtLoc,#voxLocRow[data-vox="chop"] #txtLoc{display:none}
 body.localmode #langRow,body.localmode #lyrWrap,body.localmode #newOpts .tgl,body.localmode #cloudKey{display:none!important}
 #localInfo{font-size:12px;color:var(--mut);margin:0;word-break:break-word}
@@ -591,6 +591,7 @@ const VOICE_PACK = { rows: 320, ids: ["af_heart", "jf_alpha", "af_sky", "af_jess
         <p class="hint" id="locHint" hidden>Локально: без интернета, CPU. По умолчанию инструментал; «Голос: Вокалоид» добавляет синтетический поющий голос по мелодии (слоги, без слов); «Нарезка» — короткие синтез-выкрики на стыках и в хуке. Живой ИИ-голос — в режиме «Сервер».</p>
         <div id="dirtLocRow"><span class="nlab">Грязь</span><div class="seg3 nseg" id="dirtLoc" role="group" aria-label="Грязь и искажения (локально)"><button type="button" data-v="clean">Чисто</button><button type="button" data-v="norm" class="on">Норм</button><button type="button" data-v="hard">Жёстко</button></div></div>
         <div id="mastLocRow"><span class="nlab">Громкость</span><div class="seg3 nseg" id="mastLoc" role="group" aria-label="Громкость мастера (локально)"><button type="button" data-v="soft">Мягко</button><button type="button" data-v="norm" class="on">Норм</button><button type="button" data-v="loud">Громко</button></div></div>
+        <div id="ubRow"><span class="nlab">Мой банк</span><div class="seg3 nseg seg2" role="group" aria-label="Мой банк лупов (локально)"><button type="button" id="ubImp">Импорт банка</button><button type="button" id="ubClr">Удалить</button><button type="button" id="ubTog" data-v="on" class="on">Использовать</button></div><input type="file" id="ubFile" accept=".zip,application/zip" hidden><p class="hint" id="ubSt">Банк не загружен. Файл bank.zip хранится только на этом телефоне (IndexedDB), никуда не отправляется.</p></div>
         <div id="timLocRow"><span class="nlab">Тембр голоса</span><div class="seg3 nseg seg2" id="timLoc" role="group" aria-label="Тембр голоса (локально)"><button type="button" data-v="" class="on">Авто</button><button type="button" data-v="A">A грудной</button><button type="button" data-v="B">B светлый</button><button type="button" data-v="C">C робот</button></div></div>
         <div id="voxLocRow"><span class="nlab">Голос</span><div class="seg3 nseg seg2" id="voxLoc" role="group" aria-label="Голос (локально)"><button type="button" data-v="off" class="on">Нет</button><button type="button" data-v="voc">Вокалоид</button><button type="button" data-v="chop">Нарезка</button><button type="button" data-v="vc">Вокалоид + нарезка</button><button type="button" data-v="txt">Рэп / Текст</button></div><textarea id="txtLoc" rows="6" spellcheck="false" placeholder="Текст для голоса (режимы «Вокалоид» и «Рэп / Текст»). Строки куплета — по одной на строку; пустая строка или [hook] / [припев] — начало хука, [verse] / [куплет] — куплет. Без хука последние строки станут хуком. Ударение: заглавная гласная (дОма) или ё. Пусто — голос поёт слоги."></textarea></div>
         <label class="tgl" for="instrOn"><input type="checkbox" id="instrOn"><i></i><span>Только инструментал</span></label>
@@ -11722,12 +11723,102 @@ shine,сияние,glow,свечение,laser,лазер,prism,призма,cry
     return Math.sqrt(ea / Math.max(1, c));
   }
 
+  /* ===== v29: «Мой банк» — лупы пользователя (IndexedDB ts-userbank), только код: файлов банка в репо/приложении нет, всё локально, без сетевых запросов ===== */
+  const UB = { meta: null, items: [], pcm: new Map(), off: false };
+  const ubOpen = () => new Promise((res, rej) => { try { const r = indexedDB.open('ts-userbank', 1); r.onupgradeneeded = () => { const d = r.result; if (!d.objectStoreNames.contains('meta')) d.createObjectStore('meta'); if (!d.objectStoreNames.contains('files')) d.createObjectStore('files'); }; r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); r.onblocked = () => rej(new Error('idb blocked')); } catch (e) { rej(e); } });
+  const ubReq = (rq) => new Promise((res, rej) => { rq.onsuccess = () => res(rq.result); rq.onerror = () => rej(rq.error); });
+  async function ubInit(force) {   /* читаем индекс банка (если есть); один раз за сессию */
+    if (UB.inited && !force) return UB.items.length; UB.inited = true; UB.meta = null; UB.items = []; UB.pcm.clear();
+    try { if (!window.indexedDB || window.TS_UB_OFF) return 0; const db = await ubOpen(); const m = await ubReq(db.transaction('meta').objectStore('meta').get('bank')); db.close();
+      if (m && m.v === 1 && Array.isArray(m.items)) { UB.meta = m; UB.items = m.items.filter((x) => x && /^[md]\d{4}$/.test(x.id) && (x.role === 'mel' || x.role === 'drum') && x.bpm > 40 && x.bpm < 260 && x.dur > .3); } } catch (e) { }
+    return UB.items.length;
+  }
+  async function ubInflate(u8) { const ds = new DecompressionStream('deflate-raw'), w = ds.writable.getWriter(); w.write(u8); w.close(); return new Uint8Array(await new Response(ds.readable).arrayBuffer()); }
+  async function ubUnzip(buf) {   /* минимальный ZIP: store и deflate; пути с «..»/абсолютные отвергаем */
+    const u = new Uint8Array(buf), dv = new DataView(buf); let e = -1; for (let i = u.length - 22; i >= Math.max(0, u.length - 70000); i--) if (dv.getUint32(i, true) === 0x06054b50) { e = i; break; }
+    if (e < 0) throw new Error('не ZIP'); const n = dv.getUint16(e + 10, true); let p = dv.getUint32(e + 16, true); const out = new Map(), td = new TextDecoder();
+    for (let k = 0; k < n; k++) { if (dv.getUint32(p, true) !== 0x02014b50) throw new Error('ZIP повреждён'); const meth = dv.getUint16(p + 10, true), cs = dv.getUint32(p + 20, true), nl = dv.getUint16(p + 28, true), xl = dv.getUint16(p + 30, true), cl = dv.getUint16(p + 32, true), lo = dv.getUint32(p + 42, true), nm = td.decode(u.subarray(p + 46, p + 46 + nl)); p += 46 + nl + xl + cl;
+      if (nm.endsWith('/') || nm.indexOf('..') >= 0 || nm[0] === '/') continue; const ln = dv.getUint16(lo + 26, true), lx = dv.getUint16(lo + 28, true), d0 = lo + 30 + ln + lx, raw = u.subarray(d0, d0 + cs);
+      out.set(nm, meth === 0 ? raw : meth === 8 ? await ubInflate(raw) : null); }
+    return out;
+  }
+  async function ubImport(file, onp) {   /* bank.zip → IndexedDB; возвращает число лупов */
+    const z = await ubUnzip(await file.arrayBuffer()), bj = z.get('bank.json'); if (!bj) throw new Error('в архиве нет bank.json');
+    const m = JSON.parse(new TextDecoder().decode(bj)); if (!m || m.v !== 1 || !Array.isArray(m.items)) throw new Error('формат банка не распознан');
+    const items = m.items.filter((x) => x && /^[md]\d{4}$/.test(x.id) && (x.role === 'mel' || x.role === 'drum') && z.get('ogg/' + x.id + '.ogg'));
+    if (!items.length) throw new Error('в банке нет лупов'); const db = await ubOpen();
+    await new Promise((res, rej) => { const tx = db.transaction(['meta', 'files'], 'readwrite'); tx.objectStore('files').clear(); tx.objectStore('meta').put({ v: 1, n: items.length, items, t: Date.now() }, 'bank'); let c = 0; for (const it of items) { const b = z.get('ogg/' + it.id + '.ogg'); tx.objectStore('files').put(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength), it.id); if (onp && ++c % 100 === 0) onp(c / items.length); } tx.oncomplete = () => res(); tx.onerror = () => rej(tx.error); tx.onabort = () => rej(tx.error); });
+    db.close(); await ubInit(true); return items.length;
+  }
+  async function ubClear() { try { const db = await ubOpen(); await new Promise((res, rej) => { const tx = db.transaction(['meta', 'files'], 'readwrite'); tx.objectStore('files').clear(); tx.objectStore('meta').clear(); tx.oncomplete = () => res(); tx.onerror = () => rej(tx.error); }); db.close(); } catch (e) { } await ubInit(true); }
+  async function ubPcm(id) {   /* декодирование одного лупа в моно Float32 (кэш на сессию) */
+    if (UB.pcm.has(id)) return UB.pcm.get(id); const db = await ubOpen(); let ab; try { ab = await ubReq(db.transaction('files').objectStore('files').get(id)); } finally { db.close(); } if (!ab) return null;
+    const a = await new OfflineAudioContext(1, 1, SR).decodeAudioData(ab.slice(0)); const x = new Float32Array(a.length), c0 = a.getChannelData(0), c1 = a.numberOfChannels > 1 ? a.getChannelData(1) : null; for (let i = 0; i < x.length; i++) x[i] = c1 ? (c0[i] + c1[i]) * .5 : c0[i];
+    let y = x; if (a.sampleRate !== SR) { const q = a.sampleRate / SR, n = Math.floor(x.length / q); y = new Float32Array(n); for (let i = 0; i < n; i++) { const p = i * q, j = Math.floor(p), f = p - j; y[i] = x[j] * (1 - f) + (x[j + 1] || 0) * f; } }
+    if (UB.pcm.size > 24) UB.pcm.delete(UB.pcm.keys().next().value); UB.pcm.set(id, y); return y;
+  }
+  const UBPC = { C: 0, 'C#': 1, Db: 1, D: 2, 'D#': 3, Eb: 3, E: 4, F: 5, 'F#': 6, Gb: 6, G: 7, 'G#': 8, Ab: 8, A: 9, 'A#': 10, Bb: 10, B: 11 }, UBSC = { minor: [0, 2, 3, 5, 7, 8, 10], major: [0, 2, 4, 5, 7, 9, 11] };
+  function ubPick(S, seed) {   /* выбор лупов под темп (ресемпл ≤ ±8 %) и лад (сдвиг ≤ ±3 полутона; 6–7 из 7 нот лупа должны лежать в ладе трека) */
+    const R = mkR(seed * 7919 + 29), B = S.spb, T = ((S.root % 12) + 12) % 12, tsc = new Set(S.scale.map((x) => (T + x) % 12)), tMin = S.scale.indexOf(3) >= 0 && S.scale.indexOf(4) < 0, cT = S.dark ? 1500 : 2600;
+    const mel = [], drm = [];
+    for (const it of UB.items) { const nbs = it.role === 'mel' ? [1, 2, 4, 8] : [1, 2, 4];
+      for (const nb of nbs) { const rho = it.dur / (nb * B); if (Math.abs(rho - 1) > .08) continue;
+        if (it.role === 'drum') { drm.push({ it, nb, rho, sc: -9 * Math.abs(rho - 1) + R() * .8 }); continue; }
+        const pk = UBPC[it.key], sh = 12 * Math.log2(rho); if (pk == null) continue; const sc0 = UBSC[it.mode === 'major' ? 'major' : 'minor']; let best = null;
+        for (let t = -3; t <= 3; t++) { let mem = 0; for (const x of sc0) if (tsc.has(((pk + t + x) % 12 + 12) % 12)) mem++; const al = ((pk + t - T) % 12 + 12) % 12 === 0 ? 1 : 0, fam = (it.mode === 'major') === !tMin ? 0 : 1;   /* fam: лады разных наклонностей (минор/мажор) */
+          const sc = mem * 2 + al * 3 - Math.abs(t) * .5 - fam * .8; if (mem >= 6 && (!best || sc > best.sc)) best = { t, mem, sc, al }; }
+        if (!best) continue; const cen = it.cen || 2000; mel.push({ it, nb, rho, t: best.t, mem: best.mem, al: best.al, sc: best.sc - 6 * Math.abs(rho - 1) - .5 * Math.abs(Math.log2(cen / cT)) + R() * 1.1 }); } }
+    mel.sort((a, b) => b.sc - a.sc); drm.sort((a, b) => b.sc - a.sc);
+    const m1 = mel[0] || null, m2 = mel.find((x) => m1 && x.it.id !== m1.it.id && x.nb <= 4 && Math.abs(x.it.cen - m1.it.cen) > 0) || null, d1 = drm[Math.floor(R() * Math.min(3, drm.length))] || null;
+    return { m1, m2: m1 && R() < .7 ? m2 : null, d1: d1 && R() < .75 ? d1 : null };
+  }
+  function ubStretch(x, Lt) {   /* WSOLA: меняет длительность без смены высоты (коэффициент ≈ 0,84…1,19), кадр 2048, шаг 512 */
+    const N = 2048, H = 512, W = new Float32Array(N); for (let i = 0; i < N; i++) W[i] = .5 - .5 * Math.cos(TAU * (i + .5) / N);
+    const out = new Float32Array(Lt), wsum = new Float32Array(Lt), ra = (x.length - N) / Math.max(1, (Lt - N)), SE = 256; let prev = 0;
+    for (let o = 0, k = 0; o + N <= Lt; o += H, k++) { let a = Math.round(k * H * ra);
+      if (k > 0) { const tgt = prev + H; let bj = 0, bv = -1e30; const lo = Math.max(0, a - SE), hi = Math.min(x.length - N, a + SE); for (let j = lo; j <= hi; j += 2) { let c = 0; for (let i = 0; i < 400; i += 2) c += x[j + i] * x[tgt + i]; if (c > bv) { bv = c; bj = j; } } a = bj; }
+      a = Math.max(0, Math.min(x.length - N, a)); for (let i = 0; i < N; i++) { out[o + i] += x[a + i] * W[i]; wsum[o + i] += W[i]; } prev = a; }
+    for (let i = 0; i < Lt; i++) out[i] /= wsum[i] > 1e-3 ? wsum[i] : 1; return out;
+  }
+  function ubFit(x, rho, shift, Lt) {   /* скорость rho (темп под трек) + сдвиг высоты shift полутонов при сохранении темпа: ресемпл q=rho·2^(shift/12), затем WSOLA до Lt */
+    const q = rho * Math.pow(2, shift / 12), n1 = Math.floor((x.length - 3) / q), y = new Float32Array(n1);
+    for (let i = 0; i < n1; i++) { const p = i * q, j = Math.floor(p), f = p - j, a = x[j - 1 < 0 ? 0 : j - 1], b = x[j], c = x[j + 1], d = x[j + 2]; y[i] = b + .5 * f * (c - a + f * (2 * a - 5 * b + 4 * c - d + f * (3 * (b - c) + d - a))); }
+    if (Math.abs(shift) < .03 && Math.abs(n1 - Lt) < 64) { const o = new Float32Array(Lt); o.set(y.subarray(0, Math.min(Lt, n1))); return o; }
+    return n1 < 4096 ? y : ubStretch(y, Lt);
+  }
+  async function ubPrep(S, E, seed) {   /* до рендера: выбрать и подготовить (декодировать, подогнать) лупы */
+    if (!(await ubInit()) || window.TS_UB_OFF) return null; const t0 = performance.now(), pk = ubPick(S, seed); if (!pk.m1 && !pk.d1) return { items: UB.items.length, used: 0, layers: [], ms: 0 };
+    const Lt = (nb) => Math.round(nb * S.spb * SR), layers = [];
+    for (const [key, c] of [['m1', pk.m1], ['m2', pk.m2], ['d1', pk.d1]]) { if (!c) continue; const x = await ubPcm(c.it.id); if (!x || x.length < 8192) continue;
+      const shift = c.it.role === 'mel' ? c.t - 12 * Math.log2(c.rho) : 0, y = ubFit(x, c.rho, c.it.role === 'mel' ? shift : 0, Lt(c.nb)); layers.push({ k: key, id: c.it.id, nb: c.nb, role: c.it.role, rho: +c.rho.toFixed(3), t: c.t || 0, mem: c.mem || 0, pcm: y }); }
+    return { items: UB.items.length, used: layers.length, layers, ms: Math.round(performance.now() - t0) };
+  }
+  function ubMix(U, S, E, mL, mR, dL, dR, snd) {   /* в шины: мелодия-лупы → музыкальная (до сайдчейна), ударные-лупы → бит (только верх); HP/LP, дакинг под лид, уровни по секциям */
+    const N = mL.length, spb = S.spb, hookR = E.secs.filter((c) => c.name === 'hook'), rmsR = (a, secs) => { let s = 0, n = 0; for (const c of secs) for (let i = Math.floor(c.t0 * SR); i < Math.min(a.length, Math.floor(c.t1 * SR)); i += 3) { s += a[i] * a[i]; n++; } return Math.sqrt(s / Math.max(1, n)) + 1e-9; };
+    const refM = rmsR(mL, hookR.length ? hookR : E.secs), refD = rmsR(dL, hookR.length ? hookR : E.secs), ka = 1 - Math.exp(-1 / (.015 * SR)), kr = 1 - Math.exp(-1 / (.14 * SR)), env = new Float32Array(N);
+    let ev = 0; for (let i = 0; i < N; i++) { const a = Math.abs(mL[i] + mR[i]) * .5; ev += (a > ev ? ka : kr) * (a - ev); env[i] = ev; } const er = refM * 1.3, hv = !!S.heavy, br = !!S.dark;
+    const LV = { verse: -9.5, hook: -6.5, break: -8.5, intro: -99, outro: -99 }, LVD = { verse: -14, hook: -10, break: -99, intro: -99, outro: -99 };
+    for (const L of U.layers) { const isM = L.role === 'mel', lay = new Float32Array(N); let x = L.pcm;
+      x = isM ? runBq(runBq(x, biq('hp', hv ? 230 : 170, .7071, 0)), biq('lp', L.k === 'm2' ? 5200 : br ? 6500 : 10000, .7071, 0)) : runBq(runBq(runBq(x, biq('hp', 3600, .7071, 0)), biq('hp', 3600, .7071, 0)), biq('lp', 15000, .7071, 0));   /* ударные-лупы: только верх (хэты/шейкеры), кик/снейр/низ срезаны */
+      let a2 = 0; for (let i = 0; i < x.length; i += 2) a2 += x[i] * x[i]; const lrms = Math.sqrt(a2 / (x.length / 2)) + 1e-9, nL = x.length, fade = Math.floor(.012 * SR);
+      let used = 0;
+      for (let si = 0; si < E.secs.length; si++) { const sc = E.secs[si], nm = sc.name, lv = (isM ? LV : LVD)[nm]; if (lv == null || lv < -90) continue;
+        if (L.k === 'm2' && nm === 'verse') continue; if (!isM && nm === 'verse' && si < 2) continue;
+        const g = Math.pow(10, lv / 20) * (isM ? refM : refD) / lrms * (L.k === 'm2' ? .7 : 1), s0 = Math.floor(sc.t0 * SR), s1 = Math.min(N, Math.floor(sc.t1 * SR));
+        for (let p = s0; p < s1; p += nL) { const m = Math.min(nL, s1 - p); for (let i = 0; i < m; i++) { let w = 1; if (i < fade) w = i / fade; else if (i > m - fade) w = (m - i) / fade; lay[p + i] += x[i] * w * g; } used++; } }
+      if (isM) { const pan = L.k === 'm2' ? .3 : 0, gl = Math.cos((pan + 1) * Math.PI / 4), gr = Math.sin((pan + 1) * Math.PI / 4), dk = L.k === 'm1' ? .5 : .35;
+        for (let i = 0; i < N; i++) { const v = lay[i]; if (!v) continue; const gdk = 1 - dk * Math.min(1, env[i] / er), y = v * gdk; mL[i] += y * gl * 1.414; mR[i] += y * gr * 1.414; snd[i] += y * .1; } }
+      else for (let i = 0; i < N; i++) { const v = lay[i]; if (v) { dL[i] += v; dR[i] += v; } }
+      if (U.keep) (U.dbg || (U.dbg = [])).push({ k: L.k, role: L.role, lay: lay.slice(), id: L.id, t: L.t, rho: L.rho });
+      L.pcm = null; L.active = used; }
+  }
   async function generate(prompt, opts) {
     opts = opts || {}; try { await semInit(); } catch (e) { } const P = parsePrompt(prompt), prog0 = opts.onProgress || (() => { }), t0 = Date.now(), tm = {}; let tl = t0; const prog = (p, m) => { const n = Date.now(); tm[m] = (tm[m] || 0) + n - tl; tl = n; prog0(p, m); };
     const seed = opts.seed != null ? opts.seed : P.seed != null ? P.seed : freshSeed(); if (opts.rootShift) P.rootShift = opts.rootShift | 0;   /* серверный режим localbeat: транспонировать бит под голос, остальное детерминировано */
     const spec = opts.spec || (P.seed != null && !opts.noStore ? specLoad(seed, P) : null);
     await libInit(); await smpInit(); const S = plan(P, seed, { pool: opts.pool, spec }), E = compose(S); assign(E, S); prog(.05, 'Беру ударные…'); await tick();
     const EAg = S.ear && S.ear.on ? S.ear : null, kit = await loadKit(S), N = Math.floor((E.dur + 3.2) * SR); if (!kit.k808.length) S.b8 = 'synth'; CURKIT = kit; await libLoad(S, E); calibGen(S, E); prog(.27, 'Калибровка тембров…');
+    const UBX = opts.ub === false ? null : await ubPrep(S, E, seed).catch(() => null);   /* v29: «Мой банк» (если импортирован; иначе null — всё как раньше) */
     const dL = new Float32Array(N), dR = new Float32Array(N), mL = new Float32Array(N), mR = new Float32Array(N), bs = new Float32Array(N), snd = new Float32Array(N), dsn = new Float32Array(N), pL = new Float32Array(N), pR = new Float32Array(N);
     prog(.1, 'Барабаны…'); await tick();
     const GAIN = { kick: .95, snare: .8, clap: .7, hat: .38, hat2: .36, ohat: .32, perc: .42, perc2: .42, crash: .5 }, kicks = [];
@@ -11747,6 +11838,8 @@ shine,сияние,glow,свечение,laser,лазер,prism,призма,cry
     for (const es of pads.values()) { const ty = rty[es[0].ty], pp = pre(ty); addSt(pL, pR, padChord(pp, es, ty), es[0].t, 0, es[0].send || 0, snd, (es[0].send || 0) * (pp.dly == null ? 1 : pp.dly), dsn); }
     prog(.62, 'Эффекты…'); await tick(); const ntex = renderTex(E, S, kit, mL, mR, dL, dR);
     if (E.sig.length) { const RS = mkR(S.seed * 1597 + 3); for (const ev of E.sig) { const x = sigRender(ev.kind, ev.ms, RS, S.spb), i0 = Math.floor(ev.t * SR), sk = ev.kind === 'sub' || ev.kind === 'zap' ? .12 : .4; for (let i = 0; i < x[0].length; i++) { const j = i0 + i; if (j >= N) break; mL[j] += x[0][i]; mR[j] += x[1][i]; snd[j] += (x[0][i] + x[1][i]) * .5 * sk; } } }   /* v28: сигнатурный звук трека */
+    if (UBX && opts.keepStems) UBX.keep = true;
+    if (UBX && UBX.used) { const tmx = performance.now(); try { ubMix(UBX, S, E, mL, mR, dL, dR, snd); UBX.mixMs = Math.round(performance.now() - tmx); } catch (e) { UBX.err = String(e && e.message || e); } }
     const duM = duckCurve(N, kicks, S.fx.duck, .13, .012), duB = duckCurve(N, kicks, .75, .06, .018), duP = duckCurve(N, kicks, clampv(S.fx.duck + .22, .3, .75), .2, .015);   /* пэд приседает глубже (сайдчейн) */
     for (let i = 0; i < N; i++) { mL[i] = mL[i] * duM[i] + pL[i] * duP[i]; mR[i] = mR[i] * duM[i] + pR[i] * duP[i]; bs[i] *= duB[i]; }
     const voxOn = opts.vox != null ? !!opts.vox : !!P.vox, chopOn = opts.chop != null ? !!opts.chop : !!P.chop; let vx = null, VP = null;
@@ -11816,6 +11909,8 @@ shine,сияние,glow,свечение,laser,лазер,prism,призма,cry
       dur: L.length / SR, ear: EAg ? { intro: EAg.introK, outroTail: EAg.outroTail, sig: EAg.sig.kind + '/' + EAg.sig.per + 'т', nSig: E.sig.length, amb: EAg.amb, amb2: EAg.amb2, ambMs, ambPat: EAg.ambPat, ambDb: ambI, cr: E.hm && E.hm.cr, rc: E.hm && E.hm.rc, hookRange: E.hm && E.hm.range, hookRh: E.hm && E.hm.H.join('.'), progB: S.progB.length } : null, loopPre: P0 / SR, secs: E.secs.map((s) => ({ name: s.name, t0: s.t0, t1: s.t1 })), lufs: mi.lufs, peak: mi.peak, secAdj: mi.secAdj, stems, ms: Date.now() - t0, tm, form: S.form.map((f) => f.name + f.bars).join(' '), samples, nBuf: kit.nBuf, bufMB: +kit.mb.toFixed(2), cache: st, usedHits: used.size, nUsed: used.size, lib: LIB.stat, brkOn: !!kit.brk, rtys: Object.keys(rty).map((k) => rty[k]), kitFiles: samples.join(' ') };
     info.line = 'seed ' + seed + ' · ' + info.key + ' · ' + S.bpm + ' bpm · ' + 'профиль ' + S.prof.ru + (S.accent ? ' (акцент ' + S.accent + ')' : '') + ' · ДНК ритма k' + S.dna.kA.length + '/h' + S.dna.hb + ' · ' + ' · ' + [rootOf(S.lead), rootOf(S.leadH) !== rootOf(S.lead) ? rootOf(S.leadH) : '', rootOf(S.counter), rootOf(S.pad), rootOf(S.arp)].filter(Boolean).join('/') + ' · 808 ' + S.b8 + ' · fx ' + S.fx.name + (S.distTypes.length ? ' (' + S.distTypes.map((t) => DT_RU[t] || t).join('/') + ')' : '') + (S.crushBits ? ' · краш ' + (S.crushBits[0] === S.crushBits[1] ? S.crushBits[0] : S.crushBits[0] + '–' + S.crushBits[1]) + ' бит' : '') + (S.bw1 ? ' · ярко' : '') + ' · эволюция ' + S.evo.gen + ' · паки ' + S.kit + ' (' + S.packs.length + ') · ' + kit.nBuf + ' сэмплов' + (LIB.stat && LIB.stat.inst.length ? ' · живые: ' + LIB.stat.inst.join('/') : '') + (LIB.stat && LIB.stat.inst.some((n) => n === 'wurli' || n === 'pianet' || n === 'cp80') ? ' · кредит: Greg Sullivan (sullivang.net), CC BY 3.0' : '');
     info.bass = Object.assign(bassStats(E, S), { harmDb: S.bbus && S.bbus.harmDb });
+    if (UBX && UBX.dbg) window.TSL.lastUB = UBX.dbg;
+    if (UBX) { info.ub = { bank: UBX.items, used: UBX.used, root: ((S.root % 12) + 12) % 12, scale: S.scale.slice(), bpm: S.bpm, ms: UBX.ms, mix_ms: UBX.mixMs || 0, err: UBX.err || null, layers: UBX.layers.map((l) => ({ id: l.id, role: l.role, k: l.k, nb: l.nb, rho: l.rho, t: l.t, mem: l.mem, active: l.active || 0 })) }; if (UBX.used) info.line += ' · банк: ' + UBX.used + ' ' + (UBX.used === 1 ? 'луп' : UBX.used < 5 ? 'лупа' : 'лупов'); }
     if (vx) { const ns = vx.notes; info.chop = vx.chopOn ? { n: vx.chops.length, bySec: E.secs.map((s, i) => ({ name: s.name, bars: Math.round((s.t1 - s.t0) / S.spb), n: vx.chops.filter((c) => c.sec === i).length, lim: CHSEC(s, S.spb) })), ids: vx.chops.map((c) => c.id + (c.fx !== 'none' ? '/' + c.fx : '')).join(' '), lv: VP.ch.lv, fsb: VP.ch.fsb, ch: VP.ch } : null;
     info.vox = { tim: VP.tim || null, sung: !!vx.sung, chopOn: !!vx.chopOn, reg: VP.reg == null ? 60 : VP.reg, mix: VP.mix == null ? 1 : VP.mix, fs: VP.fs, tf: VP.tf, br: VP.br, vd: VP.vd, sf: VP.sf, lv: VP.lv, harm: VP.harm, verse: VP.verse, n: ns.length, nHook: ns.filter((n) => n.hook).length, syl: ns.slice(0, 16).map((n) => n.syl).join(' '), motif: VP.motif.map((m) => m.c + m.v).join(' '), gv: +vx.gv.toFixed(3), bad: vx.bad, rel: +(vx.rel || 0).toFixed(1), td: Math.round(vx.td || 0), ms: [Math.round(vx.tr), Math.round(vx.tb)].concat((vx.tp || []).map(Math.round)), hookRms: +(20 * Math.log10(vx.rh + 1e-9)).toFixed(1), txt: vx.txi ? Object.assign({ h: VP.txt && VP.txt.h, v2m0: vx.v2m0, exDb: vx.exDb }, vx.txi) : null }; info.line += vx.sung ? ' · голос: вокалоид (fs ' + VP.fs + ', слоги ' + VP.motif.map((m) => m.c + m.v).join('-') + ')' + (vx.chopOn ? ' + нарезка ' + vx.chops.length : '') : ' · нарезка-выкрики ' + vx.chops.length + ' (' + [...new Set(vx.chops.map((c) => c.id))].join('/') + ')'; if (vx.txi) info.line += ' · текст ' + vx.txi.lang + ': ' + vx.txi.lines + ' строк, ' + vx.txi.syl + ' слогов, на бит ' + Math.round(vx.txi.hit * 100) + '% (' + vx.txi.flow + ')'; } else info.vox = null;
     info.sem = { top: P.sem.top, unmatched: P.sem.unm, n: P.sem.n, s: +P.sem.s.toFixed(2), bpm: P.sem.bpm && P.sem.bpm.map(Math.round), modes: P.sem.modes.slice(0, 3).map((x) => x[0]), drum: P.sem.drum, fam: P.sem.fam, remote: !!SEM.remote, mood: P.sem.mood };
@@ -11885,7 +11980,7 @@ shine,сияние,glow,свечение,laser,лазер,prism,призма,cry
     const V = { fs: fs || 1.18, tf: 4800, br: .006, vd: 0, vr: 5.5, jit: .0004, sf: .3, bw: 1, oq: .6 }, r = vxNote(V, { t: 0, d: d || 1, m: midi || 50, vel: .9, c: (ctx && ctx.c) || '', cd: ctx && ctx.c ? VCONS[ctx.c].cd : 0, v1: vow, v2: (ctx && ctx.v2) || null, g0: 0, ph0: 0, dc: 0 }, mkR(5)); return { b64: b64f(r.x), n: r.x.length, i0: Math.floor((ctx && ctx.c ? VCONS[ctx.c].cd : 0) * SR) };
   }
   function distTest(type, a, f0) { const n = SR, l = new Float32Array(n); for (let i = 0; i < n; i++) l[i] = .3 * Math.sin(TAU * f0 * i / SR); const r = l.slice(); distMatch(type, a, l, r, 1, 0); return b64f(l); }
-  window.TSL = { yowJS, genHook, earPlan, sigRender, ambLayer, earBeds, txG2P, txParse, txtPlan, voxSay, voxTest, voxParams, VOW: VOWL, semParse, semInit, SEM, semTok, bassDNA, bassPat, bassBar, BSTY, crushDesc, mutatePreset, mutObj, crossover, poolGet, poolRate, poolAdd, specLoad, rootOf, distTest, DT, regPreset, auditSetup, auditRender, auditDescribe, smpInit, assign, KITC, pickZone, parsePrompt, plan, compose, generate, wavBlob, mp3Blob, lufs, SR, cacheStats, parseInst, PRE, PROFILES, buildGenome, archVec, blendProf, genInst, fpOf, fpDist, histPush, histMin, histLoad, calibName, instBr, isToy, TOYV, ANCH, DIMS, texBed, texRev, texChop, leaves, synthNote, synthSt, ALLP, libInit, libLoad, LIB, vLib, resolveTy, lastInfo: null };
+  window.TSL = { UB, ubInit, ubImport, ubClear, ubPick, ubFit, yowJS, genHook, earPlan, sigRender, ambLayer, earBeds, txG2P, txParse, txtPlan, voxSay, voxTest, voxParams, VOW: VOWL, semParse, semInit, SEM, semTok, bassDNA, bassPat, bassBar, BSTY, crushDesc, mutatePreset, mutObj, crossover, poolGet, poolRate, poolAdd, specLoad, rootOf, distTest, DT, regPreset, auditSetup, auditRender, auditDescribe, smpInit, assign, KITC, pickZone, parsePrompt, plan, compose, generate, wavBlob, mp3Blob, lufs, SR, cacheStats, parseInst, PRE, PROFILES, buildGenome, archVec, blendProf, genInst, fpOf, fpDist, histPush, histMin, histLoad, calibName, instBr, isToy, TOYV, ANCH, DIMS, texBed, texRev, texChop, leaves, synthNote, synthSt, ALLP, libInit, libLoad, LIB, vLib, resolveTy, lastInfo: null };
 })();
 
 </script>
@@ -11906,7 +12001,7 @@ shine,сияние,glow,свечение,laser,лазер,prism,призма,cry
     msg.textContent = pre + 'Собираю локально…';
     try {
       const dv = ls('ts_ldirt', 'norm'), lvx = ls('ts_lvox', 'off'), dw = (dv === 'clean' ? ' clean' : dv === 'hard' ? ' distort dirty crunch' : '') + (lvx === 'voc' || lvx === 'vc' || lvx === 'txt' ? ' vocaloid' : '') + (lvx === 'chop' || lvx === 'vc' ? ' chop' : '');   /* v7: чипы «Грязь» просто добавляют слова к подсказке (норм = по профилю) */
-      const r = await TSL.generate(prompt + dw, { txt: (lvx === 'voc' || lvx === 'vc' || lvx === 'txt') ? ls('ts_ltext', '') : '', master: ls('ts_lmast', 'norm'), voxTim: ls('ts_ltim', '') || null, onProgress: (p, m) => { if (tok === LM.tok) msg.textContent = pre + 'Локально: ' + String(m).replace('…', '') + ' ' + Math.round(p * 100) + '%'; } });
+      const r = await TSL.generate(prompt + dw, { ub: ls('ts_ub', 'on') !== 'off', txt: (lvx === 'voc' || lvx === 'vc' || lvx === 'txt') ? ls('ts_ltext', '') : '', master: ls('ts_lmast', 'norm'), voxTim: ls('ts_ltim', '') || null, onProgress: (p, m) => { if (tok === LM.tok) msg.textContent = pre + 'Локально: ' + String(m).replace('…', '') + ' ' + Math.round(p * 100) + '%'; } });
       if (tok !== LM.tok) return;
       const wav = TSL.wavBlob(r.L, r.R); if (CLOUD.url) URL.revokeObjectURL(CLOUD.url); CLOUD.url = URL.createObjectURL(wav); LM.wav = wav;
       CLOUD.local = true; CLOUD.seed = r.info.seed; CLOUD.genre = r.info.genre; CLOUD.prompt = prompt; CLOUD.own = ''; CLOUD.blob = null;
@@ -11947,6 +12042,11 @@ shine,сияние,glow,свечение,laser,лазер,prism,призма,cry
     document.querySelectorAll('#voxLoc button').forEach((b) => { b.classList.toggle('on', b.dataset.v === ls('ts_lvox', 'off')); b.onclick = () => { ss('ts_lvox', b.dataset.v); if (vrow) vrow.dataset.vox = b.dataset.v; document.querySelectorAll('#voxLoc button').forEach((x) => x.classList.toggle('on', x === b)); }; });
     for (const [id, key, def] of [['#mastLoc', 'ts_lmast', 'norm'], ['#timLoc', 'ts_ltim', '']]) document.querySelectorAll(id + ' button').forEach((b) => { b.classList.toggle('on', b.dataset.v === ls(key, def)); b.onclick = () => { ss(key, b.dataset.v); document.querySelectorAll(id + ' button').forEach((x) => x.classList.toggle('on', x === b)); }; });   /* v17: громкость мастера / тембр голоса */
     document.querySelectorAll('#dirtLoc button').forEach((b) => { b.classList.toggle('on', b.dataset.v === ls('ts_ldirt', 'norm')); b.onclick = () => { ss('ts_ldirt', b.dataset.v); document.querySelectorAll('#dirtLoc button').forEach((x) => x.classList.toggle('on', x === b)); }; });
+    { const st = $('#ubSt'), tg = $('#ubTog'), fi = $('#ubFile'), rf = async () => { const n = await TSL.ubInit(true); const m = TSL.UB.items, nm = m.filter((x) => x.role === 'mel').length; if (st) st.textContent = n ? 'Банк: ' + n + ' лупов (мелодии ' + nm + ', ударные ' + (n - nm) + '). Хранится только на этом телефоне.' : 'Банк не загружен. Файл bank.zip хранится только на этом телефоне (IndexedDB), никуда не отправляется.'; };   /* v29 «Мой банк» */
+      if (tg) { const on = () => ls('ts_ub', 'on') !== 'off'; tg.classList.toggle('on', on()); tg.onclick = () => { ss('ts_ub', on() ? 'off' : 'on'); tg.classList.toggle('on', on()); }; }
+      { const ib = $('#ubImp'); if (ib && fi) ib.onclick = () => fi.click(); }
+      if (fi) fi.onchange = async () => { const f = fi.files && fi.files[0]; if (!f) return; try { if (st) st.textContent = 'Импорт…'; const n = await TSL.ubImport(f, (q) => { if (st) st.textContent = 'Импорт… ' + Math.round(q * 100) + '%'; }); await rf(); if (st) st.textContent += ' Импортировано: ' + n + '.'; } catch (e) { if (st) st.textContent = 'Не вышло: ' + (e && e.message || e); } fi.value = ''; };
+      const cl = $('#ubClr'); if (cl) cl.onclick = async () => { await TSL.ubClear(); await rf(); }; rf().catch(() => { }); }
     applyMode();
   }, 0);
   window.TSLM = LM;
