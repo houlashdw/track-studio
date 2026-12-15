@@ -10041,8 +10041,9 @@ shine,сияние,glow,свечение,laser,лазер,prism,призма,cry
       const g = buildGenome(seed, P, t); g.fp = fpOf(g); g.md = tr0 >= 0 ? 1 : histMin(g.fp, H); if (!G || g.md > G.md) G = g; if (g.md >= THR) { G = g; break; }
     }
     S.genome = G; S.vec = G.v; S.fp = G.fp; S.tr = G.t; S.prof = G.prof; S.genre = G.prof.g; S.userGenre = !!P.genre; S.pgenre = P.genre || null; S.jmp = G.jmp; S.brkg = G.brkg; S.jflav = G.jflav; S.dna = G.dna;
-    S.bpm = Math.round(G.bpm); S.spb = 240 / S.bpm; const sd0 = 60 / S.bpm / 4; S.brkK = Math.max(1, Math.min(3, Math.round(.1818 / sd0))); S.brkRate = .1818 / (S.brkK * sd0); S.brk = G.brkg || (G.v[DI.warm] < .8 && R() < .1 && S.brkRate > .78 && S.brkRate < 1.4);
+    S.bpm = P.ref ? P.ref.bpm : Math.round(G.bpm); S.spb = 240 / S.bpm; const sd0 = 60 / S.bpm / 4; S.brkK = Math.max(1, Math.min(3, Math.round(.1818 / sd0))); S.brkRate = .1818 / (S.brkK * sd0); S.brk = G.brkg || (G.v[DI.warm] < .8 && R() < .1 && S.brkRate > .78 && S.brkRate < 1.4);
     S.mode = G.mode; S.scale = G.scale; S.scaleM = G.scale; S.scaleB = G.scaleB; S.pent = G.pent; S.root = G.root; S.modeRu = G.modeRu; S.progA = G.progA; S.progB = G.progB; S.borA = G.borA; S.borB = G.borB; S.mkind = G.mkind; S.mkindB = G.mkindB;
+    if (P.ref) refKey(S, P.ref);
     S.swing = G.swing; S.lay = G.lay; S.dirt = G.prof.dirt + (P.dark ? .15 : 0) - (P.soft ? .3 : 0); S.dens = G.dens; S.heavy = G.heavy; S.dark = !!P.dark; S.soft = !!P.soft;
     S.lead = G.lead; S.leadH = G.leadH; S.leadB = G.leadB; S.counter = G.counter; S.arp = G.arp; S.pad = G.pad; S.bassL = G.bassL; S.stab = G.stab; S.accent = G.accent; S.nLayers = G.nLayers;
     S.tex = G.prof.tex; S.sem = G.sem; if (G.sem && !P.clean && ((G.sem.tags.vinyl || 0) >= .35 || (G.sem.tags.tape || 0) >= .4)) S.tex = Object.assign({}, S.tex, { bed: 'vinyl' }); S.fx = G.fx; S.dirt = Math.max(.2, S.dirt + S.fx.dirt); S.pal = G.pal; S.wild = G.wild; S.rotKS = R() < .65; S.regL = wpick(R, [[0, 6], [-12, 1.8], [12, 1.6]]); S.regC = wpick(R, [[0, 6], [-12, 1.5], [12, 2]]); S.regA = wpick(R, [[0, 6], [-12, 1.8], [12, 1.8]]); S.regP = wpick(R, [[0, 6], [-12, 3]]); S.bassLow = R() < .5; S.lay1 = { kick: R() < .55, snare: R() < .5, hat: R() < .45 }; if (S.jmp) S.lay1.kick = false;   /* v32: у джампа без кик-слоя (двоил кик) */ S.packs = []; S.kit = '';
@@ -10050,7 +10051,7 @@ shine,сияние,glow,свечение,laser,лазер,prism,призма,cry
     if (S.amb) { S.bdna = Object.assign({}, S.bdna, { style: 'sub', pr: BSTY.sub.slice(), nmin: 2, nmax: 4, mx: 12, sus: .6, dk: .5, rlP: 0, ghP: 0 }); S.heavy = false; S.tex = { bed: S.tex.bed === 'vinyl' ? 'vinyl' : (mkR(seed * 43 + 3)() < .5 ? 'field' : 'air'), rev: 0, chop: 0 }; S.drone = P.inst.P === 'drone' || mkR(seed * 43 + 1)() < .7; }   /* v14: амбиент — без ударных-сайдчейна, длинные ноты, дрон-постель */
     if (S.amb) R(); S.b8 = S.amb ? 'synth' : wpick(R, S.jmp ? [['synth', 4], ['layer', 2], ['sample', 1]] : P.b808 ? [['synth', 1.2], ['sample', 3], ['layer', 3]] : S.dna.pass808 ? [['synth', 2], ['sample', 4], ['layer', 2]] : [['synth', 2.5], ['sample', 4], ['layer', 2.5]]);
     if (S.bdna.style === 'sub' && S.b8 === 'sample') S.b8 = 'layer';   /* длинные ноты: сэмпл один затухает — добавляем синтез с сустейном */
-    S.ear = earPlan(S, P); S.form = makeForm(R, S); evoInit(S, P, ev);
+    S.ear = earPlan(S, P); if (P.ref) { S.ear = { on: false }; S.form = refForm(S, P.ref); S.ref = P.ref; } else S.form = makeForm(R, S); evoInit(S, P, ev); if (P.ref && S.spec) S.spec.ref = { h: P.ref.h, k: P.ref.k };
     return S;
   }
   /* ---------- калибровка уровня сгенерированных инструментов (og): рендерим 3 ноты роли без og и сравниваем RMS с целью (как tools/preset_audit.py --calib) ---------- */
@@ -10078,6 +10079,55 @@ shine,сияние,glow,свечение,laser,лазер,prism,призма,cry
     const db = 10 * Math.log10(q / Math.max(1, b - a) + 1e-14), g = clampv(Math.pow(10, ((CAL_T[r] || -22) - db) / 20), .12, 3.5); OGC.set(ck, g); OGC.set(ck + '#fx', JSON.stringify(p.fx)); p.og = g;
   }
   function calibGen(S, E) { const names = new Set(S.sv.concat([S.counter, S.arp, S.pad, S.stab, S.bassL].filter(Boolean))); for (const nm of names) calibName(nm); }
+
+  /* ---------- v33: пересборка референса. ref = спек из tools/recreate.py analyze: bpm, key, secs (такты, дБ), bars (шаги k/s/h/p по тактам), bass/lead (ноты по тактам), chords, motif.
+     k (0..1): доля тактов/групп, где берём референс (1 = как референс); каркас (bpm, лад, форма, кривая секций) задан всегда. Без ref ничего не меняется. ---------- */
+  function refHash(r) { const t = JSON.stringify([r.bpm, r.nbars, r.key, r.secs, r.chords]); let h = 2166136261; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); }
+  function refPrep(r, k) {
+    const R = Object.assign({}, r); R.k = clampv(k != null ? +k : (r.k != null ? +r.k : 1), 0, 1); R.h = refHash(r); const nb = R.nbars = r.nbars | 0, rr = mkR(parseInt(R.h, 36) % 2147483647 * 7 + 13); R.take = {};
+    for (const g of ['k', 's', 'h', 'p', 'b', 'l', 'c']) R.take[g] = Array.from({ length: nb }, () => R.k >= .999 || rr() < R.k);
+    R.bars = r.bars || []; R.bass = r.bass || []; R.lead = r.lead || []; R.chords = r.chords || [];
+    const wd = r.spectrum && r.spectrum.width_db != null ? r.spectrum.width_db : 0; R.mono = clampv((-12 - wd) / 20, 0, 1) * R.k;   /* референс почти моно → сводим ширину к его */
+    return R;
+  }
+  function refSave(R, r0) { try { lsSet('ts_ref_' + R.h, r0); } catch (e) { } }
+  function refLoad(h) { try { const t = lsGet('ts_ref_' + h); return t && typeof t === 'object' ? t : (t ? JSON.parse(t) : null); } catch (e) { return null; } }
+  function refKey(S, r) {
+    const md = MODES[r.key.mode] ? r.key.mode : 'minor', sc = MODES[md].slice(); S.mode = md; S.scale = sc; S.scaleM = sc; S.scaleB = null; S.pent = null; S.root = ((r.key.root % 12) + 12) % 12; S.modeRu = MODE_RU[md] || md; S.borA = [0]; S.borB = [0];
+    r.cdeg = (r.chords || []).map((pc) => { let bi = 0, bd = 99; sc.forEach((x, i) => { const d = Math.min(((pc - x) % 12 + 12) % 12, ((x - pc) % 12 + 12) % 12); if (d < bd) { bd = d; bi = i; } }); return bi; });
+  }
+  function refForm(S, r) {
+    return r.secs.map((s, i) => { const hook = s.name === 'hook', q = s.db < -3; let nbs = 0; for (let b = s.b0; b < s.b0 + s.bars; b++) if (r.bass[b] && r.bass[b].length) nbs++;
+      return { name: s.name, bars: s.bars, drums: hook ? 'full' : q ? 'light' : 'light2', b808: nbs >= Math.ceil(s.bars / 2), v808: hook ? 3 : 1, mel: hook ? (i % 2 ? 'B2' : 'B') : 'A', lead: true, counter: hook, arp: hook ? 8 : 0, pad: true, big: hook && i === r.secs.length - 1, rdb: s.db }; });
+  }
+  const refChord = (S, bar, d0) => { const r = S.ref; return r && bar < r.nbars && r.take.c[bar] && r.cdeg && r.cdeg[bar] != null ? r.cdeg[bar] : d0; };
+  function refTone(S, L, R) {   /* подгонка спектрального баланса к референсу: доли 7 полос (дБ от суммы), 2 прохода пик-фильтров ≤ ±9 дБ, сила ~k */
+    const tg = S.ref.spectrum.bands, ed = [[20, 60], [60, 150], [150, 400], [400, 1000], [1000, 2500], [2500, 6000], [6000, 11000]], N = L.length, m = new Float32Array(N), kk = Math.min(1, .35 + S.ref.k * .65);
+    for (let i = 0; i < N; i++) m[i] = (L[i] + R[i]) * .5;
+    const meas = () => { const e = ed.map(([lo, hi]) => { let x = runBq(m, biq('hp', lo, .7071, 0)); x = runBq(x, biq('lp', hi, .7071, 0), x); let a = 0; for (let i = 0; i < N; i += 2) a += x[i] * x[i]; return a; }), t = e.reduce((p, c) => p + c, 0) + 1e-12; return e.map((v) => 10 * Math.log10(v / t + 1e-12)); };
+    const b0 = meas(); let cur = b0, last = null;
+    for (let it = 0; it < 2; it++) {
+      const dl = ed.map((_, i) => clampv((tg[i] - cur[i]) * (it ? .7 : .8) * kk, -9, 9)), qs = []; dl.forEach((g, i) => { if (Math.abs(g) < .4) return; const [lo, hi] = ed[i]; qs.push(i === 6 ? biq('hs', 6000, .7071, g) : biq('pk', i === 0 ? 42 : Math.sqrt(lo * hi), i === 0 ? .8 : 1.1, g)); });
+      for (const q of qs) { runBq(L, q, L); runBq(R, q, R); runBq(m, q, m); } cur = meas(); last = dl;
+    }
+    return { before: b0.map((x) => +x.toFixed(1)), after: cur.map((x) => +x.toFixed(1)), target: tg.slice(), gains: last.map((x) => +x.toFixed(1)) };
+  }
+  function refDrums(S, E, dv, d0, bar, kicks, stepT, hook) {   /* такт референса: удары заменяют наши (по группам, с вероятностью k) */
+    const r = S.ref; if (bar >= r.nbars || !r.bars[bar]) return; const T = r.take, rb = r.bars[bar], rm = (ids) => { for (let i = E.drums.length - 1; i >= d0; i--) if (ids.indexOf(E.drums[i].id) >= 0) E.drums.splice(i, 1); };
+    if (T.k[bar]) { rm(['kick']); kicks.length = 0; rb.k.forEach((v, st) => { if (v > 0) { kicks.push(st); dv(stepT(bar, st), 'kick', st === 0 ? 1 : .78 + .2 * v, 1, 0); } }); }
+    if (T.s[bar]) { rm(['snare', 'clap']); rb.s.forEach((v, st) => { if (v > 0) { const t = stepT(bar, st) + S.lay; dv(t, 'snare', .62 + .3 * v); if (hook) dv(t + .004, 'clap', .5 + .2 * v, 1, .1); } }); }
+    if (T.h[bar]) { rm(['hat', 'hat2']); let q = 0; rb.h.forEach((v, st) => { if (v > 0) { dv(stepT(bar, st), 'hat', .3 + .55 * v, 1, ((st * 7) % 5 - 2) * .12).h = q++; } }); }
+    if (T.p[bar]) { rm(['perc', 'perc2']); let q = 0; rb.p.forEach((v, st) => { if (v > 0) { dv(stepT(bar, st), (q % 2) ? 'perc2' : 'perc', .4 + .3 * v, .95 + .1 * ((st * 3) % 4) / 3, ((st * 5) % 7 - 3) * .1).h = q++ + (bar >> 1); } }); }
+  }
+  function refLead(S, bar, jm, hook, own) {   /* ноты лида по такту референса (абсолютные MIDI); пусто в хуке → мотив */
+    const r = S.ref; if (bar >= r.nbars || !r.take.l[bar]) return own; let L = r.lead[bar] || [];
+    if (L.length < 2 && hook && r.motif && r.motif.notes && r.motif.notes.length) { const mb = (((bar - r.motif.start) % r.motif.bars) + r.motif.bars) % r.motif.bars, q = r.motif.notes.filter((n) => n.b === mb); if (q.length) L = q; }
+    return L.map((n) => ({ b: jm, s: n.s, d: n.d, am: clampv(n.m, 50, 92), v: n.s % 4 === 0 ? .92 : .76, rel: 0 }));
+  }
+  function refBass(S, bar, own) {   /* басовая партия такта референса: высоты как есть (≥28), ноты встык — легато */
+    const r = S.ref; if (bar >= r.nbars || !r.take.b[bar]) return own; const N = r.bass[bar] || [];
+    return N.map((n, i) => { let m = n.m; while (m < 28) m += 12; while (m > 46) m -= 12; const nx = N[i + 1]; return { s: n.s, d: Math.max(1, n.d), m, v: .92, leg: !!(nx && nx.s === n.s + n.d && nx.m !== n.m), gl: .06, sus: .15 }; });
+  }
 
   function makeForm(R, S) {
     if (S.amb) {   /* амбиент: плавные секции без обрывов; ударных нет (слова no drums) или редкая мягкая перкуссия; пэд звучит всегда */
@@ -10340,10 +10390,10 @@ shine,сияние,glow,свечение,laser,лазер,prism,призма,cry
     let bar0 = 0, nTrans = 0; const DN = S.dna, dsV = { a: DN.kA, b: DN.kB, hb: DN.hb, rollP: .7 }, dsH = { a: mutKick(R, DN.kB), b: DN.kA, hb: DN.hb === 4 && R() < .35 ? 2 : DN.hb, rollP: 1.2 };
     F.forEach((sec, si) => {
       const nm = sec.name, hook = nm === 'hook', isBrk = nm === 'break', prog = hook ? S.progB : S.progA, ds = hook ? dsH : dsV;
-      E.secs.push({ name: nm, t0: bar0 * spb, t1: (bar0 + sec.bars) * spb, bars: sec.bars, b8: !!sec.b808, db: (S.amb ? TGA : TGT)[nm] + (sec.big ? .4 : 0) });
+      E.secs.push({ name: nm, t0: bar0 * spb, t1: (bar0 + sec.bars) * spb, bars: sec.bars, b8: !!sec.b808, db: (sec.rdb != null ? sec.rdb : (S.amb ? TGA : TGT)[nm]) + (sec.big ? .4 : 0) });
       const nextHook = F[si + 1] && F[si + 1].name === 'hook'; let prevL = null;
       for (let j = 0; j < sec.bars; j++) {
-        const bar = bar0 + j, last = j === sec.bars - 1, first = j === 0, ci = EA && nm === 'outro' ? (((j - sec.bars + 4) % 4) + 4) % 4 : j % prog.length, tz = !!(EA && nm === 'intro' && last), chordRoot = tz ? S.progB[0] : prog[ci], K = (j % 2 === 0 || R() < .4) ? ds.a : ds.b;
+        const bar = bar0 + j, last = j === sec.bars - 1, first = j === 0, ci = EA && nm === 'outro' ? (((j - sec.bars + 4) % 4) + 4) % 4 : j % prog.length, tz = !!(EA && nm === 'intro' && last), chordRoot = refChord(S, bar, tz ? S.progB[0] : prog[ci]), K = (j % 2 === 0 || R() < .4) ? ds.a : ds.b;
         S.scale = ((hook ? S.borB : S.borA)[ci % (hook ? S.borB : S.borA).length] && S.scaleB) ? S.scaleB : S.scaleM;   /* заимствованный аккорд: параллельный лад на такт */
         const d0 = E.drums.length; const sk = hook ? (sec.big ? 3 : 1) : isBrk ? 2 : 0, kicks = [], dv = (t, id, v, r, p, k) => { const ev = { t, id, v, r: r || 1, p: p || 0, k: k == null ? sk : k, b: bar, hk: hook ? 1 : 0 }; E.drums.push(ev); return ev; };   /* sk — слот сэмпла по секции: куплет / хук / брейк / 2-й хук */
         /* --- барабаны --- */
@@ -10381,14 +10431,15 @@ shine,сияние,glow,свечение,laser,лазер,prism,призма,cry
           else if (kind === 'tom') for (let q = 0; q < 4; q++) dv(stepT(bar, 12 + q), 'perc2', .7, 1.35 - .12 * q, (q - 1.5) * .3, (sk + 3) % 4);
           else if (kind === 'snap') { dv(stepT(bar, 14), 'snare', .7, 1, 0, (sk + 1) % 4); dv(stepT(bar, 15), 'clap', .6, 1, 0, (sk + 1) % 4); }
         }
+        if (S.ref) refDrums(S, E, dv, d0, bar, kicks, stepT, hook);
         /* --- мелодия лида --- */
         const occ = new Array(16).fill(0), phr = PH[sec.mel] || PH.A, ph = tz ? PH.B[0] : phr[Math.floor(j / 4) % phr.length], jm = tz ? 0 : j % 4;
         const leadOn = EA ? (nm === 'intro' ? tz : nm === 'outro' ? j < (EA.outroTail === 'echo' ? sec.bars - 1 : 1) : sec.lead && !(sec.mel === 'F' && j >= 2)) : (sec.lead && ph && !(sec.mel === 'F' && j >= 2 && nm !== 'outro'));
         if (leadOn && ph) {
           const hk0 = hook || tz, lo = hk0 ? 62 : 55, hi = hk0 ? 86 : 79, sh = hk0 ? 7 : 0, lp = tz ? S.leadH : S.sv ? S.sv[si] : hook ? S.leadH : isBrk ? S.leadB : S.lead, PR = pre(lp);
-          const ln0 = ph.filter((n) => n.b === jm), ln1 = S.amb ? ((j % 2 === 1 && R() < .5) ? [] : ln0.filter((n, i) => n.s < 12 && i % 2 === 0).map((n) => Object.assign({}, n, { d: Math.min(16 - n.s, Math.max(n.d, 8)) }))) : ln0;   /* амбиент: редкие долгие ноты */
+          const ln0 = ph.filter((n) => n.b === jm), ln1 = S.ref ? refLead(S, bar, jm, hook, ln0) : S.amb ? ((j % 2 === 1 && R() < .5) ? [] : ln0.filter((n, i) => n.s < 12 && i % 2 === 0).map((n) => Object.assign({}, n, { d: Math.min(16 - n.s, Math.max(n.d, 8)) }))) : ln0;   /* амбиент: редкие долгие ноты */
           ln1.forEach((n) => {
-            const rel = n.fin ? stableAbs(n.rel, ND) : n.hk && n.s % 4 === 0 ? snapChord(n.rel, chordRoot, ND) : n.rel, cb = n.hk ? 0 : chordRoot, dg = n.oct ? ND : 0, hiN = n.oct ? hi + 7 : hi; let m = deg2m(S, cb + rel + sh + dg); while (m > hiN) m -= 12; while (m < lo) m += 12; m = snapP(S, m); if (PR.oct) m = Math.min(96, m + PR.oct); m = regShift(lp, m, S.regL);
+            const rel = n.fin ? stableAbs(n.rel, ND) : n.hk && n.s % 4 === 0 ? snapChord(n.rel, chordRoot, ND) : n.rel, cb = n.hk ? 0 : chordRoot, dg = n.oct ? ND : 0, hiN = n.oct ? hi + 7 : hi; let m; if (n.am != null) { m = n.am; if (PR.oct) m = Math.min(96, m + PR.oct); m = regShift(lp, m, S.regL); } else { m = deg2m(S, cb + rel + sh + dg); while (m > hiN) m -= 12; while (m < lo) m += 12; m = snapP(S, m); if (PR.oct) m = Math.min(96, m + PR.oct); m = regShift(lp, m, S.regL); }
             for (let q = n.s; q < Math.min(16, n.s + n.d); q++) occ[q] = 1;
             const ab = bar * 16 + n.s, g0 = (prevL && ab - prevL.e >= 0 && ab - prevL.e <= 1 && Math.abs(prevL.m - m) <= 1 && R() < .3) ? clampv(prevL.m - m, -1, 1) : 0; prevL = { m, e: ab + n.d };   /* портаменто между легато-нотами, живой тайминг и дрейф высоты */
             const tt = Math.max(0, stepT(bar, n.s) + (R() - .5) * .012); E.inst.push({ t: tt, d: n.d * sd * (PR.leg || 1), m, v: n.v * (hook ? 1 : tz ? .78 : .85), vel: n.v, ld: 1, g0, dc: (R() - .5) * 14, ty: lp, p: hook ? 0 : -.08, send: (tz ? .5 : .3) * (PR.snd || 1) });
@@ -10428,6 +10479,7 @@ shine,сияние,glow,свечение,laser,лазер,prism,призма,cry
           const pi = kd === 'hook' ? (v8 >= 3 ? [1, 2, 1, 2] : [0, 1, 0, 2])[j % 4] : kd === 'verse' ? (v8 === 1 ? [0, 1, 0, 1] : [0, 0, 1, 0])[j % 4] : j % 2 ? 1 : 0;
           let bb = bassBar(RB, BX.B, BX.pats[pi % 3], { S, root: chordRoot, next: nextRoot, kicks, occ, hook, last, nextHook, fill: j % 4 === 3 || (last && !nextHook) });
           if (HM && hook && HM.resp && jm % 2 === 1) { const rs = HM.resp; bb = bb.filter((e) => e.s < HM.rc); rs.steps.forEach((st, q) => { const nx = rs.steps[q + 1] != null ? rs.steps[q + 1] : 16; let m = deg2m(S, chordRoot + rs.rels[q]) - 24; while (m > 43) m -= 12; while (m < 31) m += 12; bb.push({ s: st, d: Math.max(1, Math.min(nx - st, 4)), m, v: .95, leg: false, gl: .05, tl: 0, sus: .3, dk: 1 }); }); }   /* call-response: 808 отвечает лиду его хвостом ритма */
+          if (S.ref) bb = refBass(S, bar, bb);
           for (const e of bb) { const t = stepT(bar, Math.floor(e.s)) + (e.s % 1) * sd, m = e.m; E.bass.push({ t, d: e.d * sd * .96, m, v: e.v, leg: e.leg, gl: e.gl, alt: v8 >= 2 ? 1 : 0, sg: si, sus: e.sus, dk: e.dk }); if (S.bassL && (v8 >= 2 || S.bassG)) E.bl.push({ t, d: e.d * sd * .96, m: m + (S.bassLow ? 0 : 12), v: e.v }); }
         }
       }
@@ -10438,7 +10490,7 @@ shine,сияние,glow,свечение,laser,лазер,prism,призма,cry
       bar0 += sec.bars;
     });
     { const ks = E.drums.filter((e) => e.id === 'kick').sort((x, y) => x.t - y.t), drop = new Set(); let pv = null; for (const e of ks) { if (pv && e.t - pv.t < .06) { if (e.v > pv.v) { drop.add(pv); pv = e; } else drop.add(e); } else pv = e; } if (drop.size) E.drums = E.drums.filter((e) => !drop.has(e)); E.kdrop = drop.size; }   /* v32: два кика ближе 60 мс (кик паттерна + кик ролла на одном шаге) — остаётся сильнейший */
-    E.nFill = bassFill(E, S); S.scale = S.scaleM; E.totalBars = bar0; E.dur = bar0 * spb; return E;
+    E.nFill = S.ref ? 0 : bassFill(E, S); S.scale = S.scaleM; E.totalBars = bar0; E.dur = bar0 * spb; return E;
   }
 
   /* ---------- синтез: таблицы волн, голоса ---------- */
@@ -11954,6 +12006,7 @@ shine,сияние,glow,свечение,laser,лазер,prism,призма,cry
     opts = opts || {}; try { await semInit(); } catch (e) { } const P = parsePrompt(prompt), prog0 = opts.onProgress || (() => { }), t0 = Date.now(), tm = {}; let tl = t0; const prog = (p, m) => { const n = Date.now(); tm[m] = (tm[m] || 0) + n - tl; tl = n; prog0(p, m); };
     const seed = opts.seed != null ? opts.seed : P.seed != null ? P.seed : freshSeed(); if (opts.rootShift) P.rootShift = opts.rootShift | 0;   /* серверный режим localbeat: транспонировать бит под голос, остальное детерминировано */
     const spec = opts.spec || (P.seed != null && !opts.noStore ? specLoad(seed, P) : null);
+    if (opts.ref || (spec && spec.ref)) { try { const rr0 = opts.ref || refLoad(spec.ref.h); if (rr0) { P.ref = refPrep(rr0, opts.refk != null ? opts.refk : (spec && spec.ref && spec.ref.k != null ? spec.ref.k : null)); P.bpm = P.ref.bpm; if (!opts.noStore && opts.ref) refSave(P.ref, rr0); } } catch (e) { P.ref = null; } }   /* v33: пересборка референса (статы из tools/recreate.py analyze) */
     await libInit(); await smpInit(); const S = plan(P, seed, { pool: opts.pool, spec }), E = compose(S); assign(E, S); prog(.05, 'Беру ударные…'); await tick();
     const EAg = S.ear && S.ear.on ? S.ear : null, kit = await loadKit(S), N = Math.floor((E.dur + 3.2) * SR); if (!kit.k808.length) S.b8 = 'synth'; CURKIT = kit; const ONLY = opts.ub !== false && opts.ubm === 'only'; let UBO = null, UBOfb = null;   /* v31: «Только банк» — нарезка лупов → сэмплер; нет годного банка → откат в «микс» */
     if (ONLY) { try { const o = await ubOnlyPrep(S, E, seed); if (o.fb) UBOfb = o; else UBO = o; } catch (er) { UBOfb = { fb: 'ошибка: ' + String(er && er.message || er).slice(0, 60), segs: 0, zones: 0 }; } }
@@ -12045,7 +12098,9 @@ shine,сияние,glow,свечение,laser,лазер,prism,призма,cry
       L.set(dL.subarray(Nd - P0, Nd), 0); L.set(dL.subarray(0, Nd), P0); Rr.set(dR.subarray(Nd - P0, Nd), 0); Rr.set(dR.subarray(0, Nd), P0); }
     prog(.8, 'Сведение…'); await tick();
     prog(.82, 'Мастер…'); await tick();
+    if (S.ref && S.ref.spectrum && S.ref.spectrum.bands && opts.refTone !== false) { try { S.ref.tone = refTone(S, L, Rr); } catch (e) { S.ref.tone = { err: String(e) }; } }
     const mi = master(L, Rr, S, S.lufsT, -.5, EAg ? E.secs.map((c) => Object.assign({}, c, { t0: c.t0 + P0 / SR, t1: c.t1 + P0 / SR })) : E.secs); if (EAg) { L = L.slice(P0); Rr = Rr.slice(P0); }
+    if (S.ref && S.ref.mono > .02) { const w = S.ref.mono; for (let i = 0; i < L.length; i++) { const mm = (L[i] + Rr[i]) * .5; L[i] += (mm - L[i]) * w; Rr[i] += (mm - Rr[i]) * w; } }
     prog(1, 'Готово');
     const instM = { lead: S.lead, hook: S.leadH, hook2: S.leadH2, brk: S.leadB, counter: S.counter, arp: S.arp, pad: S.pad, bass: S.bassL || '-', stab: S.stab || '-' }, inst = {}; for (const k of Object.keys(instM)) inst[k] = rootOf(instM[k]); delete inst.hook2;
     const st = cacheStats(), samples = kit.files.slice();
@@ -12065,6 +12120,7 @@ shine,сияние,glow,свечение,laser,лазер,prism,призма,cry
     info.instReq = { src: { lead: isSmp(S.lead), hook: isSmp(S.leadH), counter: isSmp(S.counter), arp: isSmp(S.arp), stab: isSmp(S.stab), bass: isSmp(S.bassL) }, words: P.instInfo.words, roles: P.inst, label: P.instInfo.label, amb: !!P.amb, nodrums: !!P.nodrums, drone: !!S.drone, got: { lead: rootOf(S.lead), hook: rootOf(S.leadH), brk: rootOf(S.leadB), counter: rootOf(S.counter), arp: rootOf(S.arp), pad: rootOf(S.pad), stab: S.stab ? rootOf(S.stab) : null, bass: S.bassL ? rootOf(S.bassL) : null } };
     { const pp = []; if (P.instInfo.label) pp.push(P.instInfo.label); if (P.amb) pp.push('амбиент' + (P.nodrums ? ' без ударных' : ' (редкая перкуссия)') + (S.drone ? ' + дрон' : '')); if (P.sem.top.length) pp.push(P.sem.top.join(' + '));
       if (pp.length || P.sem.unm.length) info.line += ' · понял: ' + (pp.length ? pp.join(' · ') : '—') + (P.sem.unm.length ? ' · шум: ' + P.sem.unm.slice(0, 3).join(', ') : ''); }
+    if (S.ref) info.ref = { h: S.ref.h, k: S.ref.k, bpm: S.ref.bpm, nbars: S.ref.nbars, mono: +S.ref.mono.toFixed(2), tone: S.ref.tone || null, took: ['k', 's', 'h', 'p', 'b', 'l', 'c'].reduce((o, g) => { o[g] = S.ref.take[g].filter(Boolean).length; return o; }, {}) };
     window.TSL.lastInfo = info;
     if (!opts.noStore) { try { poolAdd(S.gene); specSave(seed, P, S.spec); histSave(S.fp); } catch (e) { } }
     return { L, R: Rr, sr: SR, info };
