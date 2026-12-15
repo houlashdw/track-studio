@@ -103,7 +103,8 @@ def build(P, D, O, max_mb, bars, seed, stereo_mel):
     for c in cand:
         k = (c['loop'], c['role'])
         if cnt[k] >= 2: continue
-        cnt[k] += 1; sel.append(c)
+        c['rank'] = cnt[k]; cnt[k] += 1; sel.append(c)
+    sel.sort(key=lambda c: c['rank'])   # сначала по одному куску с каждой лупы (разнообразие), остаток бюджета — вторые куски
     items, total, ids = [], 0, list(range(1, len(sel) + 1)); R.shuffle(ids)
     for c, n in zip(sel, ids):
         seg, sr = c['seg'], c['sr']; sm = seg if seg.ndim == 1 else seg.mean(1)
