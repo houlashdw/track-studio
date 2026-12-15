@@ -11,6 +11,7 @@ from playwright.sync_api import sync_playwright
 HERE = os.path.dirname(os.path.abspath(__file__)); APP = os.path.join(HERE, '..', 'app')
 OUT = sys.argv[1] if len(sys.argv) > 1 and not sys.argv[1].startswith('--') else '/tmp/test_recreate'
 REF = sys.argv[sys.argv.index('--ref') + 1] if '--ref' in sys.argv else None
+BASE = sys.argv[sys.argv.index('--base') + 1] if '--base' in sys.argv else 'origin/main'   # ревизия «до» (после пуша: --base HEAD~1)
 os.makedirs(OUT, exist_ok=True)
 fails = []
 def check(name, ok, info=''):
@@ -39,7 +40,7 @@ def run_page(root, jobs):
 # 1) без ref = origin/main
 head = tempfile.mkdtemp(dir='/dev/shm')
 try:
-    src = subprocess.run(['git', 'show', 'origin/main:app/index.html'], capture_output=True, cwd=HERE, text=True).stdout
+    src = subprocess.run(['git', 'show', BASE + ':app/index.html'], capture_output=True, cwd=HERE, text=True).stdout
     open(os.path.join(head, 'index.html'), 'w').write(src)
     for d in os.listdir(APP):
         if d != 'index.html' and not os.path.exists(os.path.join(head, d)): os.symlink(os.path.abspath(os.path.join(APP, d)), os.path.join(head, d))
