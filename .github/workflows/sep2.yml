@@ -1,0 +1,39 @@
+name: sep2
+# разделение голос/музыка (Demucs) без общего секрета: раннер сам делает пару ключей, публичный кладёт в ветку sep2-pub,
+# ждёт зашифрованный вход в ветке sep2-in (key.bin RSA-OAEP + in.enc AES), результат шифрует server/out_pub.pem -> ветка sep2-out
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  sep:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.11' }
+      - name: Ключи (закрытый остаётся на раннере)
+        run: |
+          umask 077; openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:3072 -out /tmp/k.pem
+          mkdir /tmp/pub; openssl pkey -in /tmp/k.pem -pubout -out /tmp/pub/pub.pem
+          cd /tmp/pub; git init -q -b sep2-pub; git config user.name gha; git config user.email gha@users.noreply.github.com
+          git add -A; git commit -q -m pub; git push -f -q "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" sep2-pub
+      - name: Установка Demucs
+        run: |
+          pip install -q torch==2.6.0 torchaudio==2.6.0 --index-url https://download.pytorch.org/whl/cpu
+          pip install -q demucs soundfile "numpy<2"
+      - name: Ждём вход (до 25 мин)
+        run: |
+          for i in $(seq 1 75); do
+            if git fetch -q origin sep2-in 2>/dev/null; then break; fi; sleep 20
+          done
+          mkdir -p /tmp/in /tmp/a /tmp/out; git archive origin/sep2-in | tar -x -C /tmp/in
+          P=$(openssl pkeyutl -decrypt -inkey /tmp/k.pem -pkeyopt rsa_padding_mode:oaep -in /tmp/in/key.bin)
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in /tmp/in/in.enc -pass "pass:$P" -out /tmp/a/ref.mp3
+          python -m demucs --two-stems=vocals -n htdemucs --mp3 --mp3-bitrate 256 -o /tmp/sep /tmp/a/ref.mp3
+          K=$(openssl rand -hex 32)
+          printf %s "$K" | openssl pkeyutl -encrypt -pubin -inkey server/out_pub.pem -pkeyopt rsa_padding_mode:oaep -out /tmp/out/key.bin
+          for s in vocals no_vocals; do openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -in /tmp/sep/htdemucs/ref/$s.mp3 -out /tmp/out/$s.mp3.enc -pass "pass:$K"; done
+          cd /tmp/out; git init -q -b sep2-out; git config user.name gha; git config user.email gha@users.noreply.github.com
+          git add -A; git commit -q -m out; git push -f -q "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" sep2-out
