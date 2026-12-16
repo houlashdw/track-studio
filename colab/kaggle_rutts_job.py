@@ -54,7 +54,7 @@ for k in [1, 2]:
     for i, t in enumerate(L):
         s.synth(t, f"/kaggle/working/vosk_f{k+1}_{i}.wav", speaker_id=k); print("ok", k, i)
 '''
-for name, code, deps in [('silero', SIL, ''), ('vosk', VOS, 'vosk-tts'), ('kokoro', KOK, 'kokoro ruaccent "torch>=2.6" "torchaudio>=2.6"')]:
+for name, code, deps in [('vosk', VOS, 'vosk-tts tokenizers transformers')]:
     if deps: sh(f'{UV} {deps}')
     open(f'/tmp/job_{name}.py', 'w').write(code)
     res[name] = sh(f'cd /tmp && {PY} /tmp/job_{name}.py 2>&1 | tail -30 | tee {WORK}/{name}.log', check=False)
