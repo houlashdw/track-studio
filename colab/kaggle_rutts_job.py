@@ -9,6 +9,7 @@ def sh(c, check=False):
     print('$', c[:200], flush=True); return subprocess.run(c, shell=True, check=check).returncode
 
 
+sh('apt-get install -y -q espeak-ng >/dev/null 2>&1 || true')
 V = '/tmp/venv'; PY = V + '/bin/python'
 sh(f'{sys.executable} -m pip install -q uv && {sys.executable} -m uv venv {V} --python 3.11 -q')
 UV = f'{sys.executable} -m uv pip install -q --python {PY}'
@@ -21,7 +22,8 @@ import torch, soundfile as sf, json, sys
 sys.path.insert(0, "/tmp")
 from huggingface_hub import hf_hub_download
 REPO = "zaakirio/kokoro-ru"; import shutil
-shutil.copy(hf_hub_download(REPO, "ru_g2p.py"), "/tmp/ru_g2p.py")
+from huggingface_hub import snapshot_download
+d = snapshot_download(REPO, allow_patterns=["ru_g2p.py", "espeak-data/*", "*.txt", "*.json"]); shutil.copy(d + "/ru_g2p.py", "/tmp/ru_g2p.py"); shutil.copytree(d + "/espeak-data", "/tmp/espeak-data", dirs_exist_ok=True)
 from kokoro import KModel
 from ru_g2p import RuG2P
 g2p = RuG2P(); model = KModel(repo_id=REPO, model=hf_hub_download(REPO, "kokoro-ru-v2-base.pth")).eval()
@@ -53,7 +55,7 @@ for k in [0, 1, 2]:
     for i, t in enumerate(L):
         s.synth(t, f"/kaggle/working/vosk_f{k+1}_{i}.wav", speaker_id=k); print("ok", k, i)
 '''
-for name, code, deps in [('kokoro', KOK, 'kokoro ruaccent'), ('vosk', VOS, 'vosk-tts')]:
+for name, code, deps in [('kokoro', KOK, 'kokoro ruaccent')]:
     if deps: sh(f'{UV} {deps}')
     open(f'/tmp/job_{name}.py', 'w').write(code)
     res[name] = sh(f'cd /tmp && {PY} /tmp/job_{name}.py 2>&1 | tail -30 | tee {WORK}/{name}.log', check=False)
