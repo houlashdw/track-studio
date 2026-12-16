@@ -20,3 +20,5 @@ CC BY 3.0 Unported (Creative Commons Attribution 3.0) — КРЕДИТ АВТО�
   Подпись для описания трека: «Electric piano samples: Greg Sullivan (sullivang.net), CC BY 3.0».
   Изменения (требование CC BY): моно-сведение, подрезка, настройка по tune, нормализация, перекодирование в OGG.
 Живые инструменты приложения (приложение само показывает «живые: …» в строке трека; в info.lib.inst — какие банки реально звучали).
+
+vw/ — банк русских слов и слогов (6000 + 210), озвучен Vosk TTS ru 0.9 multi, голос f2 (alphacep/vosk-tts, Apache-2.0); сборка tools/wordbank/build_vw.py.
