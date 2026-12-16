@@ -13,15 +13,20 @@ def sh(c, check=True):
 sh('nvidia-smi --query-gpu=name,memory.total --format=csv || true')
 sh(f'wget -q -O /tmp/job.enc "{os.environ["JOB_URL"]}"')
 sh('openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in /tmp/job.enc -out /tmp/job.tgz -pass env:JOB_PASS && mkdir -p /tmp/job && tar -xzf /tmp/job.tgz -C /tmp/job && ls -la /tmp/job')
-sh('git clone -q --depth 1 https://github.com/Plachta/seed-vc /tmp/svc')
+sh('git clone -q --depth 1 https://github.com/Plachtaa/seed-vc /tmp/svc')
 sh('cd /tmp/svc && git log -1 --format=%H')
-req = [l for l in open('/tmp/svc/requirements.txt').read().splitlines() if l.strip() and not l.lower().startswith(('torch', '--', 'numpy'))]
-open('/tmp/req.txt', 'w').write('\n'.join(req)); print('req', req, flush=True)
-sh(f'{sys.executable} -m pip install -q -r /tmp/req.txt', check=False)
+sh('cat /tmp/svc/requirements.txt', check=False)
+V = '/tmp/venv'; PY = V + '/bin/python'
+sh(f'{sys.executable} -m pip install -q uv && {sys.executable} -m uv venv {V} --python 3.10 -q')
+UV = f'{sys.executable} -m uv pip install -q --python {PY}'
+sh(f'{UV} torch==2.4.0 torchaudio==2.4.0', check=False)
+req = [l for l in open('/tmp/svc/requirements.txt').read().splitlines() if l.strip() and not l.lower().startswith(('torch', '--'))]
+open('/tmp/req.txt', 'w').write('\n'.join(req)); sh(f'{UV} -r /tmp/req.txt', check=False)
+sh(f'cd /tmp/svc && {PY} inference.py --help 2>&1 | tail -40', check=False)
 J = json.load(open('/tmp/job/job.json')); res = []
 for r in J['runs']:
     t = time.time(); od = '/tmp/o_' + r['name']; os.makedirs(od, exist_ok=True)
-    c = (f'cd /tmp/svc && {sys.executable} inference.py --source /tmp/job/{r["src"]} --target /tmp/job/{r["ref"]} --output {od} '
+    c = (f'cd /tmp/svc && {PY} inference.py --source /tmp/job/{r["src"]} --target /tmp/job/{r["ref"]} --output {od} '
          f'--diffusion-steps {r.get("steps", 30)} --length-adjust 1.0 --inference-cfg-rate {r.get("cfg", .7)} --f0-condition True '
          f'--auto-f0-adjust False --semi-tone-shift {r.get("shift", 0)} --fp16 True')
     rc = sh(c + f' > {WORK}/{r["name"]}.log 2>&1', check=False); sh(f'tail -15 {WORK}/{r["name"]}.log', check=False)
