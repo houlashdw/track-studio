@@ -18,12 +18,11 @@ res = {}
 open('/tmp/lines.json', 'w').write(json.dumps(LINES, ensure_ascii=False))
 
 KOK = r'''
-import torch, soundfile as sf, json, sys
-sys.path.insert(0, "/tmp")
+import torch, soundfile as sf, json, sys, os
 from huggingface_hub import hf_hub_download
 REPO = "zaakirio/kokoro-ru"; import shutil
 from huggingface_hub import snapshot_download
-d = snapshot_download(REPO, allow_patterns=["ru_g2p.py", "espeak-data/*", "*.txt", "*.json"]); shutil.copy(d + "/ru_g2p.py", "/tmp/ru_g2p.py"); shutil.copytree(d + "/espeak-data", "/tmp/espeak-data", dirs_exist_ok=True)
+d = snapshot_download(REPO, allow_patterns=["*.py", "espeak-data/*", "*.txt", "*.json", "*.tsv", "data/*"]); sys.path.insert(0, d); print(os.listdir(d))
 from kokoro import KModel
 from ru_g2p import RuG2P
 g2p = RuG2P(); model = KModel(repo_id=REPO, model=hf_hub_download(REPO, "kokoro-ru-v2-base.pth")).eval()
@@ -55,7 +54,7 @@ for k in [0, 1, 2]:
     for i, t in enumerate(L):
         s.synth(t, f"/kaggle/working/vosk_f{k+1}_{i}.wav", speaker_id=k); print("ok", k, i)
 '''
-for name, code, deps in [('kokoro', KOK, 'kokoro ruaccent')]:
+for name, code, deps in [('kokoro', KOK, 'kokoro ruaccent "torch>=2.6" "torchaudio>=2.6"')]:
     if deps: sh(f'{UV} {deps}')
     open(f'/tmp/job_{name}.py', 'w').write(code)
     res[name] = sh(f'cd /tmp && {PY} /tmp/job_{name}.py 2>&1 | tail -30 | tee {WORK}/{name}.log', check=False)
