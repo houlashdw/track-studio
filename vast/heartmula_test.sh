@@ -1,6 +1,9 @@
 #!/bin/bash
 # Vast: тест HeartMuLa 3B (Apache-2.0) на русском тексте. Результаты раздаются по HTTP из /out (порт 8000), инстанс удаляет workflow.
-mkdir -p /out && cd /out && (python3 -m http.server 8000 -d /out > /dev/null 2>&1 &)
+mkdir -p /out && cd /out
+# страховка по времени: максимум 75 мин жизни
+(sleep 4500; pip install -q vastai; vastai destroy instance $CONTAINER_ID --api-key $CONTAINER_API_KEY) > /dev/null 2>&1 &
+(python3 -m http.server 8000 -d /out > /dev/null 2>&1 &)
 exec > /out/log.txt 2>&1; set -x; T0=$(date +%s)
 nvidia-smi --query-gpu=name,memory.total --format=csv
 apt-get update -qq && apt-get install -y -qq ffmpeg git > /dev/null
@@ -31,3 +34,5 @@ for tags in "female vocal,russian,dark,phonk,trap,808,melodic rap" "female vocal
   /v/bin/python -m demucs --two-stems=vocals -n htdemucs -o /tmp/sep /out/hm$i.mp3 > /dev/null 2>&1 && ffmpeg -v error -y -i /tmp/sep/htdemucs/hm$i/vocals.wav -b:a 160k /out/hm${i}_voc.mp3
 done
 echo "{\"total\": $(( $(date +%s) - T0 ))}" > /out/done.json
+# страховка: через 20 мин инстанс удаляет сам себя (ключ инстанса), даже если workflow не забрал результат
+(sleep 1200; pip install -q vastai; vastai destroy instance $CONTAINER_ID --api-key $CONTAINER_API_KEY) &
