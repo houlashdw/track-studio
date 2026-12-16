@@ -8,7 +8,8 @@ exec > /out/log.txt 2>&1; set -x; T0=$(date +%s)
 nvidia-smi --query-gpu=name,memory.total --format=csv
 apt-get update -qq && apt-get install -y -qq ffmpeg git > /dev/null
 pip install -q uv && uv venv /v --python 3.10 -q && git clone -q --depth 1 https://github.com/HeartMuLa/heartlib /hl
-uv pip install -q --python /v/bin/python -e /hl huggingface_hub demucs soundfile
+uv pip install -q --python /v/bin/python -e /hl huggingface_hub demucs soundfile "pyarrow==17.0.0"
+/v/bin/python -c "import torchtune, heartlib" && echo IMPORT_OK
 /v/bin/python - <<'P'
 from huggingface_hub import snapshot_download as s
 s("HeartMuLa/HeartMuLaGen", local_dir="/ck"); s("HeartMuLa/HeartMuLa-oss-3B-happy-new-year", local_dir="/ck/HeartMuLa-oss-3B"); s("HeartMuLa/HeartCodec-oss-20260123", local_dir="/ck/HeartCodec-oss")
