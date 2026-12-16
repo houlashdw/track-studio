@@ -7,7 +7,7 @@ body.simple [data-tab="fx"], body.simple [data-tab="teach"], body.simple #lyrWra
 </style></head><body>
 <title>Трек Студия</title>
 <!-- TS-OTA -->
-<meta name="ts-version" content="36">
+<meta name="ts-version" content="37">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
@@ -11805,31 +11805,33 @@ shine,сияние,glow,свечение,laser,лазер,prism,призма,cry
       a = Math.max(0, Math.min(x.length - N, a)); for (let i = 0; i < N; i++) { out[o + i] += x[a + i] * W[i]; ws[o + i] += W[i]; } prev = a; }
     const y = new Float32Array(Lt); for (let i = 0; i < Lt; i++) y[i] = ws[i] > .05 ? out[i] / ws[i] : out[i]; return y;
   }
-  function vwSing(c, ns, tS, tE, hook, V, st, ok) {
-    const F = vwF0(c.x), h = F.h, nF = F.m.length, f = ns[0], l = ns[ns.length - 1], R = mkR(Math.round(f.t * 1000) + 7);
-    /* разрез перед последним слогом: провал энергии между пиками */
-    let split = 0, onF = Math.floor((c.on || 0) * SR / h); if (ns.length >= 2 && nF > 8) { let k1 = Math.floor(nF * .45); for (let k = k1; k < nF; k++) if (F.e[k] > F.e[k1]) k1 = k; let kv = -1, vmin = 1e9; for (let k = Math.max(onF + 2, Math.floor(nF * .22)); k < k1 - 1; k++) if (F.e[k] < vmin) { vmin = F.e[k]; kv = k; } if (kv > 0 && vmin < F.e[k1] * .75) split = kv * h; }
-    let tSp = l.t - Math.max(.03, l.cd || 0); if (!split || tSp < tS + .06 || tE - tSp < .06) { split = 0; tSp = tE; }
-    const inA = split || c.x.length, inB = c.x.length - inA, oA = (tSp - tS) * SR, oB = (tE - tSp) * SR, rA = clampv(oA / inA, .55, 1.7), rB = inB > 0 ? clampv(oB / inB, .6, 3) : 1;
-    const toOut = (smp) => tS + (smp < inA ? smp * rA : inA * rA + (smp - inA) * rB) / SR;
-    /* цель по времени выхода: ноты слогов (октава к собственному тону слова), подъезд, вибрато */
-    const cm = F.md || c.m;
-    const sc = .35 + .4 * R(), vd = .14 + .1 * R(), vr = 4.9 + .9 * R(), flat = window.TS_VWF != null ? window.TS_VWF : hook ? .9 : .85;
-    const T = (to) => { let j = 0; for (let k = 0; k < ns.length; k++) if (to >= ns[k].t - (ns[k].cd || 0) - .01) j = k; const n = ns[j], s0 = n.t - (n.cd || 0), m = n.m + ok; let v = m;
-      if (j > 0) { const pm = ns[j - 1].m + ok, u = clampv((to - s0 + .01) / .045, 0, 1); v = pm + (m - pm) * u; }
-      if ((n.st || j === 0) && sc > 0) { const u = clampv((to - n.t + .02) / .08, 0, 1); v -= sc * (1 - u); }
-      const e = j === ns.length - 1 ? tE : ns[j + 1].t - (ns[j + 1].cd || 0); if (e - n.t > .34 && to > n.t + .17) v += vd * Math.sin(TAU * vr * (to - n.t - .17)) * clampv((to - n.t - .17) / .2, 0, 1); return v; };
-    const sh = new Float32Array(nF + 2); for (let k = 0; k < nF; k++) { const tv = T(toOut(k * h)), fv = F.m[k]; sh[k] = clampv(fv ? flat * (tv - fv) + (1 - flat) * (tv - cm) : tv - cm, -6, 6); } sh[nF] = sh[nF + 1] = sh[nF - 1] || 0;
-    for (let it = 0; it < 2; it++) for (let k = 1; k < nF - 1; k++) sh[k] = .25 * sh[k - 1] + .5 * sh[k] + .25 * sh[k + 1];
-    /* ресемпл с переменной скоростью (высота), затем растяжка кусков до мест */
-    const x = c.x, y = new Float32Array(Math.ceil(x.length * 1.5) + 8); let pos = 0, o = 0, spY = 0;
-    while (pos < x.length - 3 && o < y.length) { const fk = pos / h, k = Math.floor(fk), fr = fk - k, s_ = sh[Math.min(nF, k)] * (1 - fr) + sh[Math.min(nF, k + 1)] * fr, j = Math.floor(pos), q = pos - j, a = x[j - 1 < 0 ? 0 : j - 1], b = x[j], cc = x[j + 1], d = x[j + 2];
-      y[o] = b + .5 * q * (cc - a + q * (2 * a - 5 * b + 4 * cc - d + q * (3 * (b - cc) + d - a))); if (split && !spY && pos >= split) spY = o; o++; pos += Math.pow(2, s_ / 12); }
-    const Y = y.subarray(0, o); let out;
-    if (split && spY > 64 && o - spY > 64) { const A = vwStretch(Y.subarray(0, spY), Math.round(oA)), B = vwStretch(Y.subarray(spY), Math.round(oB)), xf = Math.min(96, A.length >> 2, B.length >> 2); out = new Float32Array(A.length + B.length - xf); out.set(A); for (let i = 0; i < B.length; i++) { const w = i < xf ? i / xf : 1, p = A.length - xf + i; out[p] = (i < xf ? out[p] * (1 - w) : 0) + B[i] * w; } }
-    else out = vwStretch(Y, Math.round((tE - tS) * SR));
-    const fd = Math.min(out.length >> 2, Math.floor(.006 * SR)); for (let i = 0; i < fd; i++) { out[i] *= i / fd; out[out.length - 1 - i] *= i / fd; }
-    st.rMin = Math.min(st.rMin, rA); st.rMax = Math.max(st.rMax, split ? rB : rA); st.shMax = Math.max(st.shMax, Math.abs(sh[nF >> 1])); st.split = (st.split || 0) + (split ? 1 : 0); return out;
+  function vwSing(c, ns, tS, tE, hook, V, st, ok) {   /* v37: TD-PSOLA — высота меняется без сдвига формант (нет «бурундука»), согласные (глухие кадры) идут 1:1, тянутся только гласные */
+    const F = vwF0(c.x), h = F.h, nF = F.m.length, x = c.x, n = x.length, f = ns[0], R = mkR(Math.round(f.t * 1000) + 7), cm = F.md || c.m || 57;
+    const vo = (i) => { const k = Math.min(nF - 1, Math.floor(i / h)); return F.m[k] > 0; }, f0at = (i) => { const k = Math.min(nF - 1, Math.floor(i / h)); return F.m[k] > 0 ? 440 * Math.pow(2, (F.m[k] - 69) / 12) : 0; };
+    /* метки периодов на гласных: шаг = период, уточнение по пику */
+    const marks = []; for (let i = 0; i < n;) { const f0 = f0at(i); if (!f0) { i += h >> 1; continue; } const P = SR / f0; let j = Math.round(i), bj = j, bv = -1; for (let q = Math.max(0, j - (P >> 2)); q < Math.min(n, j + (P >> 2)); q++) if (Math.abs(x[q]) > bv) { bv = Math.abs(x[q]); bj = q; } if (marks.length && bj <= marks[marks.length - 1] + P * .5) bj = Math.round(marks[marks.length - 1] + P); if (bj >= n) break; marks.push(bj); i = bj + P; }
+    /* карта времени: глухое 1:1, озвонченное растягивается под слот */
+    let Vin = 0; for (let k = 0; k < nF; k++) if (F.m[k] > 0) Vin += h; Vin = Math.min(Vin, n); const Uin = n - Vin, Lo = Math.max(.06, tE - tS) * SR;
+    let ru = 1, rv = Vin > 0 ? (Lo - Uin) / Vin : 1; if (rv < .55) { rv = .55; ru = Math.max(.7, (Lo - Vin * rv) / Math.max(1, Uin)); } rv = Math.min(rv, 2.6);
+    const outOf = new Float32Array(nF + 1); for (let k = 0; k < nF; k++) outOf[k + 1] = outOf[k] + h * (F.m[k] > 0 ? rv : ru); const Lout = Math.ceil(outOf[nF]) + 2;
+    const inAt = (o) => { let lo = 0, hi = nF; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (outOf[m] <= o) lo = m; else hi = m - 1; } const k = Math.min(nF - 1, lo), r = F.m[k] > 0 ? rv : ru; return k * h + (o - outOf[k]) / r; };
+    /* цель высоты по выходному времени (ноты слогов, октава фразы), ограниченный сдвиг */
+    const lim = hook ? 4 : 2.5, flat = hook ? .85 : .65, sc = .25 + .3 * R(), vd = .12 + .08 * R(), vr = 4.9 + .8 * R();
+    const T = (to) => { let j = 0; for (let q = 0; q < ns.length; q++) if (to >= ns[q].t - (ns[q].cd || 0) - .01) j = q; const nn = ns[j], s0 = nn.t - (nn.cd || 0), m = nn.m + ok; let v = m;
+      if (j > 0) { const pm = ns[j - 1].m + ok, u = clampv((to - s0 + .01) / .05, 0, 1); v = pm + (m - pm) * u; }
+      if (nn.st) v -= sc * (1 - clampv((to - nn.t + .02) / .08, 0, 1));
+      const e = j === ns.length - 1 ? tE : ns[j + 1].t - (ns[j + 1].cd || 0); if (e - nn.t > .34 && to > nn.t + .17) v += vd * Math.sin(TAU * vr * (to - nn.t - .17)) * clampv((to - nn.t - .17) / .2, 0, 1); return v; };
+    /* синтез: OLA окон по 2 периода (голос) / 10 мс (глухое) */
+    const out = new Float32Array(Lout + 2048), ws = new Float32Array(Lout + 2048); let o = 0, shS = 0, shN = 0;
+    while (o < Lout) { const ii = Math.min(n - 1, inAt(o)), f0 = f0at(ii);
+      if (f0 && marks.length) { let lo = 0, hi = marks.length - 1; while (lo < hi) { const m = (lo + hi) >> 1; if (marks[m] < ii) lo = m + 1; else hi = m; } if (lo > 0 && Math.abs(marks[lo - 1] - ii) < Math.abs(marks[lo] - ii)) lo--; const mk = marks[lo], Pa = SR / f0;
+        const fv = 69 + 12 * Math.log2(f0 / 440), tv = T(tS + o / SR), sh = clampv(flat * (tv - fv) + (1 - flat) * (tv - cm), -lim, lim); shS += Math.abs(sh); shN++;
+        const Ps = Pa / Math.pow(2, sh / 12), W = Math.round(Math.min(Pa, Ps) * 1.0) | 0;
+        if (Math.abs(mk - ii) < Pa * 1.5) { for (let q = -W; q <= W; q++) { const src = mk + q, dst = Math.round(o) + q; if (src < 0 || src >= n || dst < 0) continue; const w = .5 + .5 * Math.cos(Math.PI * q / (W + 1)); out[dst] += x[src] * w; ws[dst] += w; } o += Ps; continue; } }
+      const G = 220, c0 = Math.round(ii); for (let q = -G; q <= G; q++) { const src = c0 + q, dst = Math.round(o) + q; if (src < 0 || src >= n || dst < 0) continue; const w = .5 + .5 * Math.cos(Math.PI * q / (G + 1)); out[dst] += x[src] * w; ws[dst] += w; } o += G >> 1; }
+    const y = new Float32Array(Lout); for (let i = 0; i < Lout; i++) y[i] = ws[i] > .15 ? out[i] / ws[i] : out[i];
+    const fd = Math.min(Lout >> 2, Math.floor(.008 * SR)); for (let i = 0; i < fd; i++) { y[i] *= i / fd; y[Lout - 1 - i] *= i / fd; }
+    st.rMin = Math.min(st.rMin, rv); st.rMax = Math.max(st.rMax, rv); st.shMax = Math.max(st.shMax, shN ? shS / shN : 0); return y;
   }
   function vwPlace(S, V, notes, N, put, vL, vR, hL, hR, sgR, sgD) {   /* слова банка на места слогов: начало гласной первого слога = доля сетки, длина = до конца последнего слога; высота — мягко в лад (хук — к мелодии), ≤ ±3 п/т */
     if (!VW.idx || !notes.length || !notes[0].txt) return false; const grp = []; let cur = null;
@@ -11843,7 +11845,7 @@ shine,сияние,glow,свечение,laser,лазер,prism,призма,cry
       const f = g.ns[0], l = g.ns[g.ns.length - 1], hook = f.hook, tS = f.t - Math.min(c.on, .12), tE = l.t + l.d + .02, Lt = Math.max(Math.floor(.06 * SR), Math.floor((tE - tS) * SR));
       const i0 = Math.round(tS * SR), gv = (hook ? 1 : .82) * (.82 + .2 * (f.vel || .8)), y = vwSing(c, g.ns, tS, tE, hook, V, st, phO.get(g.ph) || 0);
       put(vL, vR, y, i0, gv, 0);
-      if (hook && (f.dbl || l.dbl)) { const q = ubFit(y, 1, -12, y.length); put(hL, hR, q, i0, dbg(V.dv == null ? -9 : V.dv), (nh++ % 2 ? .45 : -.45)); }
+      if (hook && (f.dbl || l.dbl)) put(hL, hR, y, i0 + Math.floor(.018 * SR), dbg(-10), (nh++ % 2 ? .55 : -.55));
       const s0 = Math.max(0, i0), s1 = Math.min(N, i0 + y.length + (l.last ? Math.floor(.25 * SR) : 0)), rs = Math.min(255, Math.round(V.rs * (l.last ? 1.5 : 1) * 250)), ds = Math.min(255, Math.round(V.ds * (l.last ? 3.2 : .3) * 250)), onE = Math.round(f.t * SR) + Math.floor(.05 * SR);
       for (let i = s0; i < s1; i++) { const rr = i < onE ? Math.round(rs * .25) : rs; if (sgR[i] < rr) sgR[i] = rr; if (sgD[i] < ds) sgD[i] = ds; }
     }
