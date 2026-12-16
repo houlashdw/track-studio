@@ -45,16 +45,16 @@ VOS = r'''
 import json
 from vosk_tts import Model, Synth
 L = json.load(open("/tmp/lines.json")); m = None
-for n in ["vosk-model-tts-ru-0.10-multi", "vosk-model-tts-ru-0.9-multi", "vosk-model-tts-ru-0.8-multi", "vosk-model-tts-ru-0.7-multi"]:
+for n in ["vosk-model-tts-ru-0.9-multi", "vosk-model-tts-ru-0.10-multi", "vosk-model-tts-ru-0.9-multi", "vosk-model-tts-ru-0.8-multi", "vosk-model-tts-ru-0.7-multi"]:
     try: m = Model(model_name=n); print("model", n); break
-    except Exception as e: print("no", n, e)
+    except BaseException as e: print("no", n, e)
 s = Synth(m)
 for k in [0, 1, 2]:
     for i, t in enumerate(L):
         s.synth(t, f"/kaggle/working/vosk_f{k+1}_{i}.wav", speaker_id=k); print("ok", k, i)
 '''
-for name, code, deps in [('kokoro', KOK, 'kokoro ruaccent'), ('silero', SIL, ''), ('vosk', VOS, 'vosk-tts')]:
+for name, code, deps in [('kokoro', KOK, 'kokoro ruaccent'), ('vosk', VOS, 'vosk-tts')]:
     if deps: sh(f'{UV} {deps}')
-    open(f'/tmp/{name}.py', 'w').write(code)
-    res[name] = sh(f'{PY} /tmp/{name}.py 2>&1 | tail -30 | tee {WORK}/{name}.log', check=False)
+    open(f'/tmp/job_{name}.py', 'w').write(code)
+    res[name] = sh(f'cd /tmp && {PY} /tmp/job_{name}.py 2>&1 | tail -30 | tee {WORK}/{name}.log', check=False)
 json.dump(dict(res=res, sec=round(time.time() - T0)), open(WORK + '/done.json', 'w')); print('всего', res)
