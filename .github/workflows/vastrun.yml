@@ -20,7 +20,7 @@ jobs:
       - name: Аренда и запуск
         run: |
           set -e
-          vastai search offers "num_gpus=1 gpu_ram>=20 rentable=true reliability>0.97 inet_down>300 disk_space>=80 dph_total<=${{ inputs.max_dph }} gpu_name in [RTX_3090,RTX_4090,RTX_A5000,L4,RTX_3090_Ti] geolocation notin [CN,China]" -o 'dph_total' --raw > offers.json
+          vastai search offers "num_gpus=1 gpu_ram>=20 rentable=true reliability>0.97 inet_down>300 disk_space>=80 dph_total<=${{ inputs.max_dph }} gpu_name in [RTX_3090,RTX_4090,RTX_A5000,L4,RTX_3090_Ti] geolocation notin [CN,HK]" -o 'dph_total' --raw > offers.json
           python3 -c "import json;o=json.load(open('offers.json'));print(len(o),'офферов');[print(x['id'],x['gpu_name'],round(x['dph_total'],3),x.get('geolocation')) for x in o[:5]]"
           OID=$(python3 -c "import json;print(json.load(open('offers.json'))[0]['id'])")
           URL="https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}/vast/${{ inputs.script }}"
@@ -32,7 +32,7 @@ jobs:
         run: |
           IID=$(cat iid.txt); end=$(( $(date +%s) + ${{ inputs.wait_min }}*60 )); mkdir -p /tmp/vo
           while [ $(date +%s) -lt $end ]; do
-            sleep 30; vastai show instance $IID --raw > s.json 2>/dev/null || continue
+            sleep 30; curl -s -m 20 -H "Authorization: Bearer $VAST_API_KEY" "https://console.vast.ai/api/v0/instances/$IID/" > s.json || continue
             read IP PORT ST < <(python3 vast/st.py s.json)
             echo "$(date +%T) $ST $IP:$PORT"
             [ "$PORT" = "-" ] && continue
@@ -45,8 +45,9 @@ jobs:
       - name: Удалить инстанс
         if: always()
         run: |
-          [ -f iid.txt ] && { vastai destroy instance $(cat iid.txt) --api-key "$(cat ikey.txt)" || vastai destroy instance $(cat iid.txt); } || true
-          vastai show instances --raw | python3 -c "import json,sys;print('живых инстансов', len(json.load(sys.stdin)))" || true
+          IID=$(cat iid.txt 2>/dev/null) || exit 0
+          for K in "$(cat ikey.txt)" "$VAST_API_KEY"; do curl -s -m 30 -X DELETE -H "Authorization: Bearer $K" "https://console.vast.ai/api/v0/instances/$IID/"; echo; done
+          sleep 10; curl -s -H "Authorization: Bearer $VAST_API_KEY" https://console.vast.ai/api/v0/instances/ | python3 -c "import sys,json;d=json.load(sys.stdin);print('живых инстансов', len(d.get('instances',[])))" || true
       - name: Сохранить
         if: always()
         env: { PUSH_URL: 'https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git' }
