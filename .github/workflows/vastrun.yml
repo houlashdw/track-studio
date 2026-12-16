@@ -32,7 +32,7 @@ jobs:
         run: |
           IID=$(cat iid.txt); end=$(( $(date +%s) + ${{ inputs.wait_min }}*60 )); mkdir -p /tmp/vo
           while [ $(date +%s) -lt $end ]; do
-            sleep 30; curl -s -m 20 -H "Authorization: Bearer $(cat ikey.txt)" "https://console.vast.ai/api/v0/instances/$IID/" > s.json || continue; head -c 300 s.json | tr -d "\n" | sed "s/[0-9a-f]\{40,\}/K/g"; echo
+            sleep 30; curl -s -m 20 -H "Authorization: Bearer $VAST_API_KEY" "https://console.vast.ai/api/v0/instances/$IID/" > s.json || continue; head -c 300 s.json | tr -d "\n" | sed "s/[0-9a-f]\{40,\}/K/g"; echo
             read IP PORT ST < <(python3 vast/st.py s.json)
             echo "$(date +%T) $ST $IP:$PORT"
             [ "$PORT" = "-" ] && continue
