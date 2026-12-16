@@ -2,7 +2,7 @@
 # Vast: тест HeartMuLa 3B (Apache-2.0) на русском тексте. Результаты раздаются по HTTP из /out (порт 8000), инстанс удаляет workflow.
 mkdir -p /out && cd /out
 # страховка по времени: максимум 75 мин жизни
-(sleep 4500; pip install -q vastai; vastai destroy instance $CONTAINER_ID --api-key $CONTAINER_API_KEY) > /dev/null 2>&1 &
+(sleep 4500; curl -s -X DELETE -H "Authorization: Bearer $CONTAINER_API_KEY" "https://console.vast.ai/api/v0/instances/$CONTAINER_ID/") > /dev/null 2>&1 &
 (python3 -m http.server 8000 -d /out > /dev/null 2>&1 &)
 exec > /out/log.txt 2>&1; set -x; T0=$(date +%s)
 nvidia-smi --query-gpu=name,memory.total --format=csv
@@ -35,4 +35,4 @@ for tags in "female vocal,russian,dark,phonk,trap,808,melodic rap" "female vocal
 done
 echo "{\"total\": $(( $(date +%s) - T0 ))}" > /out/done.json
 # страховка: через 20 мин инстанс удаляет сам себя (ключ инстанса), даже если workflow не забрал результат
-(sleep 1200; pip install -q vastai; vastai destroy instance $CONTAINER_ID --api-key $CONTAINER_API_KEY) &
+(sleep 1200; curl -s -X DELETE -H "Authorization: Bearer $CONTAINER_API_KEY" "https://console.vast.ai/api/v0/instances/$CONTAINER_ID/") &
