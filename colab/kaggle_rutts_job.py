@@ -1,0 +1,60 @@
+"""Kaggle: прослушка русских женских TTS-голосов (kokoro-ru sveta/masha — OpenRAIL; Silero v4_ru xenia/kseniya/baya — CC BY-NC 4.0;
+Vosk TTS ru multi — Apache-2.0). Тексты — наши строки. Выход /kaggle/working/<engine>_<voice>_<i>.wav, done.json."""
+import os, sys, subprocess, json, time
+WORK = '/kaggle/working'; T0 = time.time()
+LINES = ['Ночь на проводах, город не спит.', 'Я иду сквозь дым и холодный свет.', 'Гори, гори, моя звезда!']
+
+
+def sh(c, check=False):
+    print('$', c[:200], flush=True); return subprocess.run(c, shell=True, check=check).returncode
+
+
+V = '/tmp/venv'; PY = V + '/bin/python'
+sh(f'{sys.executable} -m pip install -q uv && {sys.executable} -m uv venv {V} --python 3.11 -q')
+UV = f'{sys.executable} -m uv pip install -q --python {PY}'
+sh(f'{UV} torch==2.4.0 torchaudio==2.4.0 soundfile numpy omegaconf huggingface_hub')
+res = {}
+open('/tmp/lines.json', 'w').write(json.dumps(LINES, ensure_ascii=False))
+
+KOK = r'''
+import torch, soundfile as sf, json, sys
+sys.path.insert(0, "/tmp")
+from huggingface_hub import hf_hub_download
+REPO = "zaakirio/kokoro-ru"; import shutil
+shutil.copy(hf_hub_download(REPO, "ru_g2p.py"), "/tmp/ru_g2p.py")
+from kokoro import KModel
+from ru_g2p import RuG2P
+g2p = RuG2P(); model = KModel(repo_id=REPO, model=hf_hub_download(REPO, "kokoro-ru-v2-base.pth")).eval()
+L = json.load(open("/tmp/lines.json"))
+for v in ["sveta", "masha"]:
+    pack = torch.load(hf_hub_download(REPO, f"voices/{v}.pt"), map_location="cpu", weights_only=False)
+    for i, t in enumerate(L):
+        ipa, oov = g2p(t)
+        with torch.no_grad(): a = model(ipa, pack[len(ipa) - 1], 1.0, return_output=True).audio
+        sf.write(f"/kaggle/working/kokoro_{v}_{i}.wav", a.cpu().numpy(), 24000); print("ok", v, i, oov)
+'''
+SIL = r'''
+import torch, soundfile as sf, json
+L = json.load(open("/tmp/lines.json"))
+m, _ = torch.hub.load("snakers4/silero-models", "silero_tts", language="ru", speaker="v4_ru", trust_repo=True)
+for v in ["xenia", "kseniya", "baya"]:
+    for i, t in enumerate(L):
+        a = m.apply_tts(text=t, speaker=v, sample_rate=48000); sf.write(f"/kaggle/working/silero_{v}_{i}.wav", a.numpy(), 48000); print("ok", v, i)
+'''
+VOS = r'''
+import json
+from vosk_tts import Model, Synth
+L = json.load(open("/tmp/lines.json")); m = None
+for n in ["vosk-model-tts-ru-0.10-multi", "vosk-model-tts-ru-0.9-multi", "vosk-model-tts-ru-0.8-multi", "vosk-model-tts-ru-0.7-multi"]:
+    try: m = Model(model_name=n); print("model", n); break
+    except Exception as e: print("no", n, e)
+s = Synth(m)
+for k in [0, 1, 2]:
+    for i, t in enumerate(L):
+        s.synth(t, f"/kaggle/working/vosk_f{k+1}_{i}.wav", speaker_id=k); print("ok", k, i)
+'''
+for name, code, deps in [('kokoro', KOK, 'kokoro ruaccent'), ('silero', SIL, ''), ('vosk', VOS, 'vosk-tts')]:
+    if deps: sh(f'{UV} {deps}')
+    open(f'/tmp/{name}.py', 'w').write(code)
+    res[name] = sh(f'{PY} /tmp/{name}.py 2>&1 | tail -30 | tee {WORK}/{name}.log', check=False)
+json.dump(dict(res=res, sec=round(time.time() - T0)), open(WORK + '/done.json', 'w')); print('всего', res)

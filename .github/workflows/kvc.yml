@@ -2,6 +2,8 @@ name: kvc
 # смена тембра вокала Seed-VC на бесплатной T4 Kaggle; вход — зашифрованная ветка vc-in (tools/enc_in.sh, ключ in-key), выход зашифрован → ветка vc-out
 on:
   workflow_dispatch:
+    inputs:
+      script: { description: 'скрипт задания в colab/', default: 'kaggle_seedvc_job.py' }
 permissions:
   contents: write
 concurrency: { group: cbtts, cancel-in-progress: false }   # та же квота Kaggle GPU, что у cbtts
@@ -32,7 +34,7 @@ jobs:
           rm -f /tmp/in.pem; rm -rf /tmp/vin; ls -la /tmp/job
       - name: Seed-VC на Kaggle
         env: { PUSH_URL: 'https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git' }
-        run: mkdir -p /tmp/vo && python3 tools/kjob.py /tmp/job /tmp/vo colab/kaggle_seedvc_job.py 2>&1 | tail -120
+        run: mkdir -p /tmp/vo && python3 tools/kjob.py /tmp/job /tmp/vo colab/${{ inputs.script || 'kaggle_seedvc_job.py' }} 2>&1 | tail -120
       - name: Шифрование и выдача
         if: always()
         run: |
