@@ -6,7 +6,8 @@ mkdir -p /out && cd /out
 (python3 -m http.server 8000 -d /out > /dev/null 2>&1 &)
 exec > /out/log.txt 2>&1; set -x; T0=$(date +%s)
 nvidia-smi --query-gpu=name,memory.total --format=csv
-apt-get update -qq && apt-get install -y -qq ffmpeg git > /dev/null
+apt-get update -qq && apt-get install -y -qq ffmpeg git build-essential > /dev/null
+export TORCHDYNAMO_DISABLE=1
 pip install -q uv && uv venv /v --python 3.10 -q && git clone -q --depth 1 https://github.com/HeartMuLa/heartlib /hl
 uv pip install -q --python /v/bin/python -e /hl huggingface_hub demucs soundfile "pyarrow==17.0.0"
 /v/bin/python -c "import torchtune, heartlib" && echo IMPORT_OK
