@@ -1,0 +1,35 @@
+name: wbbig
+# большой банк слов (Vosk f2) кусками по 8500 слов на Kaggle; выход шифруется → ветка wb-out (по мере готовности кусков)
+on:
+  workflow_dispatch:
+    inputs:
+      chunks: { description: 'номера кусков tools/wordbank/big/wN.txt', default: '1 2 3 4' }
+permissions:
+  contents: write
+concurrency: { group: cbtts, cancel-in-progress: false }
+jobs:
+  r:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    env:
+      KAGGLE_USERNAME: '${{ secrets.KAGGLE_USERNAME }}'
+      KAGGLE_KEY: '${{ secrets.KAGGLE_KEY }}'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.11' }
+      - name: Зависимости
+        run: |
+          sudo apt-get -qq update && sudo apt-get -qq install -y ffmpeg >/dev/null
+          pip install -q kaggle six
+          case "$KAGGLE_KEY" in KGAT*) echo "KAGGLE_API_TOKEN=$KAGGLE_KEY" >> $GITHUB_ENV;; esac
+      - name: Куски на Kaggle
+        env: { PUSH_URL: 'https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git' }
+        run: |
+          mkdir -p /tmp/vo
+          for c in ${{ inputs.chunks }}; do
+            rm -rf /tmp/job /tmp/vc && mkdir -p /tmp/job /tmp/vc && cp tools/wordbank/big/w$c.txt /tmp/job/words.txt && echo '{}' > /tmp/job/job.json
+            python3 tools/kjob.py /tmp/job /tmp/vc colab/kaggle_wordbank2_job.py 2>&1 | tail -40 || true
+            [ -f /tmp/vc/bank_part.json ] && mv /tmp/vc/bank_part.json /tmp/vo/bank_w$c.json; cp /tmp/vc/wb.log /tmp/vo/wb_w$c.log 2>/dev/null || true
+            rm -rf o && bash tools/enc_out.sh /tmp/vo o && cd o && git init -q -b wb-out && git config user.name gha && git config user.email gha@users.noreply.github.com && git add -A && git commit -q -m "wb $c" && git push -q -f "$PUSH_URL" wb-out; cd ..
+          done
