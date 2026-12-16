@@ -1,0 +1,13 @@
+name: vastcheck
+# проверка ключа Vast: есть ли секрет и отвечает ли API (печатаем только баланс и права, не ключ)
+on: workflow_dispatch
+jobs:
+  r:
+    runs-on: ubuntu-latest
+    env: { VK: '${{ secrets.VAST_API_KEY }}' }
+    steps:
+      - run: |
+          [ -n "$VK" ] || { echo "НЕТ секрета VAST_API_KEY"; exit 1; }
+          echo "ключ есть, длина ${#VK}"
+          curl -s -H "Authorization: Bearer $VK" https://console.vast.ai/api/v0/users/current/ | python3 -c "import sys,json; d=json.load(sys.stdin); print('credit', d.get('credit'), 'verified', d.get('email_verified'), 'err', d.get('error') or d.get('msg'))"
+          curl -s -o /dev/null -w "endpoints http %{http_code}\n" -H "Authorization: Bearer $VK" https://console.vast.ai/api/v0/endptjobs/
