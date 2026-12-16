@@ -1,0 +1,33 @@
+#!/bin/bash
+# Vast: тест HeartMuLa 3B (Apache-2.0) на русском тексте. Результаты раздаются по HTTP из /out (порт 8000), инстанс удаляет workflow.
+mkdir -p /out && cd /out && (python3 -m http.server 8000 -d /out > /dev/null 2>&1 &)
+exec > /out/log.txt 2>&1; set -x; T0=$(date +%s)
+nvidia-smi --query-gpu=name,memory.total --format=csv
+apt-get update -qq && apt-get install -y -qq ffmpeg git > /dev/null
+pip install -q uv && uv venv /v --python 3.10 -q && git clone -q --depth 1 https://github.com/HeartMuLa/heartlib /hl
+uv pip install -q --python /v/bin/python -e /hl huggingface_hub demucs soundfile
+/v/bin/python - <<'P'
+from huggingface_hub import snapshot_download as s
+s("HeartMuLa/HeartMuLaGen", local_dir="/ck"); s("HeartMuLa/HeartMuLa-oss-3B-happy-new-year", local_dir="/ck/HeartMuLa-oss-3B"); s("HeartMuLa/HeartCodec-oss-20260123", local_dir="/ck/HeartCodec-oss")
+P
+cat > /tmp/l.txt <<'L'
+[Verse]
+Ночь на проводах, город не спит
+Неон по лужам тихо бежит
+Я иду сквозь дым и холодный свет
+Мне до рассвета дела нет
+
+[Chorus]
+Гори, гори, моя звезда
+Не отпускай меня никогда
+Гори, гори, моя звезда
+Не отпускай меня никогда
+L
+i=0
+for tags in "female vocal,russian,dark,phonk,trap,808,melodic rap" "female vocal,russian,pop,synthwave,emotional,clear vocals" "female vocal,russian,dark,trap,melodic,clear vocals"; do
+  i=$((i+1)); echo "$tags" > /tmp/t.txt; t=$(date +%s)
+  cd /hl && /v/bin/python examples/run_music_generation.py --model_path=/ck --version=3B --lyrics /tmp/l.txt --tags /tmp/t.txt --save_path /out/hm$i.mp3 --max_audio_length_ms 70000 --lazy_load true
+  echo "hm$i $(( $(date +%s) - t )) s" >> /out/times.txt
+  /v/bin/python -m demucs --two-stems=vocals -n htdemucs -o /tmp/sep /out/hm$i.mp3 > /dev/null 2>&1 && ffmpeg -v error -y -i /tmp/sep/htdemucs/hm$i/vocals.wav -b:a 160k /out/hm${i}_voc.mp3
+done
+echo "{\"total\": $(( $(date +%s) - T0 ))}" > /out/done.json

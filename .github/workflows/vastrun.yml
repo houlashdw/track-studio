@@ -1,0 +1,55 @@
+name: vastrun
+# Разовый прогон скрипта vast/<script> на дешёвой видеокарте Vast (RTX 3090/4090/A5000/L4, ≤ max_dph $/ч).
+# Скрипт раздаёт /out по HTTP (порт 8000); workflow забирает файлы, шифрует (enc_out.sh) → ветка vast-out. Инстанс удаляется всегда.
+on:
+  workflow_dispatch:
+    inputs:
+      script: { default: 'heartmula_test.sh' }
+      max_dph: { default: '0.45' }
+      wait_min: { default: '50' }
+permissions: { contents: write }
+concurrency: { group: vastrun, cancel-in-progress: false }
+jobs:
+  r:
+    runs-on: ubuntu-latest
+    timeout-minutes: 80
+    env: { VAST_API_KEY: '${{ secrets.VAST_API_KEY }}' }
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install -q vastai && vastai set api-key "$VAST_API_KEY" > /dev/null
+      - name: Аренда и запуск
+        run: |
+          set -e
+          vastai search offers "num_gpus=1 gpu_ram>=20 rentable=true reliability>0.97 inet_down>300 disk_space>=80 dph_total<=${{ inputs.max_dph }} gpu_name in [RTX_3090,RTX_4090,RTX_A5000,L4,RTX_3090_Ti]" -o 'dph_total' --raw > offers.json
+          python3 -c "import json;o=json.load(open('offers.json'));print(len(o),'офферов');[print(x['id'],x['gpu_name'],round(x['dph_total'],3),x.get('geolocation')) for x in o[:5]]"
+          OID=$(python3 -c "import json;print(json.load(open('offers.json'))[0]['id'])")
+          URL="https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}/vast/${{ inputs.script }}"
+          vastai create instance $OID --image pytorch/pytorch:2.4.0-cuda12.4-cudnn9-runtime --disk 80 --ssh --direct --env '-p 8000:8000' --label ts-run --onstart-cmd "wget -qO /run.sh $URL && bash /run.sh" --raw > inst.json
+          cat inst.json | python3 -c "import json,sys;d=json.load(sys.stdin);print('создан',d.get('success'),d.get('new_contract'))"
+          python3 -c "import json;print(json.load(open('inst.json'))['new_contract'])" > iid.txt
+      - name: Ждём результат
+        run: |
+          IID=$(cat iid.txt); end=$(( $(date +%s) + ${{ inputs.wait_min }}*60 )); mkdir -p /tmp/vo
+          while [ $(date +%s) -lt $end ]; do
+            sleep 30; vastai show instance $IID --raw > s.json 2>/dev/null || continue
+            read IP PORT ST < <(python3 -c "import json;d=json.load(open('s.json'));p=(d.get('ports') or {}).get('8000/tcp') or [{}];print(d.get('public_ipaddr') or '-',p[0].get('HostPort','-'),d.get('actual_status'))")
+            echo "$(date +%T) $ST $IP:$PORT"
+            [ "$PORT" = "-" ] && continue
+            curl -sf -m 10 "http://$IP:$PORT/times.txt" || true
+            if curl -sf -m 10 "http://$IP:$PORT/done.json" -o /tmp/vo/done.json; then
+              for f in $(curl -s -m 20 "http://$IP:$PORT/" | grep -o 'href="[^"]*"' | cut -d'"' -f2); do curl -s -m 120 "http://$IP:$PORT/$f" -o "/tmp/vo/$f"; done; break; fi
+          done
+          [ -n "${IP:-}" ] && [ "$PORT" != "-" ] && curl -s -m 30 "http://$IP:$PORT/log.txt" -o /tmp/vo/log.txt || true
+          ls -la /tmp/vo
+      - name: Удалить инстанс
+        if: always()
+        run: |
+          [ -f iid.txt ] && vastai destroy instance $(cat iid.txt) || true
+          vastai show instances --raw | python3 -c "import json,sys;print('живых инстансов', len(json.load(sys.stdin)))" || true
+      - name: Сохранить
+        if: always()
+        env: { PUSH_URL: 'https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git' }
+        run: |
+          [ -d /tmp/vo ] || exit 0
+          for f in /tmp/vo/*.txt; do [ -f "$f" ] && mv "$f" "${f%.txt}.log"; done
+          rm -rf o && bash tools/enc_out.sh /tmp/vo o && cd o && git init -q -b vast-out && git config user.name gha && git config user.email gha@users.noreply.github.com && git add -A && git commit -q -m out && git push -q -f "$PUSH_URL" vast-out
