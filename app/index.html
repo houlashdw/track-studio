@@ -7,7 +7,7 @@ body.simple [data-tab="fx"], body.simple [data-tab="teach"], body.simple #lyrWra
 </style></head><body>
 <title>Трек Студия</title>
 <!-- TS-OTA -->
-<meta name="ts-version" content="37">
+<meta name="ts-version" content="38">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
@@ -11766,15 +11766,21 @@ shine,сияние,glow,свечение,laser,лазер,prism,призма,cry
   }
   async function vwPrep(text) {   /* → число слов, найденных в банке / всего; PCM нужных слов в VW.pcm */
     const I = await vwInit(); if (!I) return null; const t0 = performance.now(), words = [...new Set((String(text).match(/[А-Яа-яЁё́']+/g) || []).map(vwKey))], need = new Set(); let hit = 0, syl = 0;
-    for (const w of words) { const e = I.w[w] || I.w[w.replace(/ё/g, 'е')]; if (e) { need.add(e[0]); hit++; } else for (const q of vwSylSplit(w)) { const z = vwSylE(I, q); if (z) { need.add(z[0]); syl++; } } }
+    for (const w of words) { const e = vwLook(I, w); if (e) { need.add(e[0]); hit++; } else for (const q of vwSylSplit(w)) { const z = vwSylE(I, q); if (z) { need.add(z[0]); syl++; } } }
     const ac = new OfflineAudioContext(1, 1, SR), L = [...need].filter((f) => !VW.pcm.has(f));
     for (let i = 0; i < L.length; i += 12) await Promise.all(L.slice(i, i + 12).map(async (f) => { try { const a = await ac.decodeAudioData(await libFetch('vw/' + f + '.ogg')); VW.pcm.set(f, a.getChannelData(0).slice()); } catch (e) { VW.pcm.set(f, null); } }));
     if (VW.pcm.size > 1500) { const keep = new Set(need); for (const k of [...VW.pcm.keys()]) if (!keep.has(k) && VW.pcm.size > 1200) VW.pcm.delete(k); }
     VW.stat = { words: words.length, hit, syl, files: need.size, ms: Math.round(performance.now() - t0) }; return VW.stat;
   }
+  function vwLook(I, w) {   /* слово банка: точно → ё/е → ближайшая форма (общий префикс ≥ длина−2, длина ≤ +1): «проводах» → «провода» */
+    const e = I.w[w] || I.w[w.replace(/ё/g, 'е')]; if (e) return e; if (w.length < 4) return null; VW.alt = VW.alt || new Map(); if (VW.alt.has(w)) return VW.alt.get(w);
+    if (!VW.keys) VW.keys = Object.keys(I.w); let best = null;
+    for (let p = w.length - 1; p >= Math.max(4, w.length - (w.length >= 9 ? 2 : 1)) && !best; p--) { const pre = w.slice(0, p); let bk = null; for (const k of VW.keys) if (k.length >= p && k.length <= w.length + 1 && k.startsWith(pre) && (!bk || Math.abs(k.length - w.length) < Math.abs(bk.length - w.length))) bk = k; if (bk) best = I.w[bk]; }
+    VW.alt.set(w, best); return best;
+  }
   const vwSylE = (I, q) => q[0] === '#' ? (I.s[q[1] + 'ы'] || I.s[q[1] + 'а']) : (I.s[q] || I.s[q.slice(-1)]);
   function vwClip(w) {   /* → {x, on, m} | null: запись слова (или склейка слогов) */
-    const I = VW.idx; if (!I) return null; const k = vwKey(w), e = I.w[k] || I.w[k.replace(/ё/g, 'е')];
+    const I = VW.idx; if (!I) return null; const k = vwKey(w), e = vwLook(I, k);
     if (e) { const x = VW.pcm.get(e[0]); return x ? { x, on: e[2], m: e[3], bank: 1 } : null; }
     const sp = vwSylSplit(k), parts = sp.map((q) => { const z = vwSylE(I, q); return z ? z.concat([q[0] === '#' ? 1 : 0]) : null; }).filter((z) => z && VW.pcm.get(z[0])); if (!parts.length) return null;
     const xf = Math.floor(.012 * SR), segs = parts.map((z) => { const x = VW.pcm.get(z[0]); if (z[4]) return x.subarray(0, Math.min(x.length, Math.floor(Math.max(z[2] + .01, .07) * SR))); const t0 = Math.max(0, Math.floor((z[2] - .01) * SR)); return x.subarray(Math.min(t0, x.length >> 1), Math.max(Math.min(t0, x.length >> 1) + 32, x.length - Math.floor(.03 * SR))); });
@@ -11805,21 +11811,21 @@ shine,сияние,glow,свечение,laser,лазер,prism,призма,cry
       a = Math.max(0, Math.min(x.length - N, a)); for (let i = 0; i < N; i++) { out[o + i] += x[a + i] * W[i]; ws[o + i] += W[i]; } prev = a; }
     const y = new Float32Array(Lt); for (let i = 0; i < Lt; i++) y[i] = ws[i] > .05 ? out[i] / ws[i] : out[i]; return y;
   }
-  function vwSing(c, ns, tS, tE, hook, V, st, ok) {   /* v37: TD-PSOLA — высота меняется без сдвига формант (нет «бурундука»), согласные (глухие кадры) идут 1:1, тянутся только гласные */
+  function vwSing(c, ns, tS, tE, hook, V, st, ok, pm0) {   /* v37: TD-PSOLA — высота меняется без сдвига формант (нет «бурундука»), согласные (глухие кадры) идут 1:1, тянутся только гласные */
     const F = vwF0(c.x), h = F.h, nF = F.m.length, x = c.x, n = x.length, f = ns[0], R = mkR(Math.round(f.t * 1000) + 7), cm = F.md || c.m || 57;
     const vo = (i) => { const k = Math.min(nF - 1, Math.floor(i / h)); return F.m[k] > 0; }, f0at = (i) => { const k = Math.min(nF - 1, Math.floor(i / h)); return F.m[k] > 0 ? 440 * Math.pow(2, (F.m[k] - 69) / 12) : 0; };
     /* метки периодов на гласных: шаг = период, уточнение по пику */
     const marks = []; for (let i = 0; i < n;) { const f0 = f0at(i); if (!f0) { i += h >> 1; continue; } const P = SR / f0; let j = Math.round(i), bj = j, bv = -1; for (let q = Math.max(0, j - (P >> 2)); q < Math.min(n, j + (P >> 2)); q++) if (Math.abs(x[q]) > bv) { bv = Math.abs(x[q]); bj = q; } if (marks.length && bj <= marks[marks.length - 1] + P * .5) bj = Math.round(marks[marks.length - 1] + P); if (bj >= n) break; marks.push(bj); i = bj + P; }
     /* карта времени: глухое 1:1, озвонченное растягивается под слот */
     let Vin = 0; for (let k = 0; k < nF; k++) if (F.m[k] > 0) Vin += h; Vin = Math.min(Vin, n); const Uin = n - Vin, Lo = Math.max(.06, tE - tS) * SR;
-    let ru = 1, rv = Vin > 0 ? (Lo - Uin) / Vin : 1; if (rv < .55) { rv = .55; ru = Math.max(.7, (Lo - Vin * rv) / Math.max(1, Uin)); } rv = Math.min(rv, 2.6);
+    const ru = 1; let rv = Vin > 0 ? (Lo - Uin) / Vin : 1; rv = clampv(rv, .6, 2.8);   /* согласные не сжимаем никогда */
     const outOf = new Float32Array(nF + 1); for (let k = 0; k < nF; k++) outOf[k + 1] = outOf[k] + h * (F.m[k] > 0 ? rv : ru); const Lout = Math.ceil(outOf[nF]) + 2;
     const inAt = (o) => { let lo = 0, hi = nF; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (outOf[m] <= o) lo = m; else hi = m - 1; } const k = Math.min(nF - 1, lo), r = F.m[k] > 0 ? rv : ru; return k * h + (o - outOf[k]) / r; };
     /* цель высоты по выходному времени (ноты слогов, октава фразы), ограниченный сдвиг */
     const lim = hook ? 4 : 2.5, flat = hook ? .85 : .65, sc = .25 + .3 * R(), vd = .12 + .08 * R(), vr = 4.9 + .8 * R();
     const T = (to) => { let j = 0; for (let q = 0; q < ns.length; q++) if (to >= ns[q].t - (ns[q].cd || 0) - .01) j = q; const nn = ns[j], s0 = nn.t - (nn.cd || 0), m = nn.m + ok; let v = m;
-      if (j > 0) { const pm = ns[j - 1].m + ok, u = clampv((to - s0 + .01) / .05, 0, 1); v = pm + (m - pm) * u; }
-      if (nn.st) v -= sc * (1 - clampv((to - nn.t + .02) / .08, 0, 1));
+      if (j > 0 || pm0 != null) { const pm = (j > 0 ? ns[j - 1].m : pm0) + ok, u = clampv((to - s0 + .01) / .06, 0, 1); v = pm + (m - pm) * u; }
+      if (nn.st && j > 0) v -= sc * (1 - clampv((to - nn.t + .02) / .08, 0, 1));
       const e = j === ns.length - 1 ? tE : ns[j + 1].t - (ns[j + 1].cd || 0); if (e - nn.t > .34 && to > nn.t + .17) v += vd * Math.sin(TAU * vr * (to - nn.t - .17)) * clampv((to - nn.t - .17) / .2, 0, 1); return v; };
     /* синтез: OLA окон по 2 периода (голос) / 10 мс (глухое) */
     const out = new Float32Array(Lout + 2048), ws = new Float32Array(Lout + 2048); let o = 0, shS = 0, shN = 0;
@@ -11842,11 +11848,11 @@ shine,сияние,glow,свечение,laser,лазер,prism,призма,cry
     const phO = new Map(); { const by = new Map(); for (const n of notes) { if (!by.has(n.ph)) by.set(n.ph, []); by.get(n.ph).push(n.m); } for (const [k, a] of by) { a.sort((x, y) => x - y); let o = 0; const md = a[a.length >> 1]; while (md + o - VW.reg > 6) o -= 12; while (VW.reg - (md + o) > 6) o += 12; phO.set(k, o); } }
     for (const g of grp) {
       const c = vwClip(g.w); if (!c) { st.miss++; continue; } st.n++; st.bank += c.bank;
-      const f = g.ns[0], l = g.ns[g.ns.length - 1], hook = f.hook, tS = f.t - Math.min(c.on, .12), tE = l.t + l.d + .02, Lt = Math.max(Math.floor(.06 * SR), Math.floor((tE - tS) * SR));
-      const i0 = Math.round(tS * SR), gv = (hook ? 1 : .82) * (.82 + .2 * (f.vel || .8)), y = vwSing(c, g.ns, tS, tE, hook, V, st, phO.get(g.ph) || 0);
+      const gi = grp.indexOf(g), nx = grp[gi + 1], f = g.ns[0], l = g.ns[g.ns.length - 1], hook = f.hook, tS = f.t - Math.min(c.on, .12), tE = (nx && nx.ph === g.ph && !l.last) ? Math.max(l.t + l.d * .6, nx.ns[0].t - (nx.ns[0].cd || .05) + .015) : l.t + l.d + .02, Lt = Math.max(Math.floor(.06 * SR), Math.floor((tE - tS) * SR));
+      const i0 = Math.round(tS * SR), gv = (hook ? 1 : .82) * (.82 + .2 * (f.vel || .8)), y = vwSing(c, g.ns, tS, tE, hook, V, st, phO.get(g.ph) || 0, gi > 0 && grp[gi - 1].ph === g.ph ? grp[gi - 1].ns[grp[gi - 1].ns.length - 1].m : null); { let e2 = 0, k2 = 0; for (let i = 0; i < y.length; i += 4) { e2 += y[i] * y[i]; k2++; } const r2 = Math.sqrt(e2 / Math.max(1, k2)); if (r2 > 1e-4) { const gn = clampv(.12 / r2, .5, 2); for (let i = 0; i < y.length; i++) y[i] *= gn; } }
       put(vL, vR, y, i0, gv, 0);
       if (hook && (f.dbl || l.dbl)) put(hL, hR, y, i0 + Math.floor(.018 * SR), dbg(-10), (nh++ % 2 ? .55 : -.55));
-      const s0 = Math.max(0, i0), s1 = Math.min(N, i0 + y.length + (l.last ? Math.floor(.25 * SR) : 0)), rs = Math.min(255, Math.round(V.rs * (l.last ? 1.5 : 1) * 250)), ds = Math.min(255, Math.round(V.ds * (l.last ? 3.2 : .3) * 250)), onE = Math.round(f.t * SR) + Math.floor(.05 * SR);
+      const s0 = Math.max(0, i0), s1 = Math.min(N, i0 + y.length + (l.last ? Math.floor(.25 * SR) : 0)), rs = Math.min(255, Math.round(V.rs * 1.8 * (l.last ? 1.5 : 1) * 250)), ds = Math.min(255, Math.round(V.ds * (l.last ? 3.2 : .6) * 250)), onE = Math.round(f.t * SR) + Math.floor(.05 * SR);
       for (let i = s0; i < s1; i++) { const rr = i < onE ? Math.round(rs * .25) : rs; if (sgR[i] < rr) sgR[i] = rr; if (sgD[i] < ds) sgD[i] = ds; }
     }
     st.rMin = +st.rMin.toFixed(2); st.rMax = +st.rMax.toFixed(2); VW.place = st; return st.n > 0;
