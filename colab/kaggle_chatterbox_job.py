@@ -1,5 +1,5 @@
 """Kaggle (GPU T4): озвучка строк Chatterbox Multilingual (MIT, ru) с референсом голоса P2 (сгенерированный, не реальный человек).
-Задание: зашифрованный архив (job.json {lines:[{id,text}], variants:[{seed,ex,cfg}]} + ref.mp3) по ссылке JOB_URL, пароль JOB_PASS.
+Задание: зашифрованный архив (job.json {lines:[{id,text,lang?}], noref?, variants:[{seed,ex,cfg}]} + ref.mp3) по ссылке JOB_URL, пароль JOB_PASS.
 Водяной знак Resemble PerTh встроен в модель и НЕ вырезается. Выход в /kaggle/working: <id>_v<k>.wav, done.json"""
 import os, sys, subprocess, json, time
 
@@ -55,12 +55,12 @@ from chatterbox.mtl_tts import ChatterboxMultilingualTTS
 m = ChatterboxMultilingualTTS.from_pretrained(device='cuda'); print('модель загружена, sr', m.sr, flush=True)
 res = []
 for it in J['lines']:
-    txt = prep(it['text'])
+    lg = it.get('lang', 'ru'); txt = prep(it['text']) if lg == 'ru' else it['text']
     for k, v in enumerate(J['variants']):
         t = time.time()
         try:
             torch.manual_seed(v['seed']); np.random.seed(v['seed'])
-            w = m.generate(txt, language_id='ru', audio_prompt_path='/tmp/job/ref.wav', exaggeration=v['ex'], cfg_weight=v['cfg'], temperature=v.get('temp', .8))
+            w = m.generate(txt, language_id=lg, audio_prompt_path=(None if J.get('noref') else '/tmp/job/ref.wav'), exaggeration=v['ex'], cfg_weight=v['cfg'], temperature=v.get('temp', .8))
             ta.save('%s/%s_v%d.wav' % (out, it['id'], k), w.cpu(), m.sr); res.append(dict(id=it['id'], k=k, ok=True, sec=round(time.time() - t, 1), dur=round(w.shape[-1] / m.sr, 2)))
         except Exception as e:
             traceback.print_exc(); res.append(dict(id=it['id'], k=k, ok=False, err=str(e)[:200]))
