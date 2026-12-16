@@ -22,7 +22,7 @@ import torch, soundfile as sf, json, sys, os
 from huggingface_hub import hf_hub_download
 REPO = "zaakirio/kokoro-ru"; import shutil
 from huggingface_hub import snapshot_download
-d = snapshot_download(REPO, allow_patterns=["*.py", "espeak-data/*", "*.txt", "*.json", "*.tsv", "data/*"]); sys.path.insert(0, d); print(os.listdir(d))
+d = snapshot_download(REPO, local_dir="/tmp/kk", allow_patterns=["*.py", "espeak-data/*", "*.txt", "*.json", "*.tsv", "data/*"]); sys.path.insert(0, d); print(os.listdir(d))
 from kokoro import KModel
 from ru_g2p import RuG2P
 g2p = RuG2P(); model = KModel(repo_id=REPO, model=hf_hub_download(REPO, "kokoro-ru-v2-base.pth")).eval()
