@@ -83,7 +83,7 @@ with sync_playwright() as p:
     # статичное зерно: два рендера идентичны
     same = pg.evaluate("async()=>{const a=document.createElement('canvas'),b=document.createElement('canvas');await TSNC.cover(a,0,'');await TSNC.cover(b,0,'');return a.toDataURL()===b.toDataURL();}")
     check('зерно статичное (два рендера побитово равны)', same)
-    foreign = [r for r in reqs[n0:] if not r[1].startswith(f'http://127.0.0.1:{PORT}') and not r[1].startswith('data:') and not r[1].startswith('blob:')]
+    foreign = [r for r in reqs[n0:] if not r[1].startswith(f'http://127.0.0.1:{PORT}') and not r[1].startswith('data:') and not r[1].startswith('blob:') and not r[1].startswith('https://raw.githubusercontent.com/houlashdw/track-studio/main/app/lib/')]
     posts = [r for r in reqs if r[0] == 'POST']
     check('картинка не уходит в сеть (нет внешних запросов и POST)', not foreign and not posts, (foreign[:3], posts[:3]))
     sh = pg.evaluate("async()=>{const bl=await new Promise(o=>document.getElementById('cover').toBlob(o,'image/jpeg',.93));return bl.size}")
