@@ -7,6 +7,9 @@ on:
       script: { default: 'heartmula_test.sh' }
       max_dph: { default: '0.45' }
       wait_min: { default: '70' }
+      lyr: { description: 'текст, зашифрованный tools/enc_lyr.py ключом ветки lyr-key', default: '' }
+      tags: { description: 'теги, варианты через |', default: '' }
+      maxms: { default: '65000' }
 permissions: { contents: write }
 concurrency: { group: vastrun, cancel-in-progress: false }
 jobs:
@@ -17,14 +20,33 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: pip install -q vastai && vastai set api-key "$VAST_API_KEY" > /dev/null
+      - name: Свой текст
+        if: inputs.lyr != ''
+        env: { LYR_ENC: '${{ inputs.lyr }}', TAGS_IN: '${{ inputs.tags }}' }
+        run: |
+          set -e; umask 077
+          git fetch -q origin lyr-key && git show origin/lyr-key:priv.enc > priv.enc
+          PW=$(printf '%s' "lyr:$VAST_API_KEY" | sha256sum | cut -d' ' -f1)
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in priv.enc -out k.pem -pass "pass:$PW"
+          python3 - <<'P'
+          import os,base64,subprocess as S
+          k,e=os.environ['LYR_ENC'].split(':'); open('lk','wb').write(base64.b64decode(k)); open('le','wb').write(base64.b64decode(e))
+          p=S.run(['openssl','pkeyutl','-decrypt','-inkey','k.pem','-pkeyopt','rsa_padding_mode:oaep','-in','lk'],capture_output=True,check=True).stdout
+          S.run(['openssl','enc','-d','-aes-256-cbc','-pbkdf2','-iter','200000','-in','le','-out','lyr.txt','-pass','pass:'+p.decode()],check=True)
+          open('lyr.b64','w').write(base64.b64encode(open('lyr.txt','rb').read()).decode().replace('\n',''))
+          open('tags.b64','w').write(base64.b64encode(os.environ['TAGS_IN'].replace('|','\n').encode()).decode().replace('\n',''))
+          P
+          echo "::add-mask::$(cat lyr.b64)"; rm -f k.pem lk le lyr.txt priv.enc
+          echo "текст расшифрован, тегов: $(echo '${{ inputs.tags }}' | tr '|' '\n' | wc -l)"
       - name: Аренда и запуск
         run: |
           set -e
+          EXTRA=""; [ -f lyr.b64 ] && EXTRA="-e LYR_B64=$(cat lyr.b64) -e TAGS_B64=$(cat tags.b64) -e MAXMS=${{ inputs.maxms }}"
           vastai search offers "num_gpus=1 gpu_ram>=20 rentable=true reliability>0.97 inet_down>300 disk_space>=80 dph_total<=${{ inputs.max_dph }} gpu_name in [RTX_3090,RTX_4090,RTX_A5000,L4,RTX_3090_Ti] geolocation notin [CN,HK]" -o 'dph_total' --raw > offers.json
           python3 -c "import json;o=json.load(open('offers.json'));print(len(o),'офферов');[print(x['id'],x['gpu_name'],round(x['dph_total'],3),x.get('geolocation')) for x in o[:5]]"
           OID=$(python3 -c "import json;print(json.load(open('offers.json'))[0]['id'])")
           URL="https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}/vast/${{ inputs.script }}"
-          vastai create instance $OID --image pytorch/pytorch:2.4.0-cuda12.4-cudnn9-runtime --disk 80 --ssh --direct --env '-p 8000:8000' --label ts-run --onstart-cmd "wget -qO /run.sh $URL && bash /run.sh" --raw > inst.json
+          vastai create instance $OID --image pytorch/pytorch:2.4.0-cuda12.4-cudnn9-runtime --disk 80 --ssh --direct --env "-p 8000:8000 $EXTRA" --label ts-run --onstart-cmd "wget -qO /run.sh $URL && bash /run.sh" --raw > inst.json
           cat inst.json | python3 -c "import json,sys;d=json.load(sys.stdin);print('создан',d.get('success'),d.get('new_contract'))"
           python3 -c "import json;print(json.load(open('inst.json'))['new_contract'])" > iid.txt
           IK=$(python3 -c "import json;print(json.load(open('inst.json')).get('instance_api_key',''))"); echo "::add-mask::$IK"; echo "$IK" > ikey.txt
