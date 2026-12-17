@@ -10,6 +10,7 @@ def sh(c):
 sh(f'wget -q -O /tmp/job.enc "{os.environ["JOB_URL"]}"')
 sh('openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in /tmp/job.enc -out /tmp/job.tgz -pass env:JOB_PASS && mkdir -p /tmp/job && tar -xzf /tmp/job.tgz -C /tmp/job')
 J = json.load(open('/tmp/job/job.json')); ITEMS = J['items']; RES = J['res']; STEPS = J.get('steps', 4); BUDGET = J.get('budget', 4500); TAG = J.get('tag', 't')
+sh('apt-get -qq install -y tesseract-ocr >/dev/null 2>&1')
 sh('pip install -q -U "diffusers>=0.33" gguf sentencepiece protobuf accelerate huggingface_hub pillow 2>&1 | tail -2')
 import torch
 from huggingface_hub import HfApi, hf_hub_download
@@ -64,16 +65,45 @@ DT = torch.float16; p = build(DT); t = time.time(); im = gen(p, 0, DT, RES); log
 if not okimg(im):
     del p; gc.collect(); torch.cuda.empty_cache(); DT = torch.bfloat16; p = build(DT); t = time.time(); im = gen(p, 0, DT, RES); log('первая (bf16) %.1f с, ok=%s' % (time.time() - t, okimg(im)))
 PROBE['dtype'] = str(DT); PROBE['vram_gb'] = round(torch.cuda.max_memory_allocated() / 2**30, 1)
-# 5. генерация
-os.makedirs('/tmp/img', exist_ok=True); meta = []; tg = time.time(); done = 0
+# 5. проверка людей (Faster R-CNN, torchvision) и текста (tesseract); при находке — перегенерация с другим сидом (до 2 раз)
+DET = None
+try:
+    from torchvision.models.detection import fasterrcnn_mobilenet_v3_large_fpn, FasterRCNN_MobileNet_V3_Large_FPN_Weights as DW
+    DET = fasterrcnn_mobilenet_v3_large_fpn(weights=DW.DEFAULT, box_score_thresh=.3, min_size=640).eval().to(dev); log('детектор людей загружен')
+except Exception as e: log('детектор недоступен', str(e)[:150])
+HAS_OCR = subprocess.run('tesseract --version', shell=True, capture_output=True).returncode == 0; log('tesseract', HAS_OCR)
+def person(im):
+    if DET is None: return None
+    import numpy as np
+    x = torch.from_numpy(np.asarray(im.convert('RGB').resize((640, 640)), dtype='float32') / 255).permute(2, 0, 1).to(dev)
+    with torch.no_grad(): o = DET([x])[0]
+    return float(max([s for l, s in zip(o['labels'].tolist(), o['scores'].tolist()) if l == 1] or [0]))
+def has_text(im, k):
+    if not HAS_OCR: return None
+    f = '/tmp/ocr_%d.png' % k; im.convert('L').resize((768, 768)).save(f)
+    r = subprocess.run(['tesseract', f, 'stdout', '--psm', '11', 'tsv'], capture_output=True, text=True).stdout.splitlines()[1:]; n = 0
+    for ln in r:
+        c = ln.split('\t')
+        if len(c) >= 12 and c[11].strip() and float(c[10]) >= 70 and sum(ch.isalnum() for ch in c[11]) >= 3: n += 1
+    return n
+os.makedirs('/tmp/img', exist_ok=True); meta = []; tg = time.time(); done = 0; retries = 0
 for k, it in enumerate(ITEMS):
     if time.time() - T0 > BUDGET: log('бюджет времени исчерпан на', k); break
-    t = time.time()
-    try: im = im if k == 0 else gen(p, k, DT, RES)
+    t = time.time(); best = None
+    try:
+        for att in range(3):
+            if k == 0 and att == 0: im0 = im
+            else:
+                g = torch.Generator(dev).manual_seed(it['seed'] + att * 7777); pe, pp = EMB[k]
+                im0 = p(prompt_embeds=pe.to(dev, DT), pooled_prompt_embeds=pp.to(dev, DT), num_inference_steps=STEPS, guidance_scale=0.0, height=RES, width=RES, max_sequence_length=256, generator=g).images[0]
+            sm = im0.resize((768, 768), 1); pr, tx = person(sm), has_text(sm, k)
+            best = (sm, pr, tx, att)
+            if (pr or 0) < .35 and not tx: break
+            retries += 1
     except Exception as e: log('ошибка', it['id'], str(e)[:200]); torch.cuda.empty_cache(); continue
-    im.resize((768, 768), 1).save('/tmp/img/%s.webp' % it['id'], 'WEBP', quality=80, method=6)
-    meta.append(dict(it, res=RES, steps=STEPS, model='FLUX.1-schnell', gguf=GFILE, sec=round(time.time() - t, 1), bytes=os.path.getsize('/tmp/img/%s.webp' % it['id']))); done += 1
-    if k % 10 == 0: log('%d/%d, %.1f с/шт' % (k + 1, len(ITEMS), (time.time() - tg) / done))
-PROBE['sec_per_img'] = round((time.time() - tg) / max(1, done), 1); PROBE['done'] = done; PROBE['total_sec'] = round(time.time() - T0)
+    sm, pr, tx, att = best; sm.save('/tmp/img/%s.webp' % it['id'], 'WEBP', quality=80, method=6)
+    meta.append(dict(it, res=RES, steps=STEPS, model='FLUX.1-schnell', gguf=GFILE, sec=round(time.time() - t, 1), bytes=os.path.getsize('/tmp/img/%s.webp' % it['id']), person=pr, ocr=tx, attempt=att, bad=bool((pr or 0) >= .35 or tx))); done += 1
+    if k % 10 == 0: log('%d/%d, %.1f с/шт, перегенераций %d' % (k + 1, len(ITEMS), (time.time() - tg) / done, retries))
+PROBE['sec_per_img'] = round((time.time() - tg) / max(1, done), 1); PROBE['done'] = done; PROBE['retries'] = retries; PROBE['total_sec'] = round(time.time() - T0)
 json.dump(meta, open(W + f'/meta_{TAG}.json', 'w'), ensure_ascii=False); json.dump(PROBE, open(W + '/probe.json', 'w'))
 sh(f'tar -czf {W}/imgs_{TAG}.tgz -C /tmp/img .'); log('готово', PROBE)

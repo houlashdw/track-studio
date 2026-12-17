@@ -3,7 +3,7 @@
 python3 tools/flux_prompts.py OUT_DIR [--start 0 --count 360] [--res 1024] [--budget 4500]  -> OUT_DIR/job.json"""
 import json, sys, os, argparse
 SCENES = {
- 'street': 'a deserted night street with a single streetlamp, wet asphalt, a few distant parked cars',
+ 'street': 'an empty, uninhabited night street with a single streetlamp, wet asphalt, a few distant parked cars',
  'yard': 'an empty courtyard between concrete apartment blocks at night, a few lit windows, a bare playground',
  'pylons': 'an empty field with a row of tall high-voltage pylons and power lines at blue hour, dry grass',
  'rails': 'railway tracks vanishing into thick fog, one lone signal light',
@@ -27,9 +27,9 @@ MOODS = {
 STYLES = {
  'film': 'cinematic film still, 35mm, heavy film grain, anamorphic lens, shallow depth of field',
  'ps1': 'PS1 era low-poly 3D render, flat shaded polygons, low resolution textures, pixelated, retro game',
- 'ink': 'ink and gouache illustration, rough brush strokes, painted paper texture',
+ 'ink': 'ink and gouache illustration, rough brush strokes, saturated pigment',
 }
-COMP = 'centered composition, main subject in the center, large empty dark negative space in the lower third, square album cover'
+COMP = 'full-frame edge-to-edge image, centered composition, main subject in the center, large empty dark negative space in the lower third, square album cover'
 SN, MN, YN = list(SCENES), list(MOODS), list(STYLES)
 
 def items():
