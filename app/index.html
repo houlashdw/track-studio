@@ -7,7 +7,7 @@ body.simple [data-tab="fx"], body.simple [data-tab="teach"], body.simple #lyrWra
 </style></head><body>
 <title>Трек Студия</title>
 <!-- TS-OTA -->
-<meta name="ts-version" content="42">
+<meta name="ts-version" content="43">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
@@ -1379,12 +1379,30 @@ function analyze(prompt, salt = 0) {
   spec.notes = notes;
   return spec;
 }
-function makeTitle(prompt, styleId, seed) {
-  const R = mulberry32(seed ^ 0xabc);
-  const A = ['Ночной', 'Стеклянный', 'Медленный', 'Забытый', 'Холодный', 'Дальний', 'Ржавый', 'Тихий', 'Горящий', 'Подводный', 'Пустой', 'Лунный', 'Цифровой', 'Шумный'];
-  const B = ['сигнал', 'маршрут', 'прибой', 'контур', 'рассвет', 'коридор', 'город', 'эхо', 'ритуал', 'горизонт', 'туман', 'механизм', 'датчик', 'поток'];
-  return pick(R, A) + ' ' + pick(R, B);
-}
+function makeTitle(prompt, styleId, seed) { return window.tsWeirdTitle(seed, (styleId || '') + ' ' + (prompt || '')); }
+/* v41: название трека — ОДНО странное английское слово под настроение (тёмное / мечтательное / злое / глитч).
+   Половина — редкие настоящие слова, половина — склейки из двух корней в одно слово (без пробела). Детерминированно от сида. */
+window.tsWeirdTitle = function (seed, mood) {
+  let a = seed >>> 0; a = Math.imul(a ^ a >>> 16, 0x85ebca6b); a = Math.imul(a ^ a >>> 13, 0xc2b2ae35); a ^= a >>> 16; const R = () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  const P = (x) => x[Math.floor(R() * x.length)], m = String(mood || '').toLowerCase();
+  const k = /glitch|глитч|hyperpop|crush|8bit/.test(m) ? 'glitch' : /dream|lofi|ambient|plugg|soft|мечт|лоуфай|амбиент|мягк|chill/.test(m) ? 'dream'
+    : /rage|drill|jump|hard|злой|дрилл|агрес|tekk|dnb|break/.test(m) ? 'rage' : 'dark';
+  const REAL = {
+    dark: ['Nyctophile', 'Hollowmere', 'Cenotaph', 'Gloaming', 'Ossuary', 'Murkwater', 'Revenant', 'Sepulchre', 'Wraithe', 'Noctiluca', 'Vesper', 'Umbra', 'Charnel', 'Lacuna', 'Grimalkin', 'Mortmain', 'Tenebrae', 'Liminal', 'Crypsis', 'Erebus', 'Fenwick', 'Moribund', 'Gallowglass', 'Nightjar', 'Wormwood'],
+    dream: ['Vellichor', 'Sonder', 'Apricity', 'Hiraeth', 'Petrichor', 'Halcyon', 'Opaline', 'Somnia', 'Lumen', 'Eventide', 'Gossamer', 'Nepenthe', 'Aubade', 'Selcouth', 'Fernweh', 'Cloudland', 'Saudade', 'Moonglade', 'Komorebi', 'Lullaby', 'Thalassa', 'Elsewhere'],
+    rage: ['Berserk', 'Maelstrom', 'Brimstone', 'Havoc', 'Juggernaut', 'Shrapnel', 'Feral', 'Rampage', 'Gorgon', 'Carnage', 'Ironclad', 'Warpath', 'Ravager', 'Vandal', 'Fracture', 'Blitzkrieg', 'Barrage', 'Detonate', 'Wolfsbane', 'Scorch'],
+    glitch: ['Bitrot', 'Corrupt', 'Aliasing', 'Overflow', 'Kernel', 'Nullset', 'Pixelrot', 'Datamosh', 'Wireframe', 'Segfault', 'Checksum', 'Dither', 'Bluescreen', 'Deadpixel', 'Glitchling', 'Packetloss', 'Bytecode', 'Static']
+  };
+  const A1 = { dark: ['Grave', 'Ash', 'Hollow', 'Night', 'Rust', 'Gloom', 'Bone', 'Mire', 'Soot', 'Moth', 'Veil', 'Crypt', 'Fog', 'Rot'], dream: ['Cloud', 'Glass', 'Moon', 'Silk', 'Halo', 'Dew', 'Pastel', 'Lilac', 'Star', 'Velvet', 'Mist', 'Petal'],
+    rage: ['Blood', 'Iron', 'Razor', 'War', 'Skull', 'Fang', 'Venom', 'Riot', 'Steel', 'Wolf', 'Thorn', 'Chain'], glitch: ['Byte', 'Pixel', 'Null', 'Hex', 'Data', 'Signal', 'Cache', 'Glitch', 'Volt', 'Static', 'Chrome', 'Wire'] };
+  const A2 = { dark: ['drown', 'veil', 'mourn', 'shade', 'wick', 'hollow', 'grave', 'crawl', 'weep', 'hymn', 'lurk', 'rot', 'vein', 'murk'], dream: ['drift', 'bloom', 'sway', 'glow', 'fall', 'shore', 'light', 'tide', 'dream', 'wish', 'fade', 'float'],
+    rage: ['break', 'bite', 'storm', 'burn', 'crush', 'fury', 'smash', 'rush', 'howl', 'wreck', 'strike', 'grind'], glitch: ['rot', 'leak', 'loop', 'crash', 'void', 'dust', 'bleed', 'fault', 'spill', 'noise', 'mosh', 'warp'] };
+  let w;
+  if (R() < .52) w = P(REAL[k]);
+  else { let x = P(A1[k]), y = P(A2[k]); for (let i = 0; i < 4 && y.toLowerCase() === x.toLowerCase(); i++) y = P(A2[k]); w = x + y; }
+  const st = R();   /* оформление: обычно, строчными, капсом */
+  return st < .2 ? w.toLowerCase() : st < .32 ? w.toUpperCase() : w;
+};
 
 /* ============ КОМПОЗИТОР: spec → события ============ */
 /* структура из пометок в тексте ([Intro] [Verse] [Pre-Chorus] [Chorus] [Bridge] [Drop] [Outro]) — как в ACE-Step / YuE:
@@ -9227,12 +9245,9 @@ function toast(msg) {
   document.body.classList.add('clean');
   const $ = (q) => document.querySelector(q);
   function rng(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
-  const W1 = ['Ночь', 'Сигнал', 'Пепел', 'Неон', 'Эхо', 'Дым', 'Лёд', 'Штора', 'Провод', 'Туман', 'Асфальт', 'Статика', 'Пульс', 'Осколки', 'Вспышка', 'Бетон'];
-  const W2 = ['без адреса', 'в 4:00', 'на повторе', 'вхолостую', 'под водой', 'после дождя', 'на скорости', 'в тишине', 'вразнос', 'на выход'];
-  function titleFor(seed) {
-    const own = ((typeof CLOUD !== 'undefined' && CLOUD.own) || '').split('\n').map((x) => x.replace(/\[[^\]]*\]/g, '').trim()).filter(Boolean)[0];
-    if (own) return own.length > 34 ? own.slice(0, 34).replace(/\s+\S*$/, '') : own;
-    const r = rng(seed * 7 + 3); return W1[Math.floor(r() * W1.length)] + ' ' + W2[Math.floor(r() * W2.length)];
+  function titleFor(seed) {   /* v41: одно странное английское слово под настроение трека */
+    const li = window.__lastLocal || {}, m = String(li.pid || li.profile || (typeof CLOUD !== 'undefined' && CLOUD.genre) || '') + ' ' + String((typeof CLOUD !== 'undefined' && CLOUD.prompt) || '');
+    return window.tsWeirdTitle(seed, m);
   }
   const hsl = (h, s, l) => 'hsl(' + ((h % 360 + 360) % 360).toFixed(0) + ',' + s + '%,' + l + '%)';
   function drawCover(cv, seed, variant, title, genre) {
