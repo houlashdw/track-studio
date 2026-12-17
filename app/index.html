@@ -7,7 +7,7 @@ body.simple [data-tab="fx"], body.simple [data-tab="teach"], body.simple #lyrWra
 </style></head><body>
 <title>Трек Студия</title>
 <!-- TS-OTA -->
-<meta name="ts-version" content="48">
+<meta name="ts-version" content="49">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
@@ -13575,7 +13575,103 @@ void main(){
     const tok = ++ctok; try { await load('cover.js'); } catch (e) { return false; }
     if (tok !== ctok) return false; const ev = window.TSL && TSL.lastEvents; if (!ev || typeof CLOUD === 'undefined' || ev.seed !== CLOUD.seed) return false;
     const useClip = !!(window.NC_LAST && String(window.NC_LAST.seed).indexOf(String(CLOUD.seed) + '#') === 0);
+    if (ls('ts_cimg', '0') === '1') { const im = await restoreImage(); if (tok !== ctok) return false; if (im) { try { const o2 = Object.assign({ seed: CLOUD.seed, variant: variant | 0, text: ls('ts_ctext', '0') === '1' ? title : '', useClip }, opt || {}), pc = document.createElement('canvas'); let ramp = null; try { ramp = TSCover.draw(pc, ev, { seed: CLOUD.seed, variant: 0, w: 240, h: 240, useClip }).palette; } catch (e) { } if (!ramp) ramp = trackRamp(window.TSCover ? TSCover.feat(ev) : { hue: (ev.palette && ev.palette.hue) || 200, minor: true, brightness: .4, aggr: .5 }, ev); const r = customCover(cv, im, ramp, o2); TSNC.lastCover = r; return r; } catch (e) { console.error(e); } } }
     try { const r = TSCover.draw(cv, ev, Object.assign({ seed: CLOUD.seed, variant: variant | 0, text: ls('ts_ctext', '0') === '1' ? title : '', useClip }, opt || {})); TSNC.lastCover = r; return r; } catch (e) { console.error(e); return false; }
+  }
+  /* ---------- промпт обложки (для Perchance и т. п.) и своя картинка (v45) ---------- */
+  const CP = { n: {}, img: null, blob: null };
+  const hashS = (s) => { let h = 2166136261; for (const c of String(s)) { h ^= c.codePointAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
+  const rngS = (h) => () => { h = (h + 0x6d2b79f5) | 0; let t = Math.imul(h ^ h >>> 15, 1 | h); t ^= t + Math.imul(t ^ t >>> 7, 61 | t); return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  const hsl2rgbC = (h, s, l) => { h = ((h % 360) + 360) % 360 / 360; s = Math.max(0, Math.min(1, s)); l = Math.max(0, Math.min(1, l)); const f = (n) => { const k = (n + h * 12) % 12, a = s * Math.min(l, 1 - l); return l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)); }; return [f(0) * 255, f(8) * 255, f(4) * 255]; };
+  function colorWord(c) {
+    const r = c[0] / 255, g = c[1] / 255, b = c[2] / 255, mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn;
+    if (l < .1) return 'near-black'; if (l > .9) return 'bone white';
+    const s = d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1)); if (s < .16) return l < .35 ? 'charcoal grey' : l < .65 ? 'ash grey' : 'pale grey';
+    let h = d === 0 ? 0 : mx === r ? ((g - b) / d + 6) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h *= 60;
+    const nm = h < 15 || h >= 345 ? (l < .35 ? 'oxblood red' : 'crimson') : h < 45 ? (l < .4 ? 'burnt orange' : 'amber') : h < 70 ? 'sodium yellow' : h < 165 ? (l < .4 ? 'moss green' : 'sickly green') : h < 200 ? 'teal' : h < 255 ? (l < .4 ? 'deep blue' : 'cold blue') : h < 300 ? 'violet' : (l < .5 ? 'plum' : 'dusty rose');
+    return nm;
+  }
+  function trackRamp(F, ev) {   /* пять цветов по звучанию (как в cover.js palette) либо цвета последнего клипа */
+    const nl = window.NC_LAST && ev && String(window.NC_LAST.seed).indexOf(String(ev.seed) + '#') === 0 ? window.NC_LAST : null;
+    if (nl && nl.pal && nl.pal.length >= 3) return nl.pal.map((x) => x.map((v) => Math.max(0, Math.min(255, v))));
+    const H = F.hue + (F.minor ? 200 : 20) * .3, s0 = F.minor ? .38 : .55, warm = F.minor ? -1 : 1;
+    return [hsl2rgbC(H + 210, .35, .04 + .06 * F.brightness), hsl2rgbC(H + 215, s0, .16 + .14 * F.brightness), hsl2rgbC(H + 15 * warm, s0 + .15, .32 + .23 * F.brightness), hsl2rgbC(H + 35 * warm, .5 + .3 * F.aggr, .55 + .23 * F.brightness), hsl2rgbC(H + 50 * warm, .65, .82 + .11 * F.brightness)];
+  }
+  const CP_SC = {
+    dark: ['empty night city street, wet asphalt, one distant streetlight', 'power line field at night under low fog', 'dim apartment stairwell, one flickering ceiling lamp', 'abandoned railway tracks vanishing into mist', 'dark pine forest path in fog', 'empty small room, a single window, night'],
+    dream: ['quiet suburb rooftops at dusk, soft haze', 'empty swimming pool at sunrise', 'meadow with floating dust and soft haze', 'balcony overlooking a sleeping city', 'empty train platform at dawn', 'abstract soft gradients and floating particles'],
+    aggr: ['concrete overpass under sodium lights', 'industrial skyline at night, smoke and sparks', 'empty parking garage, harsh strobing light', 'cracked highway at night, sparks on the asphalt', 'abstract shattered glass shapes, hard shadows'],
+  };
+  const CP_PROF = { ambient: ['power line field at night under low fog', 'meadow with floating dust and soft haze', 'dark pine forest path in fog'], lofi: ['empty small room, a single window, night', 'balcony overlooking a sleeping city', 'quiet suburb rooftops at dusk, soft haze'], cinematic: ['abandoned railway tracks vanishing into mist', 'empty train platform at dawn', 'dark pine forest path in fog'], glitchcore: ['abstract shattered glass shapes, hard shadows', 'abstract soft gradients and floating particles'], hyperpop: ['abstract soft gradients and floating particles', 'empty swimming pool at sunrise'], jump: ['concrete overpass under sodium lights', 'empty parking garage, harsh strobing light'], rage: ['industrial skyline at night, smoke and sparks', 'concrete overpass under sodium lights'], drill: ['empty night city street, wet asphalt, one distant streetlight', 'dim apartment stairwell, one flickering ceiling lamp'] };
+  const CP_WORLD = [[/метро|subway|metro|rail|рельс|вокзал/i, 'abandoned railway tracks vanishing into mist'], [/лес|forest|wood/i, 'dark pine forest path in fog'], [/отел|hotel|corridor|коридор/i, 'dim hotel corridor, one flickering ceiling lamp'], [/крыш|roof/i, 'quiet city rooftops at night, soft haze'], [/подвод|underwater|dock|причал|pier|вод/i, 'empty wooden pier over still dark water, fog'], [/улиц|street/i, 'empty night city street, wet asphalt, one distant streetlight'], [/двор|yard|подъезд|stair/i, 'dim apartment stairwell, one flickering ceiling lamp'], [/пол[ея]|field|лэп|power/i, 'power line field at night under low fog'], [/клад|grave/i, 'quiet old cemetery path in fog'], [/автобус|bus/i, 'empty night bus interior, wet windows'], [/модул|module|station|станц/i, 'empty small room, a single window, night']];
+  const CP_STY = { dark: ['cinematic still, 35mm film grain', 'PS1 low-poly render, dithered shadows', 'ink illustration, heavy hatching', 'moody 35mm film photograph'], dream: ['gouache painting, soft edges', '35mm film photograph, soft focus', 'watercolor and ink illustration', 'cinematic still, pastel haze'], aggr: ['linocut print, high contrast', 'PS1 low-poly render, harsh light', 'ink illustration, thick brush strokes', 'cinematic still, grainy 35mm'] };
+  const CP_LIGHT = { dark: ['faint cold moonlight', 'one dim sodium lamp glow', 'low diffuse fog light'], dream: ['soft golden backlight', 'pale pastel dawn light', 'hazy diffuse glow'], aggr: ['hard sodium light and deep shadows', 'flickering harsh strobe light', 'red emergency glow and smoke'] };
+  const CP_NEG = 'Negative: no people, no faces, no text, no letters, no logos, no watermark';
+  function coverPrompt(ev, n) {
+    const F = window.TSCover ? TSCover.feat(ev) : { mood: 'dark', brightness: .4, aggr: .5, minor: true, hue: (ev.palette && ev.palette.hue) || 200, bpm: ev.bpm || 120, pr: (ev.palette && ev.palette.profile) || '' };
+    const r = rngS(hashS('cp' + ev.seed + ':' + (n | 0))), pick = (a) => a[Math.floor(r() * a.length) % a.length];
+    const mood = F.mood === 'dark' || F.mood === 'dream' || F.mood === 'aggr' ? F.mood : 'dark';
+    let scene = null; const nl = window.NC_LAST && String(window.NC_LAST.seed).indexOf(String(ev.seed) + '#') === 0 ? window.NC_LAST : null;
+    if (nl && nl.world) { for (const [re, s] of CP_WORLD) if (re.test(String(nl.world))) { scene = s; break; } }
+    if (!scene) scene = pick(CP_PROF[F.pr] && r() < .6 ? CP_PROF[F.pr] : CP_SC[mood]);
+    const ramp = trackRamp(F, ev), names = []; for (const i of [1, 2, 3, 4]) { const w = colorWord(ramp[i]); if (!names.includes(w)) names.push(w); }
+    const mw = F.bpm < 95 ? 'slow, still' : F.bpm > 140 ? 'tense, restless' : F.minor ? 'melancholic' : 'calm, hopeful';
+    const sty = pick(CP_STY[mood]), li = pick(CP_LIGHT[mood]);
+    const comp = 'square album cover, centered subject, negative space at bottom for title';
+    const build = (parts) => parts.filter(Boolean).join(', ') + '. ' + CP_NEG;
+    let parts = [sty, scene, li, names.slice(0, 4).join(' / ') + ' palette', mw + ' mood', comp];
+    if (build(parts).length > 350) parts = [sty, scene, li, names.slice(0, 3).join(' / ') + ' palette', comp];
+    if (build(parts).length > 350) parts = [sty, scene, names.slice(0, 3).join(' / ') + ' palette', comp];
+    let t = build(parts); if (t.length > 350) t = t.slice(0, 350);
+    return { text: t, positive: t.split('. Negative:')[0], scene, style: sty, colors: names, n: n | 0 };
+  }
+  const PERCHANCE = 'https://perchance.org/ai-text-to-image-generator';
+  function openUrl(u) { try { if (window.TSAndroid) { location.href = u; return true; } const w = window.open(u, '_blank', 'noopener'); return !!w; } catch (e) { return false; } }
+  /* ---------- своя картинка: IndexedDB (последняя одна), флаг в localStorage ---------- */
+  const idbC = () => new Promise((res, rej) => { const q = indexedDB.open('ts-cover', 1); q.onupgradeneeded = () => q.result.createObjectStore('f'); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); });
+  async function idbPut(b) { const d = await idbC(); return new Promise((ok, no) => { const t = d.transaction('f', 'readwrite'); t.objectStore('f').put(b, 'last'); t.oncomplete = () => { d.close(); ok(); }; t.onerror = () => no(t.error); }); }
+  async function idbGet() { const d = await idbC(); return new Promise((ok, no) => { const q = d.transaction('f').objectStore('f').get('last'); q.onsuccess = () => { d.close(); ok(q.result || null); }; q.onerror = () => no(q.error); }); }
+  async function idbDel() { const d = await idbC(); return new Promise((ok) => { const t = d.transaction('f', 'readwrite'); t.objectStore('f').delete('last'); t.oncomplete = () => { d.close(); ok(); }; t.onerror = () => ok(); }); }
+  async function setImage(file) {   /* уменьшаем до 2400 px по длинной стороне, JPEG, сохраняем */
+    const bm = await createImageBitmap(file), k = Math.min(1, 2400 / Math.max(bm.width, bm.height)), c = document.createElement('canvas'); c.width = Math.max(2, Math.round(bm.width * k)); c.height = Math.max(2, Math.round(bm.height * k));
+    c.getContext('2d').drawImage(bm, 0, 0, c.width, c.height); try { bm.close(); } catch (e) { }
+    const blob = await new Promise((ok) => c.toBlob(ok, 'image/jpeg', .92)); await idbPut(blob); ss('ts_cimg', '1'); CP.img = c; CP.blob = blob; return c;
+  }
+  async function restoreImage() { if (ls('ts_cimg', '0') !== '1') return null; if (CP.img) return CP.img; try { const b = await idbGet(); if (!b) { ss('ts_cimg', '0'); return null; } const bm = await createImageBitmap(b); CP.img = bm; CP.blob = b; return bm; } catch (e) { return null; } }
+  async function resetImage() { CP.img = null; CP.blob = null; ss('ts_cimg', '0'); try { await idbDel(); } catch (e) { } }
+  function smartCrop(img, ar, variant) {   /* окно нужного формата: центр + энергия краёв (Собель на 64 px), без масштабирования вниз */
+    const iw = img.width, ih = img.height; let cw = iw, ch = Math.round(iw / ar); if (ch > ih) { ch = ih; cw = Math.round(ih * ar); }
+    const sw = 64, sh = Math.max(8, Math.round(64 * ih / iw)), c = document.createElement('canvas'); c.width = sw; c.height = sh; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0, sw, sh);
+    const d = g.getImageData(0, 0, sw, sh).data, L = new Float32Array(sw * sh); for (let i = 0; i < L.length; i++) L[i] = .3 * d[i * 4] + .59 * d[i * 4 + 1] + .11 * d[i * 4 + 2];
+    const E = new Float32Array(sw * sh); for (let y = 1; y < sh - 1; y++)for (let x = 1; x < sw - 1; x++) { const gx = L[y * sw + x + 1] - L[y * sw + x - 1], gy = L[(y + 1) * sw + x] - L[(y - 1) * sw + x]; E[y * sw + x] = Math.sqrt(gx * gx + gy * gy); }
+    const ww = Math.max(2, Math.round(cw / iw * sw)), wh = Math.max(2, Math.round(ch / ih * sh)), maxx = sw - ww, maxy = sh - wh; let best = -1, bx = maxx / 2, by = maxy / 2;
+    const steps = 17; for (let a = 0; a < (maxx > 0 ? steps : 1); a++)for (let b = 0; b < (maxy > 0 ? steps : 1); b++) {
+      const x0 = maxx > 0 ? Math.round(maxx * a / (steps - 1)) : 0, y0 = maxy > 0 ? Math.round(maxy * b / (steps - 1)) : 0; let s = 0; for (let y = y0; y < y0 + wh; y += 2)for (let x = x0; x < x0 + ww; x += 2) s += E[y * sw + x];
+      const dx = maxx > 0 ? (x0 - maxx / 2) / maxx : 0, dy = maxy > 0 ? (y0 - maxy / 2) / maxy : 0; s *= 1 - .25 * (dx * dx + dy * dy) * 4 / 2; if (variant) s *= 1 + .08 * Math.sin(hashS('c' + variant + ':' + a + ':' + b) % 97);
+      if (s > best) { best = s; bx = x0; by = y0; }
+    }
+    return { sx: Math.round(bx / sw * iw), sy: Math.round(by / sh * ih), sw: cw, sh: ch };
+  }
+  function customCover(cv, img, ramp, o) {
+    const t0 = performance.now(), tall = o.tall === true, W = o.w || 1080, H = o.h || (tall ? 1920 : 1080), cr = smartCrop(img, W / H, o.variant | 0);
+    cv.width = W; cv.height = H; const g = cv.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(img, cr.sx, cr.sy, cr.sw, cr.sh, 0, 0, W, H);
+    const id = g.getImageData(0, 0, W, H), d = id.data, R = rngS(hashS('cg' + o.seed + ':' + (o.variant | 0))), STR = .4;
+    const lut = new Float32Array(256 * 3); for (let i = 0; i < 256; i++) { const t = i / 255 * 4, k = Math.min(3, Math.floor(t)), f = t - k, a = ramp[k], b = ramp[k + 1]; for (let c = 0; c < 3; c++) lut[i * 3 + c] = a[c] + (b[c] - a[c]) * f; }
+    const cx = W / 2, cy = H * .46, mr = Math.hypot(cx, H * .54);
+    for (let y = 0; y < H; y++) { const dy = y - cy; for (let x = 0; x < W; x++) {
+      const p = (y * W + x) * 4; let r = d[p], gg = d[p + 1], b = d[p + 2], l = (.3 * r + .59 * gg + .11 * b) / 255;
+      const l2 = Math.max(0, Math.min(1, (l - .5) * 1.1 + .5)), l3 = Math.pow(l2, 1.12), i3 = Math.round(l3 * 255) * 3;   /* контраст + мягко темнее */
+      const sc = l3 / Math.max(.02, l); r = r * sc; gg = gg * sc; b = b * sc;
+      r = r * (1 - STR) + lut[i3] * STR; gg = gg * (1 - STR) + lut[i3 + 1] * STR; b = b * (1 - STR) + lut[i3 + 2] * STR;
+      const v = 1 - .5 * Math.pow(Math.hypot(x - cx, dy) / mr, 2.2), n = (R() - .5) * 14;   /* виньетка + статичное зерно */
+      d[p] = Math.max(0, Math.min(255, r * v + n)); d[p + 1] = Math.max(0, Math.min(255, gg * v + n)); d[p + 2] = Math.max(0, Math.min(255, b * v + n));
+    } }
+    g.putImageData(id, 0, 0);
+    if (o.text) { const gr = g.createLinearGradient(0, H * .72, 0, H); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,.6)'); g.fillStyle = gr; g.fillRect(0, H * .72, W, H * .28);
+      const t = String(o.text); let fs = Math.round(W * .085); g.font = '700 ' + fs + 'px Georgia, "Times New Roman", serif'; while (g.measureText(t).width > W * .86 && fs > 20) { fs -= 4; g.font = '700 ' + fs + 'px Georgia, "Times New Roman", serif'; }
+      g.textAlign = 'center'; g.textBaseline = 'middle'; g.shadowColor = 'rgba(0,0,0,.7)'; g.shadowBlur = fs * .25; g.fillStyle = 'rgb(' + ramp[4].map(Math.round).join(',') + ')'; g.fillText(t, W / 2, H * .91); g.shadowBlur = 0; }
+    let lum = 0, nn = 0; const s2 = g.getImageData(0, 0, W, H).data; for (let i = 0; i < s2.length; i += 64) { lum += .3 * s2[i] + .59 * s2[i + 1] + .11 * s2[i + 2]; nn++; }
+    return { style: 'photo', kind: 'custom', custom: true, palette: ramp.map((c) => c.map(Math.round)), lum: lum / nn / 255, ms: Math.round(performance.now() - t0), w: W, h: H, crop: cr };
   }
   /* ---------- клип ---------- */
   const S = { busy: false, url: null, blob: null, name: '', photoFile: null };
@@ -13595,7 +13691,7 @@ void main(){
       const ev = o.ev || (local ? TSL.lastEvents : NC.eventsFromBuffer(buf));
       const ctr = o.counter != null ? o.counter : (parseInt(ls('ts_nc_n', '0'), 10) || 0); if (o.counter == null) ss('ts_nc_n', String(ctr + 1));
       let hist = []; try { hist = JSON.parse(ls('ts_nc_hist', '[]')); } catch (e) { }
-      const f = o.photoFile !== undefined ? o.photoFile : S.photoFile; let photo = null, photoSrc = null;
+      const f = o.photoFile !== undefined ? o.photoFile : (S.photoFile || clipPhoto()); let photo = null, photoSrc = null;
       if (f) { msg('Фото (локально)…'); photo = await createImageBitmap(f); photoSrc = await NC.photoFrom(f); }
       const title = o.title !== undefined ? o.title : (typeof CLOUD !== 'undefined' && CLOUD.own ? '' : '');
       const P = NC.plan({ ev, seed: o.seed != null ? o.seed : (typeof CLOUD !== 'undefined' && CLOUD.seed) || ev.seed, counter: ctr, hist, L: o.L || parseInt($('#ncLen').value, 10) || 15, style: o.style || $('#ncStyle').value, mode: o.mode || ($('#ncMode') ? $('#ncMode').value : 'atmo'), edit: o.edit || ($('#ncEdit') ? $('#ncEdit').value : 'auto'), ov: o.ov !== undefined ? o.ov : $('#ncOv').checked, title: o.title || (window.tsWeirdTitle ? window.tsWeirdTitle(o.seed != null ? o.seed : (typeof CLOUD !== 'undefined' && CLOUD.seed) || ev.seed || 1, 'dark horror') : ''), photo, photoSrc });
@@ -13636,6 +13732,8 @@ void main(){
       await saveBlob(name, blob);
     } catch (e) { if (!(e && e.name === 'AbortError')) console.error(e); }
   }
+  const aiCopy2 = (t) => (window.__aiCopy ? window.__aiCopy(t) : Promise.resolve(false));
+  function clipPhoto() { if (ls('ts_cpclip', '0') !== '1' || ls('ts_cimg', '0') !== '1' || !CP.blob) return null; try { return new File([CP.blob], 'cover.jpg', { type: 'image/jpeg' }); } catch (e) { return CP.blob; } }
   function init() {
     const au = $('#cloudAudio'); if (!au) return;
     const row = document.createElement('div'); row.id = 'ncRow'; row.className = 'nrow'; row.hidden = true; row.innerHTML = '<button type="button" class="ghost" id="ncBtn">Хоррор-клип</button>';
@@ -13660,10 +13758,22 @@ void main(){
       const mk = (id, t, f) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'ghost'; b.id = id; b.textContent = t; b.onclick = f; cn.parentNode.appendChild(b); return b; };
       const tb = mk('coverTxt', 'Текст: ' + (ls('ts_ctext', '0') === '1' ? 'вкл' : 'выкл'), () => { ss('ts_ctext', ls('ts_ctext', '0') === '1' ? '0' : '1'); tb.textContent = 'Текст: ' + (ls('ts_ctext', '0') === '1' ? 'вкл' : 'выкл'); if (window.coverRedraw) window.coverRedraw(); });
       mk('coverPng', 'Обложка PNG', () => saveCover(false)); mk('coverTall', 'Кадр 9:16', () => saveCover(true));
+      const bx = document.createElement('div'); bx.id = 'cpBox'; bx.hidden = true; bx.innerHTML = '<textarea id="cpText" readonly rows="5" aria-label="Промпт обложки" style="width:100%"></textarea><div class="nrow"><a id="cpLink" class="hint" target="_blank" rel="noopener" href="' + PERCHANCE + '">Открыть Perchance</a><label style="font-size:13px"><input type="checkbox" id="cpClip"> картинка в начало клипа</label></div><p class="hint" id="cpMsg"></p><input type="file" id="cpFile" accept="image/*" hidden>';
+      cn.parentNode.insertAdjacentElement('afterend', bx); const cm = (t) => { const m = $('#cpMsg'); if (m) { m.textContent = t; bx.hidden = false; } };
+      const pb = mk('cpBtn', 'Промпт обложки', async () => {
+        const ev = window.TSL && TSL.lastEvents; if (!ev || typeof CLOUD === 'undefined' || ev.seed !== CLOUD.seed) { cm('Сначала создай локальный трек.'); return; }
+        try { await load('cover.js'); } catch (e) { }
+        const n = CP.n[ev.seed] = (CP.n[ev.seed] == null ? 0 : CP.n[ev.seed] + 1), p = coverPrompt(ev, n); CP.last = p; $('#cpText').value = p.text; pb.textContent = 'Другой промпт'; bx.hidden = false;
+        const ok = await aiCopy2(p.text); cm(ok ? 'Скопировано (' + p.text.length + ' симв.). Открываю Perchance — вставь в поле промпта (негатив — в отдельное поле).' : 'Не скопировалось — выдели текст выше. Открываю Perchance.'); if (!ok) { const t = $('#cpText'); t.focus(); t.select(); }
+        if (!openUrl(PERCHANCE)) cm('Ссылка не открылась сама — нажми «Открыть Perchance».');
+      });
+      mk('cpImg', 'Своя картинка', () => $('#cpFile').click()); const rb = mk('cpReset', 'Сброс', async () => { await resetImage(); rb.hidden = true; cm('Вернул рисованную обложку.'); if (window.coverRedraw) window.coverRedraw(); }); rb.hidden = ls('ts_cimg', '0') !== '1';
+      $('#cpFile').onchange = async (e) => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; if (f.size > 30 * 1024 * 1024) { cm('Выбери картинку до 30 МБ.'); return; } try { await setImage(f); rb.hidden = false; cm('Картинка осталась на устройстве и стала обложкой.'); if (window.coverRedraw) window.coverRedraw(); } catch (er) { cm('Не удалось открыть картинку.'); console.error(er); } };
+      const cc = $('#cpClip'); cc.checked = ls('ts_cpclip', '0') === '1'; cc.onchange = () => ss('ts_cpclip', cc.checked ? '1' : '0');
     }
   }
   setTimeout(init, 60);
-  window.TSNC = { load, cover, make, share, state: S };
+  window.TSNC = { load, cover, make, share, state: S, coverPrompt, customCover, setImage, resetImage };
 })();
 </script>
 <!-- TS-NC-END -->
