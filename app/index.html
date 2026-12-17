@@ -7,7 +7,7 @@ body.simple [data-tab="fx"], body.simple [data-tab="teach"], body.simple #lyrWra
 </style></head><body>
 <title>Трек Студия</title>
 <!-- TS-OTA -->
-<meta name="ts-version" content="41">
+<meta name="ts-version" content="42">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
@@ -9262,7 +9262,11 @@ function toast(msg) {
   }
   let cv = 0;
   const COVERBLOB = { b: null };
-  function coverCanvas() { $('#cover').hidden = false; $('#coverImg').hidden = true; COVERBLOB.b = null; drawCover($('#cover'), CLOUD.seed, cv, '', CLOUD.genre); }
+  function coverCanvas() {
+    $('#cover').hidden = false; $('#coverImg').hidden = true; COVERBLOB.b = null; drawCover($('#cover'), CLOUD.seed, cv, '', CLOUD.genre);
+    if (CLOUD.local && window.TSNC) { window.__tsCoverVar = cv; window.__tsCoverTitle = titleFor(CLOUD.seed); const cur = ++coverRedrawTok; window.TSNC.cover($('#cover'), cv, window.__tsCoverTitle).then((r) => { if (r && cur !== coverRedrawTok) { /* устаревший вызов — перерисуется следующим */ } }).catch(() => { }); }   /* рисованная обложка по звучанию (app/lib/nc/cover.js); нет сети/кэша — остаётся прежняя */
+  }
+  let coverRedrawTok = 0; window.coverRedraw = () => { if (typeof CLOUD !== 'undefined' && CLOUD.local) coverCanvas(); };
   let coverTok = 0;
   async function coverDraw() {
     if (typeof CLOUD === 'undefined' || !CLOUD.seed) return; if (CLOUD.local) { coverCanvas(); const nb = $('#coverNew'); nb.disabled = false; nb.textContent = 'Другая обложка'; return; } const tok = ++coverTok, key = cloudGet('ts_ckey', ''), btn = $('#coverNew');
@@ -13481,6 +13485,130 @@ void main(){
 })();
 </script>
 <!-- TS-VIZ-END -->
+<!-- TS-NC-BEGIN -->
+<style>
+#ncRow{margin-top:6px}#ncBox{margin-top:8px;display:flex;flex-direction:column;gap:8px}
+#ncBox label{font-size:13px;display:flex;align-items:center;gap:6px}#ncBox select{flex:1;min-width:0}
+#ncMsg{font-size:12px;margin:2px 2px 0;min-height:1em}#ncVid{display:block;width:100%;max-width:340px;aspect-ratio:9/16;margin:0 auto;border-radius:14px;background:#000}
+</style>
+<script>
+/* ===== Хоррор-клип (TS-NC): модуль app/lib/nc/nightcut.js грузится лениво (сеть-первой 4,5 с → кэш ts-lib-v1 → «нужна сеть один раз»); без нажатия кнопки ничего не грузится.
+   Рисованная обложка по звучанию — app/lib/nc/cover.js (тоже лениво, только для локальных треков; запасной вариант — прежний drawCover). ===== */
+(function () {
+  'use strict';
+  const $ = (q) => document.querySelector(q);
+  const ls = (k, d) => { try { return localStorage.getItem(k) || d; } catch (e) { return d; } }, ss = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { } };
+  const base = () => window.TS_LIB_BASE || 'https://raw.githubusercontent.com/houlashdw/track-studio/main/app/lib/';
+  const LOADED = {};
+  function load(f) {
+    if (LOADED[f]) return LOADED[f];
+    const p = (async () => {
+      const url = base() + 'nc/' + f; let c = null; try { c = await caches.open('ts-lib-v1'); } catch (e) { }
+      let text = null; const ac = new AbortController(), to = setTimeout(() => ac.abort(), 4500);
+      try { const r = await fetch(url, { signal: ac.signal }); clearTimeout(to); if (!r.ok) throw new Error('http ' + r.status); const copy = r.clone(); text = await r.text(); if (c) { try { await c.put(url, copy); } catch (e) { } } }
+      catch (e) { clearTimeout(to); if (c) { try { const h = await c.match(url); if (h) text = await h.text(); } catch (e2) { } } }
+      if (text == null) throw new Error('нужна сеть один раз');
+      await new Promise((ok, no) => { const u = URL.createObjectURL(new Blob([text], { type: 'text/javascript' })); const s = document.createElement('script'); s.src = u; s.onload = () => { URL.revokeObjectURL(u); ok(); }; s.onerror = () => { URL.revokeObjectURL(u); no(new Error('модуль не запустился')); }; document.head.appendChild(s); });
+    })();
+    LOADED[f] = p; p.catch(() => { delete LOADED[f]; }); return p;
+  }
+  /* ---------- обложка ---------- */
+  let ctok = 0;
+  async function cover(cv, variant, title, opt) {
+    const tok = ++ctok; try { await load('cover.js'); } catch (e) { return false; }
+    if (tok !== ctok) return false; const ev = window.TSL && TSL.lastEvents; if (!ev || typeof CLOUD === 'undefined' || ev.seed !== CLOUD.seed) return false;
+    const useClip = !!(window.NC_LAST && String(window.NC_LAST.seed).indexOf(String(CLOUD.seed) + '#') === 0);
+    try { const r = TSCover.draw(cv, ev, Object.assign({ seed: CLOUD.seed, variant: variant | 0, text: ls('ts_ctext', '0') === '1' ? title : '', useClip }, opt || {})); TSNC.lastCover = r; return r; } catch (e) { console.error(e); return false; }
+  }
+  /* ---------- клип ---------- */
+  const S = { busy: false, url: null, blob: null, name: '', photoFile: null };
+  const msg = (t) => { const m = $('#ncMsg'); if (m) m.textContent = t; };
+  const clean = (t) => String(t || '').replace(/[^A-Za-zА-Яа-яЁё0-9 ._-]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 40);
+  async function make(o) {
+    o = o || {}; if (S.busy) return null; S.busy = true; const t0 = performance.now(); try { $('#ncMake').disabled = $('#ncOther').disabled = true; } catch (e) { }
+    try {
+      msg('Загружаю модуль клипа…'); await load('nightcut.js'); const NC = window.NightCutTS;
+      let buf = o.pcm ? { sampleRate: o.pcm.sr, numberOfChannels: 2, getChannelData: (i) => (i ? o.pcm.r : o.pcm.l) } : null;
+      if (!buf) {
+        const au = $('#cloudAudio'); if (!au || !au.src) throw new Error('нет трека');
+        msg('Читаю трек…'); const ab = await (await fetch(au.src)).arrayBuffer(), AC = window.AudioContext || window.webkitAudioContext, cx = new AC({ sampleRate: 48000 });
+        buf = await cx.decodeAudioData(ab); try { cx.close(); } catch (e) { }
+      }
+      const local = window.TSL && TSL.lastEvents && typeof CLOUD !== 'undefined' && TSL.lastEvents.seed === CLOUD.seed;
+      const ev = o.ev || (local ? TSL.lastEvents : NC.eventsFromBuffer(buf));
+      const ctr = o.counter != null ? o.counter : (parseInt(ls('ts_nc_n', '0'), 10) || 0); if (o.counter == null) ss('ts_nc_n', String(ctr + 1));
+      let hist = []; try { hist = JSON.parse(ls('ts_nc_hist', '[]')); } catch (e) { }
+      const f = o.photoFile !== undefined ? o.photoFile : S.photoFile; let photo = null, photoSrc = null;
+      if (f) { msg('Фото (локально)…'); photo = await createImageBitmap(f); photoSrc = await NC.photoFrom(f); }
+      const title = o.title !== undefined ? o.title : (typeof CLOUD !== 'undefined' && CLOUD.own ? '' : '');
+      const P = NC.plan({ ev, seed: o.seed != null ? o.seed : (typeof CLOUD !== 'undefined' && CLOUD.seed) || ev.seed, counter: ctr, hist, L: o.L || parseInt($('#ncLen').value, 10) || 15, style: o.style || $('#ncStyle').value, rec: o.rec !== undefined ? o.rec : $('#ncRec').checked, subtitle: o.subtitle !== undefined ? o.subtitle : $('#ncSub').checked, title: o.title || S.title || '', photo, photoSrc });
+      ss('ts_nc_hist', JSON.stringify(NC.histPush(P, hist)));
+      const aud = NC.audioWindow(buf, P);
+      msg('Рисую кадры…');
+      const r = await NC.export(P, aud, { onProgress: (p) => msg('Рендер клипа ' + Math.round(p * 100) + '%' + (S.cancel ? '' : '')), cancel: () => S.cancel });
+      r.plan = P.info; r.sec = (performance.now() - t0) / 1000; S.lastPlan = P;
+      if (S.url) URL.revokeObjectURL(S.url); S.blob = r.blob; S.url = URL.createObjectURL(r.blob);
+      S.name = clean(o.name || ('Horror clip ' + (P.title || P.info.world || P.baseSeed))) + '.' + r.ext;
+      const v = $('#ncVid'); v.src = S.url; v.hidden = false; $('#ncAct').hidden = false;
+      msg('Готово: ' + P.info.world + ' · ' + (P.info.style === 'pixel' ? 'пиксель' : 'low-poly') + ' · ' + r.ext.toUpperCase() + ' · ' + (r.blob.size / 1048576).toFixed(1) + ' МБ · ' + Math.round(r.renderMs / 1000) + ' с' + (r.realtime ? ' (запись в реальном времени)' : ''));
+      return r;
+    } catch (e) {
+      const m = String((e && e.message) || e); msg(/нужна сеть/.test(m) ? 'Нужна сеть один раз, чтобы скачать модуль клипа.' : 'Клип не получился: ' + m); console.error(e); return null;
+    } finally { S.busy = false; try { $('#ncMake').disabled = $('#ncOther').disabled = false; } catch (e) { } }
+  }
+  async function share() {
+    if (!S.blob) return; const blob = S.blob, name = S.name, A = window.TSAndroid;
+    try {
+      if (A && A.finishKeep && A.shareKept) {
+        const id = A.begin(name, blob.type || 'video/mp4'), CH = 393216;
+        for (let o = 0; o < blob.size; o += CH) { const b = new Uint8Array(await blob.slice(o, o + CH).arrayBuffer()); let t = ''; for (let i = 0; i < b.length; i += 32768) t += String.fromCharCode.apply(null, b.subarray(i, i + 32768)); if (!A.chunk(id, btoa(t))) throw new Error('не записалось'); }
+        const r = A.finishKeep(id); if (/^error/.test(r)) throw new Error(r); if (!A.shareKept('Поделиться клипом')) throw new Error('нечего отправлять'); msg('Клип сохранён в Загрузки/TrackStudio.'); return;
+      }
+      const f = new File([blob], name, { type: blob.type });
+      if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: name }); msg('Клип отправлен.'); return; }
+      const u = URL.createObjectURL(blob), a = document.createElement('a'); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); msg('Клип сохранён: ' + name);
+    } catch (e) { if (!(e && e.name === 'AbortError')) msg('Не отправлено: ' + ((e && e.message) || e)); }
+  }
+  async function saveCover(tall) {
+    const cv = document.createElement('canvas'); const r = await cover(cv, window.__tsCoverVar | 0, window.__tsCoverTitle || '', { tall: !!tall });
+    if (!r) { const m = $('#cloudMsg'); if (m) m.textContent = 'Обложка доступна для локальных треков (и нужна сеть один раз).'; return; }
+    const blob = await new Promise((ok) => cv.toBlob(ok, 'image/png')), name = 'cover' + (tall ? '_1080x1920' : '_1080') + '.png', A = window.TSAndroid;
+    try {
+      if (A && A.finishKeep && A.shareKept) { const id = A.begin(name, 'image/png'), b = new Uint8Array(await blob.arrayBuffer()), CH = 393216; for (let o = 0; o < b.length; o += CH) { const p = b.subarray(o, o + CH); let t = ''; for (let i = 0; i < p.length; i += 32768) t += String.fromCharCode.apply(null, p.subarray(i, i + 32768)); if (!A.chunk(id, btoa(t))) throw new Error('не записалось'); } const rr = A.finishKeep(id); if (/^error/.test(rr)) throw new Error(rr); A.shareKept('Поделиться обложкой'); return; }
+      const f = new File([blob], name, { type: 'image/png' }); if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: name }); return; }
+      await saveBlob(name, blob);
+    } catch (e) { if (!(e && e.name === 'AbortError')) console.error(e); }
+  }
+  function init() {
+    const au = $('#cloudAudio'); if (!au) return;
+    const row = document.createElement('div'); row.id = 'ncRow'; row.className = 'nrow'; row.hidden = true; row.innerHTML = '<button type="button" class="ghost" id="ncBtn">Хоррор-клип</button>';
+    const box = document.createElement('div'); box.id = 'ncBox'; box.hidden = true;
+    box.innerHTML = '<div class="nrow"><label>Стиль <select id="ncStyle"><option value="auto">Авто</option><option value="low">Low-poly</option><option value="pix">Пиксель</option></select></label><label>Длина <select id="ncLen"><option value="15">15 с</option><option value="30">30 с</option><option value="60">60 с</option></select></label></div>'
+      + '<div class="nrow"><label><input type="checkbox" id="ncRec" checked> REC</label><label><input type="checkbox" id="ncSub"> название</label><button type="button" class="ghost" id="ncPhoto">Фото → катсцена</button><button type="button" class="ghost" id="ncClear" hidden>Убрать фото</button><input type="file" id="ncFile" accept="image/*" hidden></div>'
+      + '<div class="nrow"><button type="button" class="pri" id="ncMake">Сделать клип</button><button type="button" class="ghost" id="ncOther">Другая сцена</button></div><p class="hint" id="ncMsg"></p>'
+      + '<video id="ncVid" controls playsinline hidden></video><div class="nrow" id="ncAct" hidden><button type="button" class="pri" id="ncShare">Поделиться / Сохранить клип</button></div>';
+    const anchor = $('#vizBox') || $('#vizRow') || au; anchor.insertAdjacentElement('afterend', row); row.insertAdjacentElement('afterend', box);
+    const restore = (id, k, d) => { const e = $(id); if (!e) return; const v = ls(k, d); if (e.type === 'checkbox') e.checked = v === '1'; else e.value = v; e.onchange = () => ss(k, e.type === 'checkbox' ? (e.checked ? '1' : '0') : e.value); };
+    restore('#ncStyle', 'ts_ncs', 'auto'); restore('#ncLen', 'ts_ncl', '15'); restore('#ncRec', 'ts_ncr', '1'); restore('#ncSub', 'ts_ncu', '0');
+    $('#ncBtn').onclick = () => { box.hidden = !box.hidden; $('#ncBtn').textContent = box.hidden ? 'Хоррор-клип' : 'Скрыть клип'; };
+    $('#ncMake').onclick = () => make(); $('#ncOther').onclick = () => make();
+    $('#ncPhoto').onclick = () => $('#ncFile').click();
+    $('#ncFile').onchange = (e) => { const f = e.target.files[0]; if (!f) return; if (f.size > 30 * 1024 * 1024) { msg('Выбери фото до 30 МБ.'); return; } S.photoFile = f; $('#ncClear').hidden = false; msg('Фото останется на устройстве: станет вступлением-катсценой.'); };
+    $('#ncClear').onclick = () => { S.photoFile = null; $('#ncFile').value = ''; $('#ncClear').hidden = true; msg(''); };
+    $('#ncShare').onclick = share;
+    new MutationObserver(() => { row.hidden = !au.getAttribute('src'); }).observe(au, { attributes: true, attributeFilter: ['src'] });
+    // кнопки обложки: PNG 1080, кадр 9:16, текст на обложке
+    const cn = $('#coverNew'); if (cn && cn.parentNode) {
+      const mk = (id, t, f) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'ghost'; b.id = id; b.textContent = t; b.onclick = f; cn.parentNode.appendChild(b); return b; };
+      const tb = mk('coverTxt', 'Текст: ' + (ls('ts_ctext', '0') === '1' ? 'вкл' : 'выкл'), () => { ss('ts_ctext', ls('ts_ctext', '0') === '1' ? '0' : '1'); tb.textContent = 'Текст: ' + (ls('ts_ctext', '0') === '1' ? 'вкл' : 'выкл'); if (window.coverRedraw) window.coverRedraw(); });
+      mk('coverPng', 'Обложка PNG', () => saveCover(false)); mk('coverTall', 'Кадр 9:16', () => saveCover(true));
+    }
+  }
+  setTimeout(init, 60);
+  window.TSNC = { load, cover, make, share, state: S };
+})();
+</script>
+<!-- TS-NC-END -->
 
 <div id="tsVer" style="position:fixed;right:6px;bottom:2px;font:10px sans-serif;color:#888;opacity:.55;pointer-events:none;z-index:2"></div>
 <script>
