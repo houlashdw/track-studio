@@ -1,0 +1,21 @@
+name: lyrkey
+# Разовая выдача пары ключей для шифрования текстов песен (вход `lyr` в vastrun). Публичный ключ — ветка lyr-key (pub.pem),
+# закрытый — там же, но зашифрован паролем из секрета VAST_API_KEY (без секрета не читается).
+on: { workflow_dispatch: {} }
+permissions: { contents: write }
+jobs:
+  k:
+    runs-on: ubuntu-latest
+    env:
+      VAST_API_KEY: '${{ secrets.VAST_API_KEY }}'
+      PUSH_URL: 'https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git'
+    steps:
+      - run: |
+          set -e; umask 077
+          if git ls-remote --exit-code "$PUSH_URL" lyr-key >/dev/null 2>&1; then echo "ветка lyr-key уже есть"; exit 0; fi
+          openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:3072 -out k.pem
+          mkdir o; openssl pkey -in k.pem -pubout -out o/pub.pem
+          PW=$(printf '%s' "lyr:$VAST_API_KEY" | sha256sum | cut -d' ' -f1)
+          openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -in k.pem -out o/priv.enc -pass "pass:$PW"
+          cd o && git init -q -b lyr-key && git config user.name gha && git config user.email gha@users.noreply.github.com && git add -A && git commit -q -m key && git push -q -f "$PUSH_URL" lyr-key
+          echo "ключи выданы"
