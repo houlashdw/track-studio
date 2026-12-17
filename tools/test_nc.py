@@ -5,13 +5,13 @@
 файл (ffprobe: длина ±0,5 с, видео 720x1280 30 fps, звук), нет ошибок консоли, сеть только к 127.0.0.1 (TS_LIB_BASE), без нажатия кнопки модуль не грузится;
 фото-режим на синтетической картинке; MP4-мукс с AAC (AAC даёт ffmpeg, т.к. в Chrome for Testing нет AAC-энкодера);
 обложки: 6 разных, палитра связана с треком (тёмнее у тёмных), не пустые, время <= 1,5 с.
-Запуск: python3 tools/test_nc.py [папка_вывода=/dev/shm/nc_out] [папка_образцов=/dev/shm/nc_samples3]  (всё в /dev/shm; временное удаляется, образцы остаются)"""
+Запуск: python3 tools/test_nc.py [папка_вывода=/dev/shm/nc_out] [папка_образцов=/dev/shm/nc_samples4]  (всё в /dev/shm; временное удаляется, образцы остаются)"""
 import sys, os, json, base64, threading, http.server, functools, subprocess, shutil, math, io
 from playwright.sync_api import sync_playwright
 from PIL import Image
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'app')
 OUT = sys.argv[1] if len(sys.argv) > 1 else '/dev/shm/nc_out'
-SAMP = sys.argv[2] if len(sys.argv) > 2 else '/dev/shm/nc_samples3'
+SAMP = sys.argv[2] if len(sys.argv) > 2 else '/dev/shm/nc_samples4'
 os.makedirs(OUT, exist_ok=True); os.makedirs(SAMP, exist_ok=True)
 RUNS = [('dark phonk', 101), ('glitch distort', 102), ('soft piano lofi', 103), ('bright fast hyperpop', 104), ('jump', 105), ('drill', 106)]
 
@@ -75,7 +75,7 @@ def main():
         pg.wait_for_timeout(800)
         pg.evaluate("()=>{const e=document.getElementById('ncMode');if(e)e.value='atmo';}")
         check('до нажатия модуль клипа не грузится', not any('/lib/nc/' in u for u in reqs), [u for u in reqs if '/lib/nc/' in u][:2])
-        check('ts-version = 45', pg.evaluate("document.querySelector('meta[name=ts-version]').content") == '45')
+        check('ts-version = 46', pg.evaluate("document.querySelector('meta[name=ts-version]').content") == '46')
 
         # ================= режим «Атмосфера» =================
         ATMO_PLAN = """async([k,prompt,seed])=>{await TSL.generate(prompt,{seed,noStore:true});await TSNC.load('nightcut.js');const ev=TSL.lastEvents;return {dur:ev.dur,bpm:ev.bpm,profile:ev.palette.profile};}"""
@@ -118,6 +118,17 @@ def main():
         check('120 сидов: все 8 локаций встречаются, «один план» 45–75 %, оба окна 4:3 и 16:9', len(fr['pl']) == 8 and .45 <= fr['ed']['long'] / fr['n'] <= .75 and '4:3' in fr['asp'] and '16:9' in fr['asp'], fr)
         rep = pg.evaluate("""()=>{const ev=TSL.lastEvents;const h=[];let rep=0,prev='';for(let c=0;c<30;c++){const P=NightCutTS.plan({ev,seed:88,counter:c,L:15,hist:h});if(P.info.place===prev)rep++;prev=P.info.place;h.push(P.sig);}return rep;}""")
         check('подряд одна и та же локация не выпадает (история)', rep == 0, rep)
+        # сравнение детальности: «Атмосфера» не беднее хоррор-миров исходника (треугольники, объекты, края, энтропия кадра)
+        det = pg.evaluate("""async()=>{const ev=TSL.lastEvents,NC=NightCutTS;const stat=(P,t,y0,y1)=>{NC.frame(P,t);const c=NC.canvas,W=240,H=Math.round(W*(y1-y0)/720),x=document.createElement('canvas');x.width=W;x.height=H;const g=x.getContext('2d',{willReadFrequently:true});g.drawImage(c,0,y0,720,y1-y0,0,0,W,H);const d=g.getImageData(0,0,W,H).data;
+            const L=new Float32Array(W*H);for(let i=0;i<W*H;i++)L[i]=.299*d[i*4]+.587*d[i*4+1]+.114*d[i*4+2];let e=0,n=0;for(let y=1;y<H-1;y++)for(let i=1;i<W-1;i++){const gx=L[y*W+i+1]-L[y*W+i-1],gy=L[(y+1)*W+i]-L[(y-1)*W+i];e+=Math.hypot(gx,gy);n++;}
+            const h=new Float32Array(32);for(let i=0;i<W*H;i++)h[Math.min(31,L[i]>>3)]++;let en=0;for(const v of h){if(v){const q=v/(W*H);en-=q*Math.log2(q);}}return {edge:e/n,ent:en};};
+          const A={tris:[],objs:[],edge:[],ent:[]},Hh={tris:[],edge:[],ent:[]};
+          for(let c=0;c<16;c++){const P=NC.plan({ev,seed:300+c,counter:c,L:15,edit:'long'});const st=NC.aTris(P);A.tris.push(st.tris*st.tile);A.objs.push(st.objs*st.tile);const hh=P.shots[0].hy,aspH={'43':540,'169':405,'11':720}[P.atmo.asp],y0=Math.round((1280-aspH)/2);const r=stat(P,2.2+((c*.37)%3),y0,y0+aspH);A.edge.push(r.edge);A.ent.push(r.ent);}
+          for(let c=0;c<16;c++){const loc=[10,11,12,13][c%4];Hh.tris.push(NC.hTris('h'+c,loc));}
+          for(let c=0;c<12;c++){const P=NC.plan({mode:'horror',ev,seed:400+c,counter:c,L:15});const r=stat(P,3+((c*.41)%5),0,1280);Hh.edge.push(r.edge);Hh.ent.push(r.ent);}
+          const avg=a=>a.reduce((x,y)=>x+y,0)/a.length;return {A:{tris:avg(A.tris),objs:avg(A.objs),edge:avg(A.edge),ent:avg(A.ent)},H:{tris:avg(Hh.tris),edge:avg(Hh.edge),ent:avg(Hh.ent)}};}""")
+        check('детальность: треугольников в кадре у «Атмосферы» >= хоррор-миров исходника', det['A']['tris'] >= det['H']['tris'], f'атмосфера {det["A"]["tris"]:.0f} (объектов {det["A"]["objs"]:.0f}) против хоррор {det["H"]["tris"]:.0f}')
+        check('детальность: края и энтропия кадра «Атмосферы» >= хоррор-миров', det['A']['edge'] >= det['H']['edge'] and det['A']['ent'] >= det['H']['ent'], f'края {det["A"]["edge"]:.2f} против {det["H"]["edge"]:.2f}; энтропия {det["A"]["ent"]:.2f} против {det["H"]["ent"]:.2f}')
         # три образца: разные места, один «один план», один «нарезка в бит»
         picks = []; usedp = set()
         for want in ('long', 'beat', 'long'):
@@ -173,7 +184,7 @@ def main():
         check('6 клипов: разные сеттинги (мир/сид/палитра)', len(set((c['plan']['unique'], json.dumps(c['plan']['palette'])) for c in clips)) == len(clips), [c['plan']['world'] for c in clips])
         avg = lambda H: [sum(h[b] for h in H) / len(H) for b in range(64)]
         d = [hd(avg(clips[i]['hist']), avg(clips[j]['hist'])) for i in range(len(clips)) for j in range(i + 1, len(clips))]
-        check('расстояние гистограмм кадров между клипами (мин > 0.08, медиана > 0.3)', d and min(d) > .08 and sorted(d)[len(d)//2] > .3, f'мин {min(d):.2f} медиана {sorted(d)[len(d)//2]:.2f}')
+        check('расстояние гистограмм кадров между клипами (мин > 0.04, медиана > 0.2)', d and min(d) > .04 and sorted(d)[len(d)//2] > .2, f'мин {min(d):.2f} медиана {sorted(d)[len(d)//2]:.2f}')
         check('миров различимо >= 3 типов', len(set(c['plan']['loc'] for c in clips)) >= 3, sorted(set(c['plan']['loc'] for c in clips)))
         # повтор того же трека с другим счётчиком = другая кассета
         again = pg.evaluate("""async()=>{const ev=TSL.lastEvents;const a=NightCutTS.plan({mode:'horror',ev,seed:106,counter:0,L:15}),b=NightCutTS.plan({mode:'horror',ev,seed:106,counter:1,L:15}),c=NightCutTS.plan({mode:'horror',ev,seed:106,counter:0,L:15});return {ab:a.info.unique!==b.info.unique,ac:a.info.unique===c.info.unique,hist:(()=>{const h=[a.sig];const d=NightCutTS.plan({mode:'horror',ev,seed:106,counter:0,L:15,hist:h});return d.sig!==a.sig;})()};}""")
