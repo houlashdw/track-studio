@@ -9,11 +9,18 @@ nvidia-smi --query-gpu=name,memory.total --format=csv
 apt-get update -qq && apt-get install -y -qq ffmpeg git build-essential > /dev/null
 export TORCHDYNAMO_DISABLE=1
 pip install -q uv && uv venv /v --python 3.10 -q && git clone -q --depth 1 https://github.com/HeartMuLa/heartlib /hl
-uv pip install -q --python /v/bin/python -e /hl huggingface_hub demucs soundfile "pyarrow==17.0.0" torchcodec
+uv pip install -q --python /v/bin/python -e /hl huggingface_hub demucs soundfile "pyarrow==17.0.0"
 /v/bin/python -c "import torchtune, heartlib" && echo IMPORT_OK
 /v/bin/python - <<'P'
 from huggingface_hub import snapshot_download as s
 s("HeartMuLa/HeartMuLaGen", local_dir="/ck"); s("HeartMuLa/HeartMuLa-oss-3B-happy-new-year", local_dir="/ck/HeartMuLa-oss-3B"); s("HeartMuLa/HeartCodec-oss-20260123", local_dir="/ck/HeartCodec-oss")
+P
+cat > /tmp/run.py <<'P'
+import sys, runpy, numpy as np, soundfile as sf, torchaudio
+def _save(p, w, sr, **k):   # torchaudio.save требует torchcodec (CUDA 13) → пишем wav через soundfile
+    sf.write(str(p), np.asarray(w.detach().cpu().numpy()).T, int(sr))
+torchaudio.save = _save
+sys.argv = sys.argv[1:]; runpy.run_path(sys.argv[0], run_name="__main__")
 P
 cat > /tmp/l.txt <<'L'
 [Verse]
@@ -31,9 +38,9 @@ L
 i=0
 for tags in "female vocal,russian,dark,phonk,trap,808,melodic rap" "female vocal,russian,pop,synthwave,emotional,clear vocals" "female vocal,russian,dark,trap,melodic,clear vocals"; do
   i=$((i+1)); echo "$tags" > /tmp/t.txt; t=$(date +%s)
-  cd /hl && /v/bin/python examples/run_music_generation.py --model_path=/ck --version=3B --lyrics /tmp/l.txt --tags /tmp/t.txt --save_path /out/hm$i.mp3 --max_audio_length_ms 70000 --lazy_load true
+  cd /hl && /v/bin/python /tmp/run.py examples/run_music_generation.py --model_path=/ck --version=3B --lyrics /tmp/l.txt --tags /tmp/t.txt --save_path /out/hm$i.wav --max_audio_length_ms 70000 --lazy_load true
   echo "hm$i $(( $(date +%s) - t )) s" >> /out/times.txt
-  /v/bin/python -m demucs --two-stems=vocals -n htdemucs -o /tmp/sep /out/hm$i.mp3 > /dev/null 2>&1 && ffmpeg -v error -y -i /tmp/sep/htdemucs/hm$i/vocals.wav -b:a 160k /out/hm${i}_voc.mp3
+  /v/bin/python -m demucs --two-stems=vocals -n htdemucs -o /tmp/sep /out/hm$i.wav > /dev/null 2>&1 && ffmpeg -v error -y -i /tmp/sep/htdemucs/hm$i/vocals.wav -b:a 160k /out/hm${i}_voc.mp3; ffmpeg -v error -y -i /out/hm$i.wav -b:a 192k /out/hm$i.mp3 && rm -f /out/hm$i.wav
 done
 echo "{\"total\": $(( $(date +%s) - T0 ))}" > /out/done.json
 # страховка: через 20 мин инстанс удаляет сам себя (ключ инстанса), даже если workflow не забрал результат
