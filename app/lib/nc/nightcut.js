@@ -1608,7 +1608,7 @@ function draw(s,t){
     cd=null;grad=water?(c1*c2>.53?21:8):(rim?20:grad);
     l=water?.43+.15*c1*c2:.45; l*=1/(1+dd*.048);
    }
-   const grain=(noise(i+((t*33)|0),j,s.loc)-.5)*(s.pixel?6:11)*profile.grit, vign=Math.max(.56,1-(.24*(i/cx-1)**2+.13*(j/(H*.5)-1)**2));
+   const grain=0, vign=Math.max(.56,1-(.24*(i/cx-1)**2+.13*(j/(H*.5)-1)**2));
    for(let k=0;k<3;k++){
     let vv=((cd?cd[v+k]:(grad<0?atmosphere[k]*2.05:light[k]))*l+light[k]*.0035*Math.max(0,grad)+grain)*vign+3;
     if(water)vv*=k===0?.34:k===1?.92:1.06;
@@ -1802,7 +1802,7 @@ function photoFrame(P,t,tl){ // рисует катсцену в WK (360×640)
    o[i]=px[j]*vg*flick;o[i+1]=px[j+1]*vg*flick;o[i+2]=px[j+2]*vg*flick;o[i+3]=255;}}
  wk.putImageData(img,0,0);
  // зерно + линии развёртки
- wk.fillStyle='rgba(0,0,0,.18)';for(let y=(Math.floor(t*30)%3);y<AH;y+=3)wk.fillRect(0,y,AW,1);
+ /* линии развёртки убраны: на видео давали рябь на весь экран */
  return WK;
 }
 
@@ -1892,7 +1892,7 @@ function compose(P,t,base,S){
  w2.globalCompositeOperation='source-over';
  const vg=w2.createRadialGradient(AW/2,AH/2,AH*.2,AW/2,AH/2,AH*.74);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,0,'+(.26+b*.4)+')');w2.fillStyle=vg;w2.fillRect(0,0,AW,AH);
  // зерно плёнки (мягко)
- w2.globalCompositeOperation='overlay';w2.globalAlpha=.09;const nz=noiseTex(),ox=(hash('n'+Math.floor(t*24))%128);w2.drawImage(nz,-ox,-((ox*7)%128),AW+128,AH+128);w2.globalAlpha=1;w2.globalCompositeOperation='source-over';
+ /* зерно убрано: мерцающий шум давал рябь */
  // склейка акта: короткое затемнение + тёплая вспышка экспозиции
  const cutAge=P._cutAge;if(cutAge!==undefined&&cutAge<.14){const q=1-cutAge/.14;w2.fillStyle='rgba(0,0,0,'+(.75*q)+')';w2.fillRect(0,0,AW,AH);}
  return W2;
@@ -2296,7 +2296,7 @@ function atmoFrame(P,t){
   r=r*(1+r/2.8)/(1+r);gg=gg*(1+gg/2.8)/(1+gg);bb=bb*(1+bb/2.8)/(1+bb);
   const l=.3*r+.59*gg+.11*bb;r=l+(r-l)*(1-de);gg=l+(gg-l)*(1-de);bb=l+(bb-l)*(1-de);
   const n=(((Math.imul(x,73856093)^Math.imul(y,19349663)^Math.imul(fi,83492791))>>>8)&255)/255-.5;
-  const gn=n*.07*(1.2-l);d[i]=clamp((r*tn[0]*vg+gn)*255,0,255);d[i+1]=clamp((gg*tn[1]*vg+gn)*255,0,255);d[i+2]=clamp((bb*tn[2]*vg+gn)*255,0,255);}}
+  const gn=0*n;d[i]=clamp((r*tn[0]*vg+gn)*255,0,255);d[i+1]=clamp((gg*tn[1]*vg+gn)*255,0,255);d[i+2]=clamp((bb*tn[2]*vg+gn)*255,0,255);}}
  g.putImageData(id,0,0);
  // в вертикальный кадр: чёрные поля, окно по центру; камера «дышит» ±1 px
  fx.fillStyle='#000';fx.fillRect(0,0,FW,FH);const WH=Math.round(FW*H/W),y0=Math.round((FH-WH)/2),fade=1-sstep(P.atmo.endT-.3,P.atmo.endT+.2,t);
