@@ -28,7 +28,7 @@ def main(jd, out, script):
     o = d + '/out'; os.makedirs(o); subprocess.run(['kaggle', 'kernels', 'output', KREF, '-p', o], capture_output=True, text=True); n = 0
     for f in glob.glob(o + '/*'):
         if f.endswith('.wav'): subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', f, '-c:a', 'flac', out + '/' + os.path.basename(f)[:-4] + '.flac'], check=True); n += 1
-        elif f.endswith(('.json', '.log')): shutil.copy(f, out)
+        elif f.endswith(('.json', '.log', '.tgz')): shutil.copy(f, out); n += f.endswith('.tgz')
     for lg in glob.glob(out + '/*.log'): print(open(lg, errors='replace').read()[-2500:], flush=True)
     subprocess.run(['kaggle', 'kernels', 'delete', KREF, '-y'], capture_output=True)
     print('Kaggle: файлов %d за %.0f с' % (n, time.time() - t0), flush=True); return n
