@@ -7,7 +7,7 @@ body.simple [data-tab="fx"], body.simple [data-tab="teach"], body.simple #lyrWra
 </style></head><body>
 <title>Трек Студия</title>
 <!-- TS-OTA -->
-<meta name="ts-version" content="39">
+<meta name="ts-version" content="40">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
@@ -228,6 +228,9 @@ body:not(.localmode) #dirtLocRow,body:not(.localmode) #voxLocRow,body:not(.local
 #txtLoc{width:100%;box-sizing:border-box;background:var(--bg2,#14161c);color:inherit;border:1px solid var(--line,#333);border-radius:8px;padding:8px;font-size:13px;line-height:1.35;font-family:inherit;resize:vertical;min-height:84px}#voxLocRow[data-vox="off"] #txtLoc,#voxLocRow[data-vox="chop"] #txtLoc{display:none}
 body.localmode #langRow,body.localmode #lyrWrap,body.localmode #newOpts .tgl,body.localmode #cloudKey{display:none!important}
 #localInfo{font-size:12px;color:var(--mut);margin:0;word-break:break-word}
+#localUnd{font-size:13px;color:var(--fg);margin:6px 0 2px;padding:8px 10px;border:1px solid var(--line);border-radius:12px;line-height:1.5;white-space:pre-line;word-break:break-word}
+#localUnd b{color:var(--acc);font-weight:600}
+#aiBox textarea{min-height:150px;font:12px/1.45 var(--f-mono);margin-top:6px}
 </style>
 
 <script>(function () { const T = (globalThis.__logTail = []), w = console.warn.bind(console), e = console.error.bind(console), L = console.log.bind(console), push = (k, a) => { try { T.push(k + ' ' + Array.from(a).map((x) => (x && x.message) || (typeof x === 'object' ? JSON.stringify(x) : String(x))).join(' ').slice(0, 300)); if (T.length > 120) T.shift(); } catch (er) { } };
@@ -605,6 +608,9 @@ const VOICE_PACK = { rows: 320, ids: ["af_heart", "jf_alpha", "af_sky", "af_jess
         <p class="hint" id="cloudMsg" aria-live="polite"></p>
         <audio id="cloudAudio" controls hidden></audio>
         <p class="hint" id="localInfo" hidden></p>
+        <div id="localUnd" data-testid="local-understood" hidden></div>
+        <div class="nrow" id="aiRow" hidden><button type="button" class="ghost" id="aiPromptBtn" data-testid="ai-prompt-btn">Промпт для ИИ</button><span class="sm" id="aiMsg"></span></div>
+        <div id="aiBox" hidden><textarea id="aiText" readonly aria-label="Промпт для Suno / MiniMax" data-testid="ai-prompt-text"></textarea><div class="nrow"><button type="button" class="ghost sm" id="aiCopyStyle">Копировать стиль</button><button type="button" class="ghost sm" id="aiCopyAll">Копировать всё</button></div></div>
         <div id="coverBox" hidden>
           <img id="coverImg" alt="Обложка" hidden><canvas id="cover" width="1080" height="1080" aria-label="Обложка"></canvas>
           <div class="nrow"><button type="button" class="ghost" id="coverNew">Другая обложка</button><button type="button" class="ghost" id="cloudSave">Сохранить mp3</button><button type="button" class="ghost" id="localWav" hidden>WAV</button><button type="button" class="ghost" id="loopBtn" hidden>Повтор: вкл</button></div>
@@ -9424,10 +9430,10 @@ shine,сияние,glow,свечение,laser,лазер,prism,призма,cry
   const SEM_KNOWN = 'dark,темный,мрачный,soft,мягкий,fast,быстрый,slow,медленный,trap,трэп,drill,дрилл,phonk,фонк,lofi,лоуфай,jump,джамп,break,брейк,dnb,piano,пианино,bell,колокол,glitch,глитч,distort,distortion,bitcrush,биткраш,bright,яркий,clean,чистый,rage,рейдж,plugg,hardstyle,хардстайл,ambient,эмбиент,hyperpop,гиперпоп,experimental,экспериментальный,fuzz,seed,bpm,minor,major,минор,мажор,pentatonic,jazz,джаз,flute,флейта,strings,струнные,brass,медные,saw,supersaw,marimba,маримба,guitar,гитара,harp,арфа,glass,reese,noise,noisy,шум,crush,кассета,cassette,vinyl,винил,tape,hard,жесткий,sub,808,bass';
   const SEM_STOP = 'the,a,an,of,in,on,at,to,with,and,or,for,my,me,i,it,is,be,like,some,just,please,make,create,generate,song,track,beat,music,style,vibe,feel,about,that,this,pls,и,в,на,с,к,по,из,от,для,про,под,над,не,то,это,как,что,мой,свой,трек,бит,песня,музыка,сделай,создай,хочу,пожалуйста,про,типа,вроде'.split(',');
   const SEM_TAGS_FAM = ['keys', 'pluck', 'saw', 'strings', 'brass', 'organ', 'kitlead', 'soft', 'air'], SEM_DRUMS = ['trap', 'drill', 'break', 'four', 'halftime', 'none'], SEM_MODEN = { 'pentatonic minor': 'pentmin', 'pentatonic major': 'pentmaj', 'phrygian dominant': 'phrygdom', 'melodic minor': 'melmin', aeolian: 'minor', 'natural minor': 'minor', ionian: 'major', 'harmonic minor': 'harmonic', pentmin: 'pentmin', pentmaj: 'pentmaj', phrygdom: 'phrygdom', melmin: 'melmin', locrian: 'phrygian' };
-  const SEM_GPID = { phonk: 'darkphonk', drill: 'drill', rage: 'rage', plugg: 'plugg', jump: 'jump', hardstyle: 'jump', dnb: 'dnb', break: 'dnb', hyperpop: 'hyperpop', ambient: 'ambient', cinematic: 'cinematic', lofi: 'lofi', glitch: 'glitchcore' };
+  const SEM_GPID = { experimental: 'experimental', phonk: 'darkphonk', drill: 'drill', rage: 'rage', plugg: 'plugg', jump: 'jump', hardstyle: 'jump', dnb: 'dnb', break: 'dnb', hyperpop: 'hyperpop', ambient: 'ambient', cinematic: 'cinematic', lofi: 'lofi', glitch: 'glitchcore' };
   const SEM = { remote: null, idx: null, tried: false, hit: 0 };
   const SEM_RU = { а: 'a', б: 'b', в: 'v', г: 'g', д: 'd', е: 'e', ж: 'zh', з: 'z', и: 'i', й: 'i', к: 'k', л: 'l', м: 'm', н: 'n', о: 'o', п: 'p', р: 'r', с: 's', т: 't', у: 'u', ф: 'f', х: 'h', ц: 'c', ч: 'ch', ш: 'sh', щ: 'sh', ъ: '', ы: 'i', ь: '', э: 'e', ю: 'u', я: 'a' };
-  const SEM_SUF = ['ами', 'ями', 'ого', 'его', 'ому', 'ему', 'ыми', 'ими', 'ией', 'ая', 'яя', 'ое', 'ее', 'ые', 'ие', 'ый', 'ий', 'ой', 'ам', 'ям', 'ах', 'ях', 'ом', 'ем', 'ов', 'ев', 'ей', 'ую', 'юю', 'ть', 'а', 'я', 'у', 'ю', 'ы', 'и', 'е', 'о', 'ь', 'ing', 'ers', 'ed', 'es', 'ly', 'er', 's'];
+  const SEM_SUF = ['ами', 'ями', 'ого', 'его', 'ому', 'ему', 'ыми', 'ими', 'ией', 'ая', 'яя', 'ое', 'ее', 'ые', 'ие', 'ый', 'ий', 'ой', 'ам', 'ям', 'ах', 'ях', 'ом', 'ем', 'ов', 'ев', 'ей', 'ую', 'юю', 'ым', 'им', 'ых', 'их', 'ть', 'а', 'я', 'у', 'ю', 'ы', 'и', 'е', 'о', 'ь', 'ing', 'ers', 'ed', 'es', 'ly', 'er', 's'];
   function semStem(w) { for (const s of SEM_SUF) if (w.length - s.length >= 3 && w.endsWith(s)) return w.slice(0, -s.length); return w; }
   function semTr(w) { let o = ''; for (const ch of w) o += SEM_RU[ch] != null ? SEM_RU[ch] : ch; return o.replace(/ph/g, 'f').replace(/ck/g, 'k').replace(/[yj]/g, 'i').replace(/w/g, 'v').replace(/[cq]/g, 'k').replace(/x/g, 'ks').replace(/h(?=[^aeiou]|$)/g, '').replace(/(.)\1+/g, '$1'); }
   function semTok(txt) { return String(txt || '').toLowerCase().replace(/ё/g, 'е').split(/[^a-zа-я0-9]+/).filter((w) => w && !/^\d+$/.test(w)).map((w) => { const s = semStem(w); return { w, s, t: semTr(s) }; }); }
@@ -9454,17 +9460,20 @@ shine,сияние,glow,свечение,laser,лазер,prism,призма,cry
     const toks = semTok(txt), nT = toks.length, stop = SEM.stop, used = new Array(nT).fill(0), cand = toks.map((x) => (stop.has(x.s) || stop.has(x.w) ? null : x));
     const tq = (tk, kt) => { if (tk.s === kt.s || tk.t === kt.t) return 1; const L = Math.min(tk.t.length, kt.t.length); if (L >= 5) { const mx = L >= 8 ? 2 : 1, d = semLev(tk.t, kt.t, mx); if (d <= mx) return d === 1 ? .8 : .65; } return 0; };
     const modAt = new Array(nT).fill(1); for (const md of SEM.mods) { const n = md.toks.length; for (let i = 0; i + n <= nT; i++) { let ok = true; for (let j = 0; j < n; j++) if (toks[i + j].s !== md.toks[j].s && toks[i + j].t !== md.toks[j].t) { ok = false; break; } if (ok) for (let j = 0; j < n; j++) { modAt[i + j] = md.m; used[i + j] = 1; } } }
-    const hits = [];
-    for (const it of SEM.idx) {
+    const hits = [], runIt = (it) => {
       let best = 0, bi = -1, mt = []; const allm = [];
       for (const key of it.keys) { const kt = key.toks, n = kt.length;
         if (n === 1) { for (let i = 0; i < nT; i++) { if (!cand[i]) continue; const q = tq(cand[i], kt[0]); if (q >= .65) allm.push(i); if (q > best) { best = q; bi = i; mt = [i]; } } continue; }
         for (let i = 0; i + n <= nT; i++) { let s = 0; for (let j = 0; j < n; j++) { const q = tq(toks[i + j], kt[j]); if (!q) { s = 0; break; } s += q; } if (s) { const sc = s / n * (1 + .3 * (n - 1)); if (sc > best) { best = sc; bi = i; mt = []; for (let j = 0; j < n; j++) mt.push(i + j); } } }
         let found = 0, fq = 0; const fi = []; for (const k1 of kt) { let bq = 0, bj = -1; for (let i = 0; i < nT; i++) if (cand[i]) { const q = tq(cand[i], k1); if (q > bq) { bq = q; bj = i; } } if (bq) { found++; fq += bq; fi.push(bj); } }
         if (found >= 2 && found < n && found / n >= .6) { const sc = .6 * fq / n; if (sc > best) { best = sc; bi = fi[0]; mt = fi; } } }
+      if (it.e.x && best >= .45) mt = Array.from(new Set(mt.concat(allm)));   /* v38: «исключительная» запись забирает ВСЕ свои слова, не только лучшее */
       if (best >= .45) hits.push({ e: it.e, m: best * (it.e.w == null ? 1 : it.e.w), i: bi, mt: it.e.w === 0 ? allm : mt });
-    }
-    const ms = []; for (const h of hits) { for (const i of h.mt) used[i] = 1; if (h.m <= 0) continue; const m1 = h.i > 0 ? modAt[h.i - 1] : 1, m2 = h.i > 1 ? modAt[h.i - 2] : 1, mod = m1 !== 1 ? m1 : m2; h.m *= (1 + .14 * (nT > 1 ? h.i / (nT - 1) : 0)) * (mod === 1 ? 1 : mod); ms.push(h); }
+    };
+    for (const it of SEM.idx) if (it.e.x) runIt(it);   /* v38: «исключительные» записи (x) идут первыми и забирают свои слова — общие короткие записи на них больше не срабатывают */
+    for (const h of hits) if (h.m > 0) for (const i of h.mt) cand[i] = null;
+    for (const it of SEM.idx) if (!it.e.x) runIt(it);
+    const ms = []; for (const h of hits) { for (const i of h.mt) used[i] = 1; if (h.m <= 0) continue; const m1 = h.i > 0 ? modAt[h.i - 1] : 1, m2 = h.i > 1 ? modAt[h.i - 2] : 1, mod = m1 !== 1 ? (m2 !== 1 && (m1 > 1) === (m2 > 1) ? clampv(m1 * m2, .3, 2.2) : m1) : m2;   /* v38: «очень очень» усиливает вдвое */ h.m *= (1 + .14 * (nT > 1 ? h.i / (nT - 1) : 0)) * (mod === 1 ? 1 : mod); ms.push(h); }
     ms.sort((a, b) => b.m - a.m); const top = ms.slice(0, 8), sum = top.reduce((a, h) => a + h.m, 0);
     const acc = new Array(10).fill(0), ws = new Array(10).fill(0), modes = {}, tags = {}, fxw = {}, drums = {}, bps = []; let bw = 0;
     for (const h of top) { const e = h.e, m = h.m;
@@ -9485,7 +9494,114 @@ shine,сияние,glow,свечение,laser,лазер,prism,призма,cry
     const md = Object.keys(modes).map((k) => [k, modes[k]]); if (nn && !md.length && h0) md.push([Object.keys(MODES)[(h0 >>> 9) % Object.keys(MODES).length], .5]);
     const fl = { dirty: (tn.distort || 0) >= .4 || (fn.distort || 0) >= .4, crush: (tn.bitcrush || 0) >= .4 || (fn.bitcrush || 0) >= .4, fuzz: (tn.fuzz || 0) >= .4, lofiw: (tn.lofi || 0) + (tn.tape || 0) + (fn.tape || 0) >= .5, clean: (tn.clean || 0) >= .5 || (fn.clean || 0) >= .5, noisy: (tn.noise || 0) >= .5, glitchc: (tn.glitch || 0) >= .5, bright: (tn.bright || 0) >= .6 };
     if (fl.dirty) fl.clean = false;
-    return { n: top.length, nUnm: nn, s, at, aw, nz, bpm, modes: md, tags: tn, fx: fn, drum, dw: Math.min(1, dw / Math.max(sum, 1e-9)), fam, pid, flags: fl, top: top.slice(0, 3).map((h) => (h.e.k && h.e.k[0]) || '?'), unm, mood: [].concat(...top.slice(0, 3).map((h) => h.e.mood || [])).slice(0, 4), space: (fn['reverb-big'] || 0) - (fn['reverb-small'] || 0) * .5, sweep: (fn['filter-sweep'] || 0), gate: (fn.gate || 0) };
+    return { n: top.length, nUnm: nn, s, at, aw, nz, bpm, modes: md, tags: tn, fx: fn, drum, dw: Math.min(1, dw / Math.max(sum, 1e-9)), fam, pid, flags: fl, top: top.slice(0, 3).map((h) => (h.e.k && h.e.k[0]) || '?'), unm, hit: top.slice(0, 6).map((h) => ({ k: (h.e.k && h.e.k[0]) || '?', w: h.mt.slice().sort((x, y) => x - y).map((i) => toks[i].w).join(' '), m: +h.m.toFixed(2), mood: (h.e.mood || []).slice(0, 2), tags: (h.e.tags || []).slice(0, 4) })), mood: [].concat(...top.slice(0, 3).map((h) => h.e.mood || [])).slice(0, 4), space: (fn['reverb-big'] || 0) - (fn['reverb-small'] || 0) * .5, sweep: (fn['filter-sweep'] || 0), gate: (fn.gate || 0) };
+  }
+
+  /* ---------- v38: «человеческий» слой разбора: отрицания («без баса», «не слишком быстро», «но не каша»), «больше/меньше X», темп числом/словами/кратно, плотность.
+     Работает ДО обычных регэкспов и семантики: найденные фразы вырезаются из текста (чтобы «без баса» не включило бас), результат — P.nl. Если ничего не найдено — P.nl = null и всё как раньше. ---------- */
+  const NLW = {   /* слова-числа (темп прописью) */
+    ru: { сто: 100, двести: 200, десять: 10, двадцать: 20, тридцать: 30, сорок: 40, пятьдесят: 50, шестьдесят: 60, семьдесят: 70, восемьдесят: 80, девяносто: 90, одиннадцать: 11, двенадцать: 12, тринадцать: 13, четырнадцать: 14, пятнадцать: 15, шестнадцать: 16, семнадцать: 17, восемнадцать: 18, девятнадцать: 19, один: 1, одна: 1, два: 2, две: 2, три: 3, четыре: 4, пять: 5, шесть: 6, семь: 7, восемь: 8, девять: 9 },
+    en: { hundred: 100, ten: 10, twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90, eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9 } };
+  const NLCL = [   /* цель → регэксп слова */
+    ['bass', /^(?:бассс?(?:а|у|ом|е|ы|ов|ам|ами|ах|овый|овая|овое|овые|ик)?|бас(?:а|у|ом|е|ы|ов|ам|ами|ах|овый|овая|овое|овые|уха|ик)?|bass[a-zа-я0-9]*|subs?|sub-?bass|саб(?:а|у|ом|е|ы|ов|бас[a-zа-я0-9]*)?|low-?end)$/], ['b808', /^(?:808[a-zа-я0-9]*)$/], ['hats', /^(?:х[эе]т[a-zа-я0-9]*|хай-?х[эе]т[a-zа-я0-9]*|hats?|hi-?hats?|hihats?|hat|тарелк[a-zа-я0-9]*|cymbals?)$/], ['kick', /^(?:кик[a-zа-я0-9]*|бочк[a-zа-я0-9]*|kicks?)$/], ['snare', /^(?:снейр[a-zа-я0-9]*|снэйр[a-zа-я0-9]*|снэр[a-zа-я0-9]*|snares?|кл[эе]п[a-zа-я0-9]*|клап[a-zа-я0-9]*|claps?)$/],
+    ['drums', /^(?:ударн[a-zа-я0-9]*|барабан[a-zа-я0-9]*|драм-?машин[a-zа-я0-9]*|drums?|перкусс[a-zа-я0-9]*|percussion|drumless)$/], ['melody', /^(?:мелоди[a-zа-я0-9]*|melod[a-zа-я0-9]*|лид(?:а|у|ом|е|ы|ов)?|leads?|синт(?:а|у|ом|е|ы|ов|езатор[a-zа-я0-9]*)?|synths?|клавиш[a-zа-я0-9]*|keys|мотив[a-zа-я0-9]*|топлайн[a-zа-я0-9]*)$/], ['arp', /^(?:арп[a-zа-я0-9]*|arps?|arpeggio[a-zа-я0-9]*|арпеджио)$/], ['pad', /^(?:п[эе]д[a-zа-я0-9]*|пад(?:ы|ов|а|у|ом|ах)?|pads?)$/],
+    ['dist', /^(?:дисторш[a-zа-я0-9]*|дисторт[a-zа-я0-9]*|distort[a-zа-я0-9]*|искажен[a-zа-я0-9]*|перегруз[a-zа-я0-9]*|овердрайв[a-zа-я0-9]*|overdrive[a-zа-я0-9]*|fuzz[a-zа-я0-9]*|фузз[a-zа-я0-9]*|грязи|грязь|dirt[a-zа-я0-9]*|saturat[a-zа-я0-9]*|сатурац[a-zа-я0-9]*)$/], ['noise', /^(?:шум[a-zа-я0-9]*|noise|noisy|hiss[a-zа-я0-9]*|статик[a-zа-я0-9]*|static|треск[a-zа-я0-9]*|crackle[a-zа-я0-9]*)$/], ['glitch', /^(?:глитч[a-zа-я0-9]*|glitch[a-zа-я0-9]*|заикан[a-zа-я0-9]*|stutter[a-zа-я0-9]*)$/],
+    ['reverb', /^(?:ревер[a-zа-я0-9]*|reverb[a-zа-я0-9]*|эхо|echo[a-zа-я0-9]*|delay[a-zа-я0-9]*|дилей[a-zа-я0-9]*|пространств[a-zа-я0-9]*)$/], ['mess', /^(?:каш[a-zа-я0-9]*|мешанин[a-zа-я0-9]*|хаос[a-zа-я0-9]*|chaos|mess[a-zа-я0-9]*|muddy|мутн[a-zа-я0-9]*|clutter[a-zа-я0-9]*|busy|crowded|overcrowd[a-zа-я0-9]*|нагроможд[a-zа-я0-9]*|перегруженн[a-zа-я0-9]*|перегружен[a-zа-я0-9]*|лишн[a-zа-я0-9]*|ненужн[a-zа-я0-9]*|overloaded)$/],
+    ['layers', /^(?:слоев|слои|слой|слоя|слоях|слоям|layers?)$/], ['vocals', /^(?:вокал[a-zа-я0-9]*|голос[a-zа-я0-9]*|vocals?|слов|lyrics|voice)$/], ['fx', /^(?:эффект[a-zа-я0-9]*|effects?|fx)$/]];
+  const NLNEG = /^(?:без|безо|не|ни|нет|no|not|without|dont|don't|never|minus|кроме|except|avoid|убери|уберите|убрать|remove|нельзя|незачем)$/;
+  const NLDEG = /^(?:слишком|too|очень|very|so|так|особо|сильно|чересчур|overly|really|настолько|чтоб|тоже)$/;
+  const NLCONJ = /^(?:и|а|но|или|либо|зато|and|but|or|however|though|while|plus|also|then|потом|чтобы|just|только|однако|with|с|для|for|на|about)$/;
+  const NLFILL = /^(?:make|it|be|sound|too|being|делай|сделай|звучать|быть|было|выглядеть|слишком|всякого|лишних|лишнего|лишние|any|the|a|an|much|such|of|those|these|это|этих|тех|очень|слишком|чересчур|особо|сильно|very|so|overly|excessive|excess|глубок[a-zа-я0-9]*|жирн[a-zа-я0-9]*|тяжел[a-zа-я0-9]*|heavy|deep|hard|loud|резк[a-zа-я0-9]*|жестк[a-zа-я0-9]*|harsh|громк[a-zа-я0-9]*|агрессивн[a-zа-я0-9]*|aggressive|тупой|тупого|постоянн[a-zа-я0-9]*|constant|любого|любой|всякой|всякие|extra|еще|ещё|some)$/;
+  const NLHARSH = /^(?:резк[a-zа-я0-9]*|жестк[a-zа-я0-9]*|harsh|hard|loud|громк[a-zа-я0-9]*|тяжел[a-zа-я0-9]*|heavy|агрессивн[a-zа-я0-9]*|aggressive|тупой|тупого)$/;
+  const NLMORE = /^(?:больше|побольше|более|добавь|добавить|добавьте|усиль|усилить|усилен[a-zа-я0-9]*|прибавь|подними|поднять|more|extra|add|boost|boosted|louder|increase|stronger|bigger|plenty|lots|много|больш[a-zа-я0-9]*|максимум|maximum|подчеркни|подчеркнуть)$/;
+  const NLLESS = /^(?:меньше|поменьше|менее|убавь|убавить|убавьте|приглуши|приглушить|тише|reduce|reduced|less|fewer|lower|quieter|мало|минимум|minimum|slightly-less|ослабь|ослабить)$/;
+  const NLADJM = /^(?:жирн[a-zа-я0-9]*|тяжел[a-zа-я0-9]*|heavy|fat|thick|huge|deep|глубок[a-zа-я0-9]*|мощн[a-zа-я0-9]*|powerful|booming|big|massive|громк[a-zа-я0-9]*|loud|плотн[a-zа-я0-9]*|punchy|boosted|сочн[a-zа-я0-9]*|толст[a-zа-я0-9]*)$/;
+  const NLADJL = /^(?:легк[a-zа-я0-9]*|light|weak|слаб[a-zа-я0-9]*|тих[a-zа-я0-9]*|quiet|subtle|едва[a-zа-я0-9]*|ненавязчив[a-zа-я0-9]*|мягк[a-zа-я0-9]*|soft|gentle|нежн[a-zа-я0-9]*|тонк[a-zа-я0-9]*|thin)$/;
+  const NLHFAST = /^(?:быстр[a-zа-я0-9]*|fast|rapid|quick|шустр[a-zа-я0-9]*|частые|частых)$/;
+  const NLAX = [   /* прилагательное → [ось, знак]: «не слишком X» сдвигает ось в противоположную сторону */
+    [/^(?:быстр[a-zа-я0-9]*|fast|quick|rapid|энергичн[a-zа-я0-9]*|speedy|шустр[a-zа-я0-9]*|бодр[a-zа-я0-9]*)$/, 'tempo', 1], [/^(?:медленн[a-zа-я0-9]*|slow|ленив[a-zа-я0-9]*|неспешн[a-zа-я0-9]*|тягуч[a-zа-я0-9]*|lazy|sluggish)$/, 'tempo', -1],
+    [/^(?:агрессивн[a-zа-я0-9]*|aggress[a-zа-я0-9]*|зл[оа][йяе][a-zа-я0-9]*|злобн[a-zа-я0-9]*|angry|harsh|резк[a-zа-я0-9]*|жестк[a-zа-я0-9]*|rough|грубы[a-zа-я0-9]*|hard)$/, 'aggr', 1], [/^(?:спокойн[a-zа-я0-9]*|calm|мягк[a-zа-я0-9]*|soft|gentle|нежн[a-zа-я0-9]*|mellow|тих[a-zа-я0-9]*|quiet)$/, 'aggr', -1],
+    [/^(?:мрачн[a-zа-я0-9]*|тёмн[a-zа-я0-9]*|темн[a-zа-я0-9]*|dark|gloomy|грустн[a-zа-я0-9]*|sad|печальн[a-zа-я0-9]*|depress[a-zа-я0-9]*|депресс[a-zа-я0-9]*|унын[a-zа-я0-9]*)$/, 'dark', 1], [/^(?:светл[a-zа-я0-9]*|bright|весел[a-zа-я0-9]*|happy|cheerful|радостн[a-zа-я0-9]*|позитивн[a-zа-я0-9]*|sunny)$/, 'dark', -1],
+    [/^(?:громк[a-zа-я0-9]*|loud|тяжел[a-zа-я0-9]*|heavy|мощн[a-zа-я0-9]*|powerful)$/, 'dens', 1], [/^(?:плотн[a-zа-я0-9]*|dense|насыщенн[a-zа-я0-9]*|busy|rich|lush)$/, 'dens', 1], [/^(?:разреженн[a-zа-я0-9]*|sparse|пуст[a-zа-я0-9]*|empty|минималистичн[a-zа-я0-9]*|minimal)$/, 'dens', -1],
+    [/^(?:грязн[a-zа-я0-9]*|dirty|gritty|сыр[a-zа-я0-9]*|raw)$/, 'grit', 1], [/^(?:чист[a-zа-я0-9]*|clean|clear|прозрачн[a-zа-я0-9]*)$/, 'grit', -1], [/^(?:холодн[a-zа-я0-9]*|cold)$/, 'warm', -1], [/^(?:тепл[a-zа-я0-9]*|warm|уютн[a-zа-я0-9]*|cozy)$/, 'warm', 1],
+    [/^(?:мечтательн[a-zа-я0-9]*|dreamy|dream[a-zа-я0-9]*|воздушн[a-zа-я0-9]*|airy)$/, 'dream', 1], [/^(?:просторн[a-zа-я0-9]*|spacious|атмосферн[a-zа-я0-9]*|atmospheric)$/, 'space', 1]];
+  const NLANT = { dark: 'светлый', aggr: 'спокойный', tempo: '', dens: '', grit: 'чистый', warm: 'холодный', dream: '', space: '' };
+  const NLTRU = { bass: 'бас', b808: '808', hats: 'хэты', kick: 'кик', snare: 'снейр/клэп', drums: 'ударные', melody: 'мелодия', arp: 'арпеджио', pad: 'пэд', dist: 'искажения', noise: 'шум', glitch: 'глитч', reverb: 'ревер/эхо', mess: 'каша', layers: 'слои', vocals: 'вокал', fx: 'эффекты' };
+  function nlNumVal(ws) {   /* слова-числа → значение: ru «сто сорок», en «one forty», «one hundred and forty five» */
+    const w = ws.filter((x) => x !== 'and' && x !== 'и'); if (!w.length) return null; const L = NLW.ru[w[0]] != null ? NLW.ru : NLW.en; for (const x of w) if (L[x] == null) return null;
+    const v = w.map((x) => L[x]); let t = 0;
+    if (L === NLW.en) { if (v[0] >= 1 && v[0] <= 9 && v[1] === 100) { t = v[0] * 100; for (let i = 2; i < v.length; i++) t += v[i]; return t; } if (v[0] === 100) { t = 100; for (let i = 1; i < v.length; i++) t += v[i]; return t; } if (v[0] === 1 && v.length > 1 && v[1] >= 10) { t = 100; for (let i = 1; i < v.length; i++) t += v[i]; return t; } }
+    for (const x of v) t += x; return t;
+  }
+  function nlParse(txt) {
+    const s = String(txt || '').toLowerCase().replace(/ё/g, 'е'), tk = [], re = /[a-zа-я0-9]+(?:['’][a-zа-я]+)?|[^\sa-zа-я0-9]/g; let m; while ((m = re.exec(s))) tk.push({ w: m[0], i: m.index, j: m.index + m[0].length });
+    const nl = { no: {}, more: {}, less: {}, dens: 0, tempo: 0, bpm: null, bpmMul: 0, bpmR: null, ax: {}, found: [], n: 0, anti: [] }, cut = [], keepT = [];   /* cut: [i,j] вырезать из обоих текстов; keepT: вырезать только из семантического (регэкспы существующих слов оставить) */
+    const isDelim = (t) => t && /^[,.;:!?+&\/()]$/.test(t.w), isWord = (t) => t && /^[a-zа-я0-9]/.test(t.w), cls = (w) => { for (const [k, r] of NLCL) if (r.test(w)) return k; return null; };
+    const add = (kind, key, text, extra) => { nl.found.push(Object.assign({ kind, key, text }, extra || {})); nl.n++; };
+    const spanCut = (a, b, keep) => { for (let k = a; k <= b; k++) (keep ? keepT : cut).push([tk[k].i, tk[k].j]); };
+    const take = new Array(tk.length).fill(0), txtOf = (a, b) => s.slice(tk[a].i, tk[b].j);
+    /* 1) кратность темпа: «в 2 раза быстрее», «twice as fast», «half speed» */
+    const MULW = { два: 2, две: 2, двое: 2, три: 3, четыре: 4, полтора: 1.5, twice: 2, double: 2, triple: 3, half: .5, one: 1, two: 2, three: 3, four: 4 };
+    let mm;
+    const rxMul = /(?:в\s+)?(\d+(?:[.,]\d+)?|два|две|двое|три|четыре|полтора)\s*(?:раза?|раз|x|×|times)?\s+(?:as\s+)?(быстрее|медленнее|faster|slower|quicker)|вдвое\s+(быстрее|медленнее)|(twice|double|triple)\s+(?:as\s+(fast|slow)|the\s+(?:speed|tempo)|(?:speed|tempo|time))|(half)\s+(?:the\s+)?(speed|tempo)|(\d+)x\s+(faster|slower|speed)/g;
+    while ((mm = rxMul.exec(s))) { let k = 1, up = true;
+      if (mm[1]) { k = MULW[mm[1]] || parseFloat(mm[1].replace(',', '.')); up = /^(быстр|fast|quick)/.test(mm[2]); } else if (mm[3]) { k = 2; up = /^быстр/.test(mm[3]); } else if (mm[4]) { k = MULW[mm[4]]; up = mm[5] ? mm[5] === 'fast' : true; } else if (mm[6]) { k = 2; up = false; } else if (mm[8]) { k = +mm[8]; up = mm[9] !== 'slower'; }
+      if (!(k > 1.01 || k < .99)) continue; const mul = up ? k : 1 / k; nl.bpmMul = (nl.bpmMul || 1) * mul; cut.push([mm.index, mm.index + mm[0].length]); add('tempo', 'mul', mm[0].trim(), { mul: +mul.toFixed(2) }); }
+    const rxCmp = /(?:(чуть|немного|слегка|a\s+bit|a\s+little|slightly|much|намного|значительно|гораздо|significantly|way)\s+)?(быстрее|медленнее|faster|slower|quicker)(?![a-zа-я])/g;
+    while ((mm = rxCmp.exec(s))) { if (cut.some((c) => mm.index >= c[0] && mm.index < c[1])) continue; const up = /^(быстр|fast|quick)/.test(mm[2]), mag = /^(чуть|немного|слегка|a|slight)/.test(mm[1] || '') ? .06 : /^(much|намного|значит|гораздо|signif|way)/.test(mm[1] || '') ? .3 : .12;
+      nl.bpmMul = (nl.bpmMul || 1) * (up ? 1 + mag : 1 / (1 + mag)); cut.push([mm.index, mm.index + mm[0].length]); add('tempo', 'cmp', mm[0].trim(), { mul: +(up ? 1 + mag : 1 / (1 + mag)).toFixed(2) }); }
+    /* 2) классы темпа: «медленный темп», «mid-tempo», «очень быстрый темп» */
+    const rxTc = /(?:(очень|very|really|super|супер)\s+)?(?:(медленн[a-zа-я0-9]*|slow|неспешн[a-zа-я0-9]*|downtempo)\s+(?:темп[a-zа-я0-9]*|tempo)|(?:средн[a-zа-я0-9]+|умеренн[a-zа-я0-9]+|moderate|medium|mid)[\s-]*(?:темп[a-zа-я0-9]*|tempo)|mid-?tempo|(быстр[a-zа-я0-9]*|fast|high|up-?tempo)\s+(?:темп[a-zа-я0-9]*|tempo)|up-?tempo)/g;
+    while ((mm = rxTc.exec(s))) { const t = mm[0], strong = !!mm[1]; let r, nm; if (/slow|медлен|неспеш|downtempo/.test(t)) { r = strong ? [58, 70] : [64, 84]; nm = 'медленный'; } else if (/fast|быстр|high|up-?tempo/.test(t)) { r = strong ? [158, 176] : [140, 166]; nm = 'быстрый'; } else { r = [90, 112]; nm = 'средний'; }
+      if (!nl.bpmR) { nl.bpmR = r; cut.push([mm.index, mm.index + t.length]); add('tempo', 'class', t.trim(), { range: r, name: nm }); } }
+    /* 3) явный темп: «140», «сто сорок», «one forty», «140 bpm», «ударов в минуту» */
+    const unit = /^(?:bpm|бпм|уд\/мин|ударов|удара|удар|beats|beat|bpms)$/;
+    for (let a = 0; a < tk.length && nl.bpm == null; a++) {
+      if (!isWord(tk[a])) continue; let e = a, ws = [];
+      if (/^\d+$/.test(tk[a].w)) { ws = [tk[a].w]; } else if (NLW.ru[tk[a].w] != null || NLW.en[tk[a].w] != null) { while (e < tk.length && (NLW.ru[tk[e].w] != null || NLW.en[tk[e].w] != null || tk[e].w === 'and' && e + 1 < tk.length && NLW.en[tk[e + 1].w] != null)) e++; e--; ws = tk.slice(a, e + 1).map((x) => x.w); } else continue;
+      const val = ws.length === 1 && /^\d+$/.test(ws[0]) ? +ws[0] : nlNumVal(ws); if (val == null || val < 55 || val > 200) { a = e; continue; }
+      let b = e + 1, hasU = false; if (b < tk.length && unit.test(tk[b].w)) { hasU = true; b++; if (b + 1 < tk.length && /^(?:в|per|a)$/.test(tk[b].w) && /^(?:минуту|минуте|minute|min|мин)$/.test(tk[b + 1].w)) b += 2; }
+      const pre = a > 0 ? tk[a - 1].w : '', pre2 = a > 1 ? tk[a - 2].w : '', post = tk[b] ? tk[b].w : '';
+      const ctxT = /^(?:темп[a-zа-я0-9]*|tempo|bpm|бпм)$/.test(pre) || /^(?:темп[a-zа-я0-9]*|tempo)$/.test(pre2);
+      const bare = !hasU && /^\d{2,3}$/.test(ws[0] || '') && !/^(?:seed|сид|x|х|лет|год[a-zа-я0-9]*|sec|сек[a-zа-я0-9]*|мин[a-zа-я0-9]*|min|bars?|такт[a-zа-я0-9]*|процент[a-zа-я0-9]*|%|раз|раза|s|шт|штук|тысяч[a-zа-я0-9]*|k|к|секунд[a-zа-я0-9]*)$/.test(post) && !/^(?:seed|сид|в|x|с|через|за|на|top|топ|номер|number|no|№|track|трек)$/.test(pre);
+      if (hasU || ctxT || (ws.length >= 2 && !/^\d/.test(ws[0])) || (bare && tk.length >= 2)) { nl.bpm = val; spanCut(a, b - 1); add('tempo', 'bpm', txtOf(a, b - 1), { bpm: val }); break; } a = e; }
+    /* 4) отрицания и «больше/меньше» */
+    for (let p = 0; p < tk.length; p++) {
+      if (take[p] || !isWord(tk[p])) continue; const w = tk[p].w;
+      if (NLNEG.test(w)) {   /* «без X», «no X», «не слишком X», «но не X» */
+        let q = p + 1, deg = false; while (q < tk.length && !isDelim(tk[q]) && NLDEG.test(tk[q].w)) { deg = true; q++; }
+        let harsh = false, found = null, fq = -1, lim = 0;
+        for (let r = q; r < tk.length && lim < 4; r++, lim++) { if (!isWord(tk[r]) || NLCONJ.test(tk[r].w) || NLNEG.test(tk[r].w)) break; const ww = tk[r].w; if (NLHARSH.test(ww)) harsh = true; const c = cls(ww); if (c) { found = c; fq = r; break; }
+          const nx = r + 1 < tk.length && isWord(tk[r + 1]) && cls(tk[r + 1].w); if (nx && (NLFILL.test(ww) || NLAX.some((x) => x[0].test(ww)))) continue;   /* «без резких ударных»: прилагательное перед целью — не цель */
+          const ax = NLAX.find((x) => x[0].test(ww)); if (ax) { found = 'ax:' + ax[1] + ':' + ax[2]; fq = r; break; } if (!NLFILL.test(ww)) break; }
+        if (!found) continue;
+        const wtxt = txtOf(p, fq);
+        if (found.startsWith('ax:')) { const [, axn, sg] = found.split(':'), amt = (deg ? .16 : .3) * (+sg); nl.ax[axn] = (nl.ax[axn] || 0) - amt; if (axn === 'tempo') { nl.tempo += -Math.sign(amt) * (deg ? .5 : 1); nl.bpmMul = (nl.bpmMul || 1) * (1 - amt * .55); } if (!deg && NLANT[axn]) nl.anti.push(NLANT[axn]); add('neg', axn, wtxt, { deg, dir: -Math.sign(amt) }); for (let k = p; k <= fq; k++) take[k] = 1; spanCut(p, fq, false); p = fq; continue; }
+        if (found === 'mess' || found === 'layers') { nl.dens = Math.min(nl.dens, -1); nl.ax.dens = (nl.ax.dens || 0) - .2; add('neg', 'mess', wtxt, { deg }); }
+        else if (harsh) { nl.less[found] = (nl.less[found] || 0) + 1; add('soft', found, wtxt); }
+        else if (deg) { nl.less[found] = (nl.less[found] || 0) + 1; add('less', found, wtxt); }
+        else { nl.no[found] = 1; add('no', found, wtxt); }
+        for (let k = p; k <= fq; k++) take[k] = 1; spanCut(p, fq, found === 'drums'); p = fq; continue;
+      }
+      const cm = NLMORE.test(w) ? 1 : NLLESS.test(w) ? -1 : 0;
+      if (cm) {   /* «больше баса», «меньше хэтов», «bass boosted» */
+        let found = null, fq = -1, lim = 0, dir = cm;
+        for (let r = p + 1; r < tk.length && lim < 4; r++, lim++) { if (!isWord(tk[r]) || NLCONJ.test(tk[r].w) || NLNEG.test(tk[r].w)) break; const c = cls(tk[r].w); if (c) { found = c; fq = r; break; } if (!NLFILL.test(tk[r].w) && !NLADJM.test(tk[r].w) && !NLADJL.test(tk[r].w) && !NLHFAST.test(tk[r].w)) break; }
+        if (!found && p > 0 && cls(tk[p - 1].w) && !take[p - 1] && !/^(?:больше|меньше)$/.test(w)) { found = cls(tk[p - 1].w); fq = p; }   /* «bass boosted» */
+        if (!found && p > 0 && cls(tk[p - 1].w) && !take[p - 1] && /^(?:побольше|поменьше)$/.test(w)) { found = cls(tk[p - 1].w); fq = p; }
+        if (!found || found === 'vocals') continue;
+        if (found === 'mess' || found === 'layers') { const d2 = (found === 'mess' ? -1 : 1) * dir; nl.dens = d2 < 0 ? Math.min(nl.dens, -1) : Math.max(nl.dens, 1); nl.ax.dens = (nl.ax.dens || 0) + d2 * .15; add(dir > 0 ? 'more' : 'less', found, txtOf(p, fq)); }
+        else { (dir > 0 ? nl.more : nl.less)[found] = 1; add(dir > 0 ? 'more' : 'less', found, txtOf(p, fq)); }
+        const a0 = fq < p ? fq : p, b0 = fq < p ? p : fq; for (let k = a0; k <= b0; k++) take[k] = 1; spanCut(a0, b0, false); p = b0; continue;
+      }
+      const c = cls(w);   /* «тяжёлый бас», «быстрые хэты» без явного «больше» */
+      if (c && p > 0 && !take[p - 1] && (c === 'bass' || c === 'hats' || c === 'drums') && !isDelim(tk[p - 1])) { const pw = tk[p - 1].w; if (NLADJM.test(pw) && c !== 'hats') { nl.more[c] = 1; add('more', c, pw + ' ' + w); } else if (c === 'hats' && NLHFAST.test(pw)) { nl.more.hats = 1; add('more', 'hats', pw + ' ' + w); } else if (NLADJL.test(pw) && c === 'bass') { nl.less[c] = 1; add('less', c, pw + ' ' + w); } }
+    }
+    if (nl.dens < 0 && !nl.found.some((f) => f.key === 'mess')) add('neg', 'mess', 'меньше слоёв');
+    /* итоговые тексты: tR — для регэкспов существующих слов (без вырезанного, «без ударных» остаётся), tS — для семантики */
+    const mk = (spans) => { const a = s.split(''); for (const [i, j] of spans) for (let k = i; k < j; k++) a[k] = ' '; return a.join('').replace(/\s+/g, ' ').trim(); };
+    nl.tR = mk(cut); nl.tS = mk(cut.concat(keepT)) + (nl.anti.length ? ' ' + nl.anti.join(' ') : ''); nl.cutN = cut.length + keepT.length;
+    if (nl.bpmMul) nl.bpmMul = clampv(nl.bpmMul, .4, 3); return nl;
   }
 
   const VOXRE = /(?<![a-z])(?:chops?|ad-?libs?)(?![a-z])|нарезк\S*|выкрик\S*|(?<![a-z])(?:vocaloid|miku|voice|vox|sing(?:ing|er|s)?|novox|no vox|instrumental)(?![a-z])|вокалоид|(?<![а-я])мику(?![а-я])|голос\S*|без вокала|поет|поют|пою|петь|пение|инструментал\S*|(?<![a-z])(?:vocoder|auto-?tune|hard-?tune|choir|granular|shimmer)(?![a-z])|вокодер\S*|авто-?тюн\S*|хард-?тюн\S*|(?<![а-я])хор(?:ом|ы|а|у)?(?![а-я])|гранул\S*|(?<![а-я])зерн\S*|шиммер\S*/g;
@@ -9525,7 +9641,8 @@ shine,сияние,glow,свечение,laser,лазер,prism,призма,cry
   function parsePrompt(txt0) {
     const s0 = String(txt0 || '').toLowerCase().replace(/ё/g, 'е'); let vox = null; const chop = /(?<![a-z])(?:chops?|ad-?libs?)(?![a-z])|нарезк|выкрик/.test(s0); if (/(?<![a-z])(?:novox|no vox|instrumental)(?![a-z])|без голоса|без вокала|инструментал/.test(s0)) vox = false; else if (/(?<![a-z])(?:vocaloid|miku|voice|vox|sing(?:ing|er|s)?)(?![a-z])|вокалоид|(?<![а-я])мику(?![а-я])|голос|поет|поют|пою|петь|пение/.test(s0)) vox = true;
     const txt = String(txt0 || '').replace(/ё/g, 'е').replace(VOXRE, ' ').replace(/\s+/g, ' ').trim();   /* слова голоса не влияют на инструментал: тот же сид — тот же бит */
-    const t = String(txt || '').toLowerCase().replace(/ё/g, 'е'), has = (r) => r.test(t), P = { vox, chop };
+    const nlr = nlParse(txt), t = String(nlr.n ? nlr.tR : txt).toLowerCase().replace(/ё/g, 'е'), has = (r) => r.test(t), P = { vox, chop };   /* v38: отрицания/«больше-меньше»/темп словами вырезаются из текста до регэкспов (nlr.n = 0 → всё как раньше) */
+    P.nl = nlr.n ? nlr : null;
     P.vst = /(?<![a-z])vocoder(?![a-z])|вокодер/.test(s0) ? 'vocoder' : /(?<![a-z])(?:auto-?tune|hard-?tune)(?![a-z])|авто-?тюн|хард-?тюн/.test(s0) ? 'hardtune' : /(?<![a-z])choir(?![a-z])|(?<![а-я])хор(?:ом|ы|а|у)?(?![а-я])/.test(s0) ? 'choir' : /(?<![a-z])granular(?![a-z])|гранул|(?<![а-я])зерн/.test(s0) ? 'granular' : /(?<![a-z])shimmer(?![a-z])|шиммер/.test(s0) ? 'shimmer' : /(?<![a-z])glitch|глитч/.test(s0) ? 'glitch' : /(?<![a-z])tape(?![a-z])|лент(?![а-я]{2})/.test(s0) ? 'tape' : null;   /* v32: слова-триггеры стиля голоса (действуют, только когда голос включён) */
     P.jump = has(/jump|джамп|hardstyle|хардстайл|rawstyle|hard-?tekk|hardtek|tekk|хард-?тек|hardcore|хардкор/); P.jflav = has(/hardstyle|хардстайл|rawstyle/) ? 'hard' : has(/tekk|hardtek|хард-?тек|hardcore|хардкор/) ? 'tekk' : 'jump';
     P.brkg = has(/break ?beat|брейк-?бит|breaks?\b|брейк|jungle|джангл|dnb|drum ?n|драм-?н|d&b/);
@@ -9545,7 +9662,8 @@ shine,сияние,glow,свечение,laser,лазер,prism,призма,cry
     P.instInfo = parseInst(t); P.inst = P.instInfo.roles; if (P.inst.B) P.b808 = false;   /* v14: слова инструментов — ЖЁСТКИЕ: названный инструмент играет в своих ролях */
     P.raw = String(txt || ''); P.dirty = has(/distort|дисторш|дисторт|dirty|грязь|грязн|crunch|grit|overdrive|овердрайв|перегруз|saturat|сатурац|искажен/); P.noisy = has(/noisy|noise|шум|hiss|шипен|static|статик/); P.crush = has(/bit ?crush|crush|биткраш|кр[эе]ш|крашер|crusher|8-?bit|8 ?бит|decimat/); P.glitchc = has(/glitch|глитч/); P.fuzz = has(/fuzz|фузз/); P.bright = has(/bright|crisp|sparkl|presence|яркий|ярко|ярче|звонк|хрустящ/); P.clean = has(/\bclean\b|clear|чисто|чист|без грязи|без искаж|pristine/); P.lofiw = has(/lo-?fi|лоу-?фай|лофи|ло-фай|cassette|кассет|vhs|vinyl|винил|\btape\b|плен/);
     P.strings = has(/strings?|струн|скрипк|violin|cello|виолончел|orchestra|оркестр/); P.screech = has(/screech|hoover|скрич|визг/); P.kitl = has(/808 ?lead|808 ?pluck|kick ?lead|stab|стаб/);
-    P.sem = semParse(txt); const sf = P.sem.flags;   /* v9: ассоциативные слова → те же флаги, что и явные; явные слова приоритетнее (clean не перебивает явный dirty и наоборот) */
+    if (P.nl) { const nl = P.nl; if (nl.bpm && !P.bpm) P.bpm = clampv(nl.bpm, 55, 200); if (nl.no.vocals) P.vox = false; if (nl.no.dist || nl.less.dist) { P.clean = true; P.dirty = false; P.crush = false; P.fuzz = false; } if (nl.more.dist) P.dirty = true; if (nl.no.noise) P.noisy = false; if (nl.no.glitch) P.glitchc = false; if (nl.more.glitch) P.glitchc = true; if (nl.more.bass || nl.more.b808) P.b808 = true; if (nl.no.bass || nl.no.b808) P.b808 = false; }
+    P.sem = semParse(P.nl ? P.nl.tS : txt); const sf = P.sem.flags;   /* v9: ассоциативные слова → те же флаги, что и явные; явные слова приоритетнее (clean не перебивает явный dirty и наоборот) */
     if (sf.clean && !P.dirty) P.clean = true; if (!P.clean) { P.dirty = P.dirty || sf.dirty; P.crush = P.crush || sf.crush; P.fuzz = P.fuzz || sf.fuzz; P.lofiw = P.lofiw || sf.lofiw; P.glitchc = P.glitchc || sf.glitchc; P.bright = P.bright || sf.bright; P.noisy = P.noisy || sf.noisy; }
     P.sem.explicit = !!(P.pid || P.genre || P.jump || P.brkg);
     if (P.amb && !(P.dirty || P.crush || P.fuzz || P.glitchc)) P.clean = true; 
@@ -9690,6 +9808,7 @@ shine,сияние,glow,свечение,laser,лазер,prism,призма,cry
     }
     if (P.dark) { up('dark', .72); dn('dream', .55); } if (P.soft) { dn('aggr', .3); up('dream', .55); dn('grit', .42); dn('tempo', .6); } if (P.fast) { up('tempo', .72); up('dens', .6); } if (P.slow) dn('tempo', .22);
     if (P.dirty) up('grit', .72); if (P.clean) dn('grit', .12); if (P.crush || P.glitchc) up('glitch', .65); if (P.lofiw) { up('warm', .7); up('swing', .55); dn('aggr', .32); } if (P.bell) up('dream', .62); if (P.fuzz) up('grit', .8);
+    if (P.nl) { const nl = P.nl; for (const k of Object.keys(nl.ax)) if (DI[k] != null) v[DI[k]] = clampv(v[DI[k]] + nl.ax[k], 0, 1); if (nl.dens < 0) { dn('dens', .42); v[DI.glitch] = Math.min(v[DI.glitch], .45); } else if (nl.dens > 0) up('dens', .68); }   /* v38: «не каша» → реже и проще; «слишком»-отрицания сдвигают оси */
     return v.map((x) => Math.round(x * 1000) / 1000);
   }
   function blendProf(v, R, P) {   /* профиль = взвешенная смесь ≤4 якорей (веса по близости вектора) + поправки от самого вектора; никогда не копия */
@@ -10007,21 +10126,22 @@ shine,сияние,glow,свечение,laser,лазер,prism,призма,cry
     }
     if (G.leadH !== G.lead && !PRE[G.leadH].ik && Math.abs(br(G.lead) - br(G.leadH)) > 1.2) { G.leadH = retune(G.leadH, br(G.lead)); rep.push('хук'); }
     const tot = () => nLayers(G.leadH) + nLayers(G.counter) + nLayers(G.arp) + nLayers(G.pad) + (G.stab ? nLayers(G.stab) : 0);
-    for (let k = 0; k < 10 && tot() > 13; k++) { const c = ['counter', 'arp', 'pad', 'stab', 'leadH'].filter((q) => G[q] && nLayers(G[q]) > 3).sort((a, b) => nLayers(G[b]) - nLayers(G[a]))[0]; if (!c) break; const was = G[c]; G[c] = trimName(G[c]); if (c === 'leadH' && was === G.lead) G.lead = G.leadH; rep.push('слои ' + c); }
-    if (tot() > 13 && G.stab) { G.stab = null; G.accent = G.accent && G.accent[0] === 'S' ? null : G.accent; rep.push('без стаба'); }
+    for (let k = 0; k < 10 && tot() > (G.layerMax || 13); k++) { const c = ['counter', 'arp', 'pad', 'stab', 'leadH'].filter((q) => G[q] && nLayers(G[q]) > 3).sort((a, b) => nLayers(G[b]) - nLayers(G[a]))[0]; if (!c) break; const was = G[c]; G[c] = trimName(G[c]); if (c === 'leadH' && was === G.lead) G.lead = G.leadH; rep.push('слои ' + c); }
+    if (tot() > (G.layerMax || 13) && G.stab) { G.stab = null; G.accent = G.accent && G.accent[0] === 'S' ? null : G.accent; rep.push('без стаба'); }
     if (PRE[G.pad].fx.hp != null && PRE[G.pad].fx.hp < 90 && (G.heavy || G.v[DI.dark] > .6)) { const p = cloneP(G.pad); p.fx.hp = 110; G.pad = regPreset(p); rep.push('пэд/808'); }
     const D = G.dna, load = D.kA.length / 7 + (D.hb === 2 ? .55 : D.hb === 4 ? .3 : .1) + D.rollBase * 1.5 + D.ghostP * .5; if (load > 1.6) { D.rollBase *= .6; D.ghostP *= .7; rep.push('плотность'); }
     G.nLayers = tot(); G.rep = rep; return rep;
   }
   function buildGenome(seed, P, t) {
     const RG = mkR(seed * 3571 + 977 + t * 7919), G = { t }, v = archVec(RG, P); if (P.amb) { const an = ANCH.ambient; for (let i = 0; i < 10; i++) v[i] = clampv(.2 * v[i] + .8 * an[i], 0, 1); v[DI.tempo] = .08; v[DI.aggr] = Math.min(v[DI.aggr], .12); v[DI.grit] = Math.min(v[DI.grit], .2); v[DI.dens] = Math.min(v[DI.dens], .2); v[DI.glitch] = Math.min(v[DI.glitch], .15); }
-    const prof = blendProf(v, RG, P), top = prof.top, w0 = prof.bl[0][1]; G.v = v; G.prof = prof;
+    const prof = blendProf(v, RG, P), top = prof.top, w0 = prof.bl[0][1]; G.v = v; G.prof = prof; G.layerMax = P.nl && P.nl.dens < 0 ? 9 : 13;
     const sem = P.sem && P.sem.n ? P.sem : null; G.sem = sem;
     G.bellOK = !!(P.bell || P.marimba || P.glass) || (v[DI.dream] > .6 && RG() < .1) || !!(sem && (sem.tags.bell || 0) + (sem.tags.glass || 0) + (sem.tags.marimba || 0) >= .5 && RG() < .35);   /* v8-правила: колокольный характер — только по словам или редким шансом; семантика даёт лишь шанс 35 % */ if (CLEAN_SYN) G.bellOK = !!(P.bell || P.marimba || P.glass);   /* v37: без явных слов — никаких колокольчиков/стекла (случайный шанс и семантика отключены; RNG сохранён) */ if (P.amb && !(P.bell || P.marimba || P.glass)) G.bellOK = false; const ctx = { P, bellOK: G.bellOK, gtrK: P.amb ? 'egtr' : mkR(seed * 61 + 5)() < .62 ? 'agtr' : 'egtr' };
     G.jmp = !!P.jump || (top === 'jump' && w0 > .5 && RG() < .8); G.brkg = !!P.brkg || (top === 'dnb' && w0 > .55 && RG() < .5); G.jflav = P.jflav || pickR(RG, ['jump', 'jump', 'hard', 'tekk']); const bk0 = P.dnb ? 2 : (RG() < .3 ? 1 : 2);
     if (G.jmp) ctx.jmp = true; G.bpm = clampv(P.bpm || (G.jmp ? ({ hard: 150, tekk: 156, jump: 141 }[G.jflav]) + RG() * 8 : G.brkg ? (bk0 === 1 ? 76 + RG() * 14 : 152 + RG() * 24) : prof.bpm[0] + RG() * (prof.bpm[1] - prof.bpm[0]) + gauss(RG) * 3), 60, 180);
     if (P.amb && !P.bpm) G.bpm = 58 + RG() * 26;   /* амбиент: медленный темп 58–84 */
     else if (sem && sem.bpm && !P.bpm && !G.jmp && !G.brkg) G.bpm = clampv(G.bpm + (sem.bpm[0] + RG() * (sem.bpm[1] - sem.bpm[0]) - G.bpm) * Math.min(.9, .5 + .45 * sem.s), 60, 180);
+    if (P.nl && !P.bpm) { const nl = P.nl; if (nl.bpmR) G.bpm = nl.bpmR[0] + (nl.bpmR[1] - nl.bpmR[0]) * mkR(seed * 9173 + t * 31 + 5)(); if (nl.bpmMul) G.bpm = clampv(G.bpm * nl.bpmMul, 60, 180); }   /* v38: класс темпа/кратность словами (без RNG-сдвига) */
     const named = P.pent ? (P.major ? 'pentmaj' : (P.dark || !P.soft) ? 'pentmin' : 'pentmaj') : P.lydian ? 'lydian' : P.arab ? pickR(RG, ['phrygdom', 'harmonic', 'phrygian']) : P.jazz ? pickR(RG, ['dorian', 'melmin', 'mixolydian']) : P.major ? wpick(RG, [['major', 4], ['pentmaj', 2], ['lydian', 1.5], ['mixolydian', 1]]) : P.minor ? (P.dark ? pickR(RG, ['minor', 'phrygian', 'harmonic']) : wpick(RG, [['minor', 4], ['pentmin', 1.5], ['dorian', 1]])) : null;
     let semParent = null; if (!named && sem && sem.modes.length && RG() < .4 + .5 * sem.s) { const sp = wpick(RG, sem.modes); if (PENT[sp]) { G.mode = sp; G.scale = MODES[sp].slice(); G.pent = PENT[sp]; G.modeRu = MODE_RU[sp] || sp; semParent = 'pent'; } else semParent = sp; }
     if (named && !PENT[named] && !P.amb && RG() < .4) { G.mode = 'gen'; G.scale = genScale(RG, v, prof, named, 1); G.pent = null; G.modeRu = modeLabel(G.scale); }   /* v28: названный лад + одна альтерация (±1 ступень) — ладов больше, узнаваемость сохраняется */
@@ -10031,6 +10151,7 @@ shine,сияние,glow,свечение,laser,лазер,prism,призма,cry
     G.mkind = wpick(RG, mk); G.mkindB = RG() < .5 ? G.mkind : wpick(RG, mk);
     G.dna = genDNA(RG, v); if (G.jmp) jumpDNA(G.dna, RG); if (sem && sem.drum && RG() < .35 + .55 * Math.min(1, sem.dw + sem.s * .4)) semDrum(G.dna, sem.drum, RG); G.swing = clampv(v[DI.swing] * .34, 0, .34); G.lay = r2(v[DI.swing] * .016 + v[DI.dark] * .003);
     G.heavy = !!P.b808 || !!prof.heavy; G.dens = clampv(.12 + .8 * dn + (P.fast ? .1 : 0) - (P.soft ? .08 : 0) + (RG() - .5) * .1 + (G.jmp ? .1 : 0), .12, 1);
+    if (P.nl) G.dens = clampv(G.dens + .14 * P.nl.dens, .12, 1);
     G.fx = genBus(RG, v, prof, P); if (P.amb) { G.dens = .1; Object.assign(G.fx, { rv: Math.max(G.fx.rv, 1.55), fb: .9, dmp: Math.max(G.fx.dmp, .36), lv: Math.max(G.fx.lv, 1.2), duck: .06, dfb: Math.max(G.fx.dfb, .4), dlv: Math.max(G.fx.dlv, .4), dirt: -.15, crush: 0, name: 'амбиент-зал' }); }
     G.lead = genInst(RG, 'L', v, ctx); const f0 = PRE[G.lead].tag; G.leadH0 = G.lead; G.leadH = RG() < .5 ? G.lead : genInst(RG, 'L', v, ctx, RG() < .6 ? f0 : null);
     G.counter = genInst(RG, 'C', v, Object.assign({ avoid: [f0] }, ctx)); const vb = v.slice(); vb[DI.aggr] *= .5; vb[DI.grit] *= .6; vb[DI.dark] *= .8; G.leadB = genInst(RG, 'Lb', vb, ctx);
@@ -12266,12 +12387,82 @@ shine,сияние,glow,свечение,laser,лазер,prism,призма,cry
     for (let lag = -m; lag <= m; lag += 2) { let c = 0; for (let i = 0; i < n; i += 2) { const j = i + lag; if (j < 0) continue; c += lp(a, Math.floor(i * (ra || 1))) * lp(b, j); } if (Math.abs(c) > Math.abs(best)) { best = c; lagB = lag; sg = c < 0 ? -1 : 1; } }
     return { sg, lag: -lagB };
   }
+  function nlApply(S, E, P) {   /* v38: применение P.nl к событиям/шинам: убрать/усилить/ослабить басы, хэты, мелодию, ревер (без обращения к RNG) */
+    const nl = P.nl, bal = S.prof.bal.slice(), note = [], isHat = (e) => e.id === 'hat' || e.id === 'hat2' || e.id === 'ohat';
+    S.prof = Object.assign({}, S.prof, { bal });
+    const rm = (arr, f) => { if (!arr) return 0; const n = arr.length; let j = 0; for (let i = 0; i < n; i++) if (!f(arr[i])) arr[j++] = arr[i]; arr.length = j; return n - j; };
+    const isLead = (e) => e.ld !== undefined, isCnt = (e) => e.ld === undefined && e.ty === S.counter && e.ty !== S.arp && e.ty !== S.pad && e.ty !== S.stab;
+    if (!P.amb) { if (nl.no.drums) { rm(E.drums, () => true); note.push('drums'); } if (nl.no.kick) { rm(E.drums, (e) => e.id === 'kick'); note.push('kick'); } if (nl.no.hats) { rm(E.drums, isHat); note.push('hats'); } if (nl.no.snare) { rm(E.drums, (e) => e.id === 'snare' || e.id === 'clap'); note.push('snare'); } }
+    if (nl.no.bass || nl.no.b808) { E.bass.length = 0; if (E.bl) E.bl.length = 0; note.push('bass'); }
+    if (nl.no.melody) { rm(E.inst, (e) => isLead(e) || isCnt(e)); note.push('melody'); }
+    if (nl.no.arp) { rm(E.inst, (e) => e.ld === undefined && e.ty === S.arp && e.ty !== S.pad); note.push('arp'); }
+    if (nl.no.pad) { rm(E.inst, (e) => e.ld === undefined && e.ty === S.pad); note.push('pad'); }
+    let hi = 0; if (nl.more.hats) for (const e of E.drums) if (isHat(e)) e.v *= 1.3; if (nl.less.hats) { for (const e of E.drums) if (isHat(e)) e.v *= .8; rm(E.drums, (e) => isHat(e) && (hi++ % 3 === 1)); }
+    if (nl.more.kick) for (const e of E.drums) if (e.id === 'kick') e.v *= 1.12; if (nl.less.kick) for (const e of E.drums) if (e.id === 'kick') e.v *= .8;
+    if (nl.more.snare) for (const e of E.drums) if (e.id === 'snare' || e.id === 'clap') e.v *= 1.2; if (nl.less.snare) for (const e of E.drums) if (e.id === 'snare' || e.id === 'clap') e.v *= .75;
+    if (nl.more.drums) bal[0] += 2.5; if (nl.less.drums) bal[0] -= 3.5; if (nl.more.bass || nl.more.b808) bal[1] += 3; if (nl.less.bass || nl.less.b808) bal[1] -= 4; if (nl.more.melody) bal[2] += 2.5; if (nl.less.melody) bal[2] -= 3.5;
+    if (nl.more.pad) bal[2] += 1; if (nl.less.pad) bal[2] -= 1;
+    const fxm = {}; if (nl.more.reverb) { fxm.lv = S.fx.lv * 1.4; fxm.rv = S.fx.rv * 1.15; fxm.dlv = S.fx.dlv * 1.3; } if (nl.less.reverb) { fxm.lv = S.fx.lv * .55; fxm.dlv = S.fx.dlv * .6; } if (nl.no.reverb) { fxm.lv = S.fx.lv * .2; fxm.dlv = S.fx.dlv * .35; }
+    if (Object.keys(fxm).length) S.fx = Object.assign({}, S.fx, fxm);
+    S.nlNote = note; return note;
+  }
+  /* ---------- v38: «что я понял» человеческим языком + промпт для внешних ИИ-генераторов (Suno/MiniMax) ---------- */
+  const NL_GRU = { trap: 'трэп', drill: 'дрилл', phonk: 'фонк', plugg: 'плагг', rage: 'рейдж', lofi: 'лоуфай', jump: 'джамп', break: 'брейк/dnb' };
+  const NL_FRU = { keys: 'клавиши/пианино', pluck: 'щипковый лид', saw: 'пильный синт-лид', strings: 'струнные', brass: 'медные/стабы', organ: 'орган', kitlead: '808-лид', soft: 'мягкие пэды', air: 'воздушный лид/флейта', mallet: 'маримба/колокольные' };
+  const NL_ATR = { tempo: 'темп', aggr: 'агрессия', dark: 'мрачность', dens: 'плотность', grit: 'грязь', warm: 'тепло', dream: 'мечтательность', space: 'простор' };
+  function nlLabels(v) {   /* вектор архетипа → слова настроения (ru, en) */
+    const ru = [], en = [], D = (k) => v[DI[k]];
+    if (D('dark') > .65) { ru.push('тёмное'); en.push('dark'); } else if (D('dark') < .25) { ru.push('светлое'); en.push('bright'); }
+    if (D('aggr') > .65) { ru.push('агрессивное'); en.push('aggressive'); } else if (D('aggr') < .15) { ru.push('нежное'); en.push('gentle'); }
+    if (D('dream') > .65) { ru.push('мечтательное'); en.push('dreamy'); } if (D('warm') > .72) { ru.push('тёплое'); en.push('warm'); } else if (D('warm') < .15) { ru.push('холодное'); en.push('cold'); }
+    if (D('space') > .65) { ru.push('просторное'); en.push('spacious, atmospheric'); } if (D('grit') > .6) { ru.push('грязное'); en.push('gritty, distorted'); } if (D('glitch') > .5) { ru.push('глитчевое'); en.push('glitchy'); }
+    if (D('dens') < .22) { ru.push('разреженное'); en.push('sparse, minimal'); } else if (D('dens') > .72) { ru.push('плотное'); en.push('dense, layered'); } if (D('swing') > .55) { ru.push('со свингом'); en.push('swung groove'); }
+    return { ru, en };
+  }
+  function nlExplain(P, S, info) {
+    const sem = P.sem, nl = P.nl, L = [], hints = [], named = [];
+    const gn = P.jump ? 'джамп' : P.brkg ? 'брейк/dnb' : P.genre ? NL_GRU[P.genre] : null, pn = P.pid && PROFILES[P.pid] ? PROFILES[P.pid].ru : (sem.pid && PROFILES[sem.pid] ? PROFILES[sem.pid].ru : null);
+    L.push('Жанр: ' + (gn || pn ? [gn, pn].filter(Boolean).filter((x, i, a) => a.indexOf(x) === i).join(' / ') + ' (по твоим словам)' : S.prof.ru + ' (подобрал сам)'));
+    const why = P.bpm ? (nl && nl.bpm ? 'ты задал ' + nl.bpm : 'ты задал') : nl && nl.bpmMul && nl.bpmMul !== 1 ? 'твои слова: ×' + nl.bpmMul.toFixed(2) + ' к базовому' : nl && nl.bpmR ? 'по словам «' + nl.found.filter((f) => f.key === 'class').map((f) => f.name)[0] + ' темп»' : sem.bpm ? 'по настроению слов' : P.fast ? 'быстро — по слову' : P.slow ? 'медленно — по слову' : 'на усмотрение движка';
+    L.push('Темп: ' + S.bpm + ' bpm (' + why + '), лад: ' + info.key.replace(/ ±\d+$/, ''));
+    const lab = nlLabels(S.vec).ru, mw = sem.hit.filter((h) => h.mood.length || h.tags.length).slice(0, 3).map((h) => '«' + h.w + '»'); L.push('Настроение: ' + (lab.length ? lab.join(', ') : 'нейтральное') + (mw.length ? ' — из слов ' + mw.join(', ') : ''));
+    const ins = P.instInfo.label ? P.instInfo.label : Object.keys(sem.fam).sort((a, b) => sem.fam[b] - sem.fam[a]).slice(0, 2).map((k) => NL_FRU[k] || k).join(', '); L.push('Инструменты: ' + (ins || 'выбрал сам (' + rootOf(S.lead) + ')'));
+    const ch = []; if (nl) for (const f of nl.found) { const x = f.text; if (f.kind === 'no') ch.push('убрал: ' + NLTRU[f.key] + ' («' + x + '»)'); else if (f.kind === 'soft' || f.kind === 'less') ch.push('приглушил: ' + (NLTRU[f.key] || f.key) + ' («' + x + '»)'); else if (f.kind === 'more') ch.push('усилил: ' + (NLTRU[f.key] || f.key) + ' («' + x + '»)'); else if (f.kind === 'neg' && f.key === 'mess') ch.push('чище и проще: слоёв ≤9 («' + x + '»)'); else if (f.kind === 'neg') ch.push('«' + x + '» → ' + (NL_ATR[f.key] || f.key) + (f.dir > 0 ? ' ↑' : ' ↓')); else if (f.kind === 'tempo' && f.key === 'mul') ch.push('темп ×' + f.mul + ' («' + x + '»)'); else if (f.kind === 'tempo' && f.key === 'cmp') ch.push('темп ×' + f.mul + ' («' + x + '»)'); }
+    if (P.clean && !(nl && nl.found.some((f) => f.key === 'dist'))) { /* clean по слову */ } L.push(ch.length ? 'Учёл: ' + ch.join('; ') : 'Учёл: без «убрать/больше/меньше» — ничего не менял');
+    const unm = sem.unm.slice(0, 4); if (unm.length) L.push('Не понял (ушло в шум): ' + unm.map((w) => '«' + w + '»').join(', '));
+    if (!gn && !pn) hints.push('жанр (trap, lofi, drill, phonk, ambient)'); if (!ins) hints.push('инструмент (piano, guitar, strings, pad)'); if (!P.bpm && !sem.bpm && !(nl && (nl.bpmMul || nl.bpmR))) hints.push('темп (140 bpm, медленно)'); if (unm.length) hints.unshift('замени «' + unm[0] + '» близким словом');
+    if (hints.length) L.push('Чтобы точнее — добавь: ' + hints.slice(0, 2).join(' или '));
+    return { lines: L, hints: hints.slice(0, 2), unm, changes: ch };
+  }
+  const NL_PEN = { darkphonk: 'dark phonk', glitchcore: 'glitchcore, digital chaos', hyperpop: 'dreamy hyperpop', rage: 'rage trap', plugg: 'plugg', lofi: 'lo-fi chill hip hop', drill: 'drill', jump: 'jumpstyle hard dance', cinematic: 'cinematic trap', dnb: 'drum and bass breakbeat', ambient: 'ambient', experimental: 'experimental electronic' };
+  const NL_GEN = { trap: 'trap', drill: 'drill', phonk: 'phonk', plugg: 'plugg', rage: 'rage trap', lofi: 'lo-fi hip hop', jump: 'jumpstyle', break: 'breakbeat' };
+  const NL_MEN = { minor: 'minor', harmonic: 'harmonic minor', phrygian: 'Phrygian', dorian: 'Dorian', major: 'major', mixolydian: 'Mixolydian', lydian: 'Lydian', phrygdom: 'Phrygian dominant', melmin: 'melodic minor', pentmaj: 'major pentatonic', pentmin: 'minor pentatonic' };
+  const NL_FEN = { keys: 'piano and keys', pluck: 'plucked lead', saw: 'saw synth lead', strings: 'strings', brass: 'brass stabs', organ: 'organ', kitlead: '808-style lead', soft: 'soft pads', air: 'airy flute-like lead', mallet: 'mallets and bells' };
+  const NL_IEN = { pnet: 'Pianet electric piano', cp80: 'electric grand piano', bassg: 'bass guitar', dgtr: 'distorted electric guitar', egtr: 'clean electric guitar', ngtr: 'nylon-string guitar', agtr: 'acoustic guitar', gtr: 'guitar', rhod: 'Rhodes electric piano', synk: 'analog synth keys', dkey: 'digital keyboard', pian: 'piano', orgn: 'organ', strg: 'strings', vln: 'violin', cel: 'cello', brs: 'brass', flt: 'flute', harp: 'harp', pad: 'warm pad', drone: 'drone' };
+  const NL_DEN = { trap: 'trap hi-hat rolls', drill: 'sliding 808s, drill hi-hats', break: 'breakbeat drums', four: 'four-on-the-floor kick', halftime: 'half-time drums', none: '' };
+  function nlAiPrompt(P, S, info) {   /* → {style (≤300), lyrics (теги секций, без текста), text}; без сети и без имён исполнителей */
+    const sem = P.sem, nl = P.nl, seg = [], lab = nlLabels(S.vec).en, no = nl ? nl.no : {}, more = nl ? nl.more : {}, less = nl ? nl.less : {};
+    const g1 = P.jump ? 'jumpstyle' : P.brkg ? 'breakbeat' : P.genre ? NL_GEN[P.genre] : (P.pid && NL_PEN[P.pid]) || (sem.pid && NL_PEN[sem.pid]) || NL_PEN[S.prof.id] || 'electronic beat', sec2 = S.prof.bl && S.prof.bl[1] && S.prof.bl[1][1] > .22 && NL_PEN[S.prof.bl[1][0]] !== g1 ? NL_PEN[S.prof.bl[1][0]] : null;
+    seg.push(g1 + (sec2 ? ' with ' + sec2 + ' touches' : ''));
+    const mood = []; for (const h of sem.hit) for (const m of h.mood || []) if (!mood.includes(m)) mood.push(m); for (const m of lab) if (!mood.includes(m)) mood.push(m); seg.push(mood.slice(0, 4).join(', '));
+    seg.push('~' + Math.round(S.bpm) + ' BPM'); const th = S.scale[2] - S.scale[0]; let mn = S.mode && S.mode !== 'gen' ? NL_MEN[S.mode] : null; if (!mn) { let best = null, bd = 99; for (const k of NAMED) { const A = new Set(MODES[k]), B = new Set(S.scale); let d = 0; for (const x of A) if (!B.has(x)) d++; for (const x of B) if (!A.has(x)) d++; if (d < bd) { bd = d; best = k; } } mn = bd <= 2 && NL_MEN[best] ? NL_MEN[best] : (th === 3 ? 'minor' : 'major'); } seg.push(NOTE[((S.root % 12) + 12) % 12] + ' ' + mn);
+    const ins = []; for (const k of P.instInfo.keys) if (NL_IEN[k] && !ins.includes(NL_IEN[k])) ins.push(NL_IEN[k]); if (!ins.length) { const fam = Object.keys(sem.fam).sort((a, b) => sem.fam[b] - sem.fam[a]).slice(0, 2).map((k) => NL_FEN[k]).filter(Boolean); ins.push(...fam); if (!ins.length) { const tg = PRE[S.lead] && PRE[S.lead].tag; if (tg && NL_FEN[tg]) ins.push(NL_FEN[tg]); } }
+    if (!no.melody) seg.push(ins.slice(0, 3).join(', ')); else seg.push('no lead melody');
+    seg.push(no.bass || no.b808 ? 'no bass line' : more.bass ? 'heavy deep 808 bass' : less.bass ? 'subtle bass' : (S.heavy ? 'heavy 808 bass' : 'warm bass'));
+    seg.push(no.drums ? 'no drums' : no.hats ? 'no hi-hats' : (sem.drum && NL_DEN[sem.drum]) || (S.jmp ? 'hard kick' : ''));
+    if (P.dirty || (S.dk && S.dk > .65)) seg.push('distorted, saturated'); if (P.lofiw) seg.push('lo-fi tape texture'); if (P.clean) seg.push('clean production'); if (more.reverb || (S.fx && S.fx.lv > 1.2)) seg.push('lush reverb');
+    if (nl && (nl.dens < 0)) seg.push('clean uncluttered mix'); if (less.hats) seg.push('sparse hi-hats'); if (less.drums) seg.push('soft drums');
+    seg.push(P.vox ? 'with vocals' : 'instrumental');
+    let st = ''; for (const x of seg.filter(Boolean)) { const nx = st ? st + ', ' + x : x; if (nx.length > 300) break; st = nx; }
+    const fm = (info.form || '').split(' '), tag = { intro: 'Intro', verse: 'Verse', hook: 'Chorus', break: 'Bridge', outro: 'Outro' }; let vn = 0; const parts = []; for (const f of fm) { const m = f.match(/^([a-z]+)\d+$/); if (!m || !tag[m[1]]) continue; if (m[1] === 'verse') { vn++; parts.push('[Verse ' + vn + ']'); } else parts.push('[' + tag[m[1]] + ']'); }
+    const lyr = parts.join('\n\n'); return { style: st, lyrics: lyr, text: 'STYLE (' + st.length + '):\n' + st + '\n\nLYRICS (section tags only; add your own text):\n' + lyr };
+  }
   async function generate(prompt, opts) {
     opts = opts || {}; CLEAN_SYN = opts.cleanSyn !== false; try { await semInit(); } catch (e) { } const P = parsePrompt(prompt), prog0 = opts.onProgress || (() => { }), t0 = Date.now(), tm = {}; let tl = t0; const prog = (p, m) => { const n = Date.now(); tm[m] = (tm[m] || 0) + n - tl; tl = n; prog0(p, m); };
     const seed = opts.seed != null ? opts.seed : P.seed != null ? P.seed : freshSeed(); if (opts.rootShift) P.rootShift = opts.rootShift | 0;   /* серверный режим localbeat: транспонировать бит под голос, остальное детерминировано */
     const spec = opts.spec || (P.seed != null && !opts.noStore ? specLoad(seed, P) : null);
     if (opts.ref || (spec && spec.ref)) { try { const rr0 = opts.ref || refLoad(spec.ref.h); if (rr0) { P.ref = refPrep(rr0, opts.refk != null ? opts.refk : (spec && spec.ref && spec.ref.k != null ? spec.ref.k : null)); P.bpm = P.ref.bpm; if (!opts.noStore && opts.ref) refSave(P.ref, rr0); } } catch (e) { P.ref = null; } }   /* v33: пересборка референса (статы из tools/recreate.py analyze) */
-    await libInit(); await smpInit(); const S = plan(P, seed, { pool: opts.pool, spec }), E = compose(S); assign(E, S); prog(.05, 'Беру ударные…'); await tick();
+    await libInit(); await smpInit(); const S = plan(P, seed, { pool: opts.pool, spec }), E = compose(S); assign(E, S); if (P.nl) nlApply(S, E, P); prog(.05, 'Беру ударные…'); await tick();
     const EAg = S.ear && S.ear.on ? S.ear : null, kit = await loadKit(S), N = Math.floor((E.dur + 3.2) * SR); if (!kit.k808.length) S.b8 = 'synth'; CURKIT = kit; const ONLY = opts.ub !== false && opts.ubm === 'only'; let UBO = null, UBOfb = null;   /* v31: «Только банк» — нарезка лупов → сэмплер; нет годного банка → откат в «микс» */
     if (ONLY) { try { const o = await ubOnlyPrep(S, E, seed); if (o.fb) UBOfb = o; else UBO = o; } catch (er) { UBOfb = { fb: 'ошибка: ' + String(er && er.message || er).slice(0, 60), segs: 0, zones: 0 }; } }
     if (UBO) { UBO.lvl = Math.pow(10, (UBL[opts.ubl] || 0) / 20); UBO.bx = clampv(.45 * hfkOf(S.prof), .15, .8); await libLoad(S, Object.assign({}, E, { inst: [] })); if (S.bassL) calibName(S.bassL); } else { await libLoad(S, E); calibGen(S, E); } prog(.27, 'Калибровка тембров…');
@@ -12387,8 +12578,9 @@ shine,сияние,glow,свечение,laser,лазер,prism,призма,cry
     const isSmp = (nm) => { if (!nm) return null; const lf = leaves(nm).filter((x) => PRE[x.n].eng === 'lib'); if (!lf.length) return 'synth'; return lf.some((x) => LIB.stat && LIB.stat.inst.indexOf(PRE[x.n].lib) >= 0) ? 'sample' : 'fb'; };   /* v15: что реально играет — сэмпл lib или синтез-замена */
     info.syn = { clean: CLEAN_SYN, on: P.syn, air: SYN_AIR, bell: !!(S.genome && S.genome.bellOK), amb: EAg ? [EAg.amb, EAg.amb2].filter(Boolean) : (S.amb ? ['ambient'] : []), sig: E.sig.length, bed: S.tex && S.tex.bed || null, xfx: (E.fx || []).filter((x) => x.k === 'revtail' || x.k === 'freeze').length };
     info.instReq = { src: { lead: isSmp(S.lead), hook: isSmp(S.leadH), counter: isSmp(S.counter), arp: isSmp(S.arp), stab: isSmp(S.stab), bass: isSmp(S.bassL) }, words: P.instInfo.words, roles: P.inst, label: P.instInfo.label, amb: !!P.amb, nodrums: !!P.nodrums, drone: !!S.drone, got: { lead: rootOf(S.lead), hook: rootOf(S.leadH), brk: rootOf(S.leadB), counter: rootOf(S.counter), arp: rootOf(S.arp), pad: rootOf(S.pad), stab: S.stab ? rootOf(S.stab) : null, bass: S.bassL ? rootOf(S.bassL) : null } };
-    { const pp = []; if (P.instInfo.label) pp.push(P.instInfo.label); if (P.amb) pp.push('амбиент' + (P.nodrums ? ' без ударных' : ' (редкая перкуссия)') + (S.drone ? ' + дрон' : '')); if (P.sem.top.length) pp.push(P.sem.top.join(' + '));
-      if (pp.length || P.sem.unm.length) info.line += ' · понял: ' + (pp.length ? pp.join(' · ') : '—') + (P.sem.unm.length ? ' · шум: ' + P.sem.unm.slice(0, 3).join(', ') : ''); }
+    { const pp = []; if (P.amb) pp.push('амбиент' + (P.nodrums ? ' без ударных' : ' (редкая перкуссия)') + (S.drone ? ' + дрон' : '')); if (pp.length) info.line += ' · ' + pp.join(' · '); }
+    info.nl = P.nl ? { no: P.nl.no, more: P.nl.more, less: P.nl.less, dens: P.nl.dens, bpm: P.nl.bpm, bpmMul: P.nl.bpmMul || null, bpmR: P.nl.bpmR, ax: P.nl.ax, found: P.nl.found.map((f) => ({ kind: f.kind, key: f.key, text: f.text })), applied: S.nlNote || [] } : null;   /* v38 */
+    try { const ex = nlExplain(P, S, info); info.und = ex.lines; info.hints = ex.hints; info.ai = nlAiPrompt(P, S, info); } catch (e) { info.und = []; info.hints = []; info.ai = null; console.error(e); }
     if (S.ref) info.ref = { h: S.ref.h, k: S.ref.k, bpm: S.ref.bpm, nbars: S.ref.nbars, mono: +S.ref.mono.toFixed(2), tone: S.ref.tone || null, took: ['k', 's', 'h', 'p', 'b', 'l', 'c'].reduce((o, g) => { o[g] = S.ref.take[g].filter(Boolean).length; return o; }, {}) };
     window.TSL.lastInfo = info;
     if (!opts.noStore) { try { poolAdd(S.gene); specSave(seed, P, S.spec); histSave(S.fp); } catch (e) { } }
@@ -12452,7 +12644,7 @@ shine,сияние,glow,свечение,laser,лазер,prism,призма,cry
     const V = { fs: fs || 1.18, tf: 4800, br: .006, vd: 0, vr: 5.5, jit: .0004, sf: .3, bw: 1, oq: .6 }, r = vxNote(V, { t: 0, d: d || 1, m: midi || 50, vel: .9, c: (ctx && ctx.c) || '', cd: ctx && ctx.c ? VCONS[ctx.c].cd : 0, v1: vow, v2: (ctx && ctx.v2) || null, g0: 0, ph0: 0, dc: 0 }, mkR(5)); return { b64: b64f(r.x), n: r.x.length, i0: Math.floor((ctx && ctx.c ? VCONS[ctx.c].cd : 0) * SR) };
   }
   function distTest(type, a, f0) { const n = SR, l = new Float32Array(n); for (let i = 0; i < n; i++) l[i] = .3 * Math.sin(TAU * f0 * i / SR); const r = l.slice(); distMatch(type, a, l, r, 1, 0); return b64f(l); }
-  window.TSL = { VST, vstPick, vstFor: async (prompt, seed) => { await libInit(); await smpInit(); const S = plan(parsePrompt(prompt), seed, { pool: [] }); clearMutants(); return vstPick(S); }, UB, UBT, ubOnlyPrep, ubSegsOf, ubSegment, ubYin, ubInit, ubImport, ubClear, ubPick, ubFit, yowJS, genHook, earPlan, sigRender, ambLayer, earBeds, txG2P, txParse, txtPlan, voxSay, voxTest, voxParams, VOW: VOWL, semParse, semInit, SEM, semTok, bassDNA, bassPat, bassBar, BSTY, crushDesc, mutatePreset, mutObj, crossover, poolGet, poolRate, poolAdd, specLoad, rootOf, distTest, DT, regPreset, auditSetup, auditRender, auditDescribe, smpInit, assign, KITC, pickZone, parsePrompt, plan, compose, generate, wavBlob, mp3Blob, lufs, SR, cacheStats, parseInst, PRE, PROFILES, buildGenome, archVec, blendProf, genInst, fpOf, fpDist, histPush, histMin, histLoad, calibName, instBr, isToy, TOYV, ANCH, DIMS, texBed, texRev, texChop, leaves, synthNote, synthSt, ALLP, libInit, libLoad, LIB, vLib, resolveTy, lastInfo: null };
+  window.TSL = { nlParse, nlExplain, nlAiPrompt, VST, vstPick, vstFor: async (prompt, seed) => { await libInit(); await smpInit(); const S = plan(parsePrompt(prompt), seed, { pool: [] }); clearMutants(); return vstPick(S); }, UB, UBT, ubOnlyPrep, ubSegsOf, ubSegment, ubYin, ubInit, ubImport, ubClear, ubPick, ubFit, yowJS, genHook, earPlan, sigRender, ambLayer, earBeds, txG2P, txParse, txtPlan, voxSay, voxTest, voxParams, VOW: VOWL, semParse, semInit, SEM, semTok, bassDNA, bassPat, bassBar, BSTY, crushDesc, mutatePreset, mutObj, crossover, poolGet, poolRate, poolAdd, specLoad, rootOf, distTest, DT, regPreset, auditSetup, auditRender, auditDescribe, smpInit, assign, KITC, pickZone, parsePrompt, plan, compose, generate, wavBlob, mp3Blob, lufs, SR, cacheStats, parseInst, PRE, PROFILES, buildGenome, archVec, blendProf, genInst, fpOf, fpDist, histPush, histMin, histLoad, calibName, instBr, isToy, TOYV, ANCH, DIMS, texBed, texRev, texChop, leaves, synthNote, synthSt, ALLP, libInit, libLoad, LIB, vLib, resolveTy, lastInfo: null };
 })();
 
 </script>
@@ -12469,7 +12661,7 @@ shine,сияние,glow,свечение,laser,лазер,prism,призма,cry
   async function localMake(prompt, why) {
     const msg = $('#cloudMsg'), au = $('#cloudAudio'), t0 = Date.now(), tok = ++LM.tok, pre = why ? why + ' ' : '';
     try { stop(); } catch (e) { } try { au.pause(); } catch (e) { }
-    setBusy(true); const rr = $('#rateRow'); if (rr) rr.hidden = true; $('#shareBtn').disabled = true; $('#cloudSave').disabled = true; $('#localWav').hidden = true; $('#localInfo').hidden = true;
+    setBusy(true); const rr = $('#rateRow'); if (rr) rr.hidden = true; $('#shareBtn').disabled = true; $('#cloudSave').disabled = true; $('#localWav').hidden = true; $('#localInfo').hidden = true; try { $('#localUnd').hidden = true; $('#aiRow').hidden = true; $('#aiBox').hidden = true; } catch (e0) { }
     msg.textContent = pre + 'Собираю локально…';
     try {
       const dv = ls('ts_ldirt', 'norm'), lvx = ls('ts_lvox', 'off'), dw = (dv === 'clean' ? ' clean' : dv === 'hard' ? ' distort dirty crunch' : '') + (lvx === 'voc' || lvx === 'vc' || lvx === 'txt' || lvx === 'live' ? ' vocaloid' : '') + (lvx === 'chop' || lvx === 'vc' ? ' chop' : '');   /* v7: чипы «Грязь» просто добавляют слова к подсказке (норм = по профилю) */
@@ -12480,7 +12672,7 @@ shine,сияние,glow,свечение,laser,лазер,prism,призма,cry
       au.src = CLOUD.url; au.hidden = false; const ca = $('#cloudActs'); if (ca) ca.hidden = false;
       { const lb = $('#loopBtn'); au.loop = !!r.info.ear; if (lb) { lb.hidden = !r.info.ear; lb.textContent = 'Повтор: ' + (au.loop ? 'вкл' : 'выкл'); lb.onclick = () => { au.loop = !au.loop; lb.textContent = 'Повтор: ' + (au.loop ? 'вкл' : 'выкл'); }; } }   /* v28: трек зациклен (хвост сложен в начало) — по умолчанию на повторе */
       au.play().catch(() => { });
-      const li = $('#localInfo'); li.textContent = r.info.line + ' · ' + Math.round(r.info.dur) + ' с · ' + (r.info.ms / 1000).toFixed(1) + ' с сборки'; li.hidden = false; window.__lastLocal = r.info;
+      const li = $('#localInfo'); li.textContent = r.info.line + ' · ' + Math.round(r.info.dur) + ' с · ' + (r.info.ms / 1000).toFixed(1) + ' с сборки'; li.hidden = false; window.__lastLocal = r.info; try { undShow(r.info); } catch (e5) { console.error(e5); }
       try { coverFresh(); } catch (e2) { console.error(e2); }
       try { rateShow(); } catch (e6) { }
       setBusy(false); const sec = Math.round((Date.now() - t0) / 1000); msg.textContent = pre + 'Готово за ' + sec + ' с, ' + (r.info.vox ? (r.info.vox.sung ? (r.info.vox.live ? 'с живым голосом' : r.info.vox.txt ? 'с голосом по тексту' : 'с голосом') + (r.info.vox.styleName ? ' · стиль ' + r.info.vox.styleName : '') : 'с нарезкой-выкриками' + (r.info.vox.styleName ? ' · стиль ' + r.info.vox.styleName : '')) : 'только инструментал') + '. Кодирую mp3…';
@@ -12489,6 +12681,22 @@ shine,сияние,glow,свечение,laser,лазер,prism,призма,cry
       CLOUD.blob = mp3; $('#shareBtn').disabled = false; $('#cloudSave').disabled = false; $('#localWav').hidden = false; msg.textContent = pre + 'Готово за ' + sec + ' с, ' + (r.info.vox ? (r.info.vox.sung ? 'с голосом' : 'с нарезкой') : 'только инструментал') + '. mp3 готов.';
     } catch (e) { if (e === 'stale') return; console.error(e); msg.textContent = 'Не вышло: ' + (e && e.message || e); setBusy(false); }
   }
+  function undShow(info) {   /* v38: «что я понял» + кнопка «Промпт для ИИ» */
+    const u = $('#localUnd'), rw = $('#aiRow'); if (!u || !info) return;
+    const L = info.und || []; u.textContent = ''; for (const ln of L) { const i = ln.indexOf(':'), d = document.createElement('div'); if (i > 0 && i < 40) { const b = document.createElement('b'); b.textContent = ln.slice(0, i + 1); d.appendChild(b); d.appendChild(document.createTextNode(ln.slice(i + 1))); } else d.textContent = ln; u.appendChild(d); }
+    u.hidden = !L.length; if (rw) rw.hidden = !info.ai; const bx = $('#aiBox'); if (bx) bx.hidden = true; const m = $('#aiMsg'); if (m) m.textContent = '';
+  }
+  async function aiCopy(txt) {   /* navigator.clipboard, запасной путь — скрытый textarea + execCommand (WebView без https) */
+    try { if (navigator.clipboard && navigator.clipboard.writeText && window.isSecureContext !== false) { await navigator.clipboard.writeText(txt); return true; } } catch (e) { }
+    try { const ta = document.createElement('textarea'); ta.value = txt; ta.setAttribute('readonly', ''); ta.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0'; document.body.appendChild(ta); ta.select(); ta.setSelectionRange(0, txt.length); const ok = document.execCommand('copy'); ta.remove(); return !!ok; } catch (e) { return false; }
+  }
+  window.__aiCopy = aiCopy;
+  document.addEventListener('click', async (e) => {
+    const t = e.target && e.target.closest ? e.target : null; if (!t) return; const info = window.__lastLocal, m = $('#aiMsg');
+    if (t.closest('#aiPromptBtn')) { if (!info || !info.ai) { if (m) m.textContent = 'Сначала создай локальный трек'; return; } const bx = $('#aiBox'), ta = $('#aiText'); ta.value = info.ai.text; bx.hidden = false; const ok = await aiCopy(info.ai.text); if (m) m.textContent = ok ? 'Скопировано (' + info.ai.style.length + ' симв. стиль)' : 'Не удалось скопировать — выдели текст ниже'; if (!ok) { ta.focus(); ta.select(); } }
+    else if (t.closest('#aiCopyStyle')) { if (info && info.ai) { const ok = await aiCopy(info.ai.style); if (m) m.textContent = ok ? 'Стиль скопирован' : 'Не удалось скопировать'; } }
+    else if (t.closest('#aiCopyAll')) { if (info && info.ai) { const ok = await aiCopy(info.ai.text); if (m) m.textContent = ok ? 'Скопировано' : 'Не удалось скопировать'; } }
+  });
   async function probeServer() {   /* 'up' | 'down' (быстрый отказ: нет сети, 4xx/5xx — приложение на Modal остановлено) | 'slow' (сервер просыпается — ждём как раньше) */
     if (navigator.onLine === false) return 'down';
     const ac = new AbortController(), to = setTimeout(() => ac.abort(), 7000);
@@ -12506,7 +12714,7 @@ shine,сияние,glow,свечение,laser,лазер,prism,призма,cry
     const msg = $('#cloudMsg'); msg.textContent = 'Проверяю сервер…'; mk.disabled = true; const st = await probeServer(); mk.disabled = false;
     if (st === 'down') { localMake(prompt, 'Сервер недоступен — собираю локально (без голоса).'); return; }
     if (st === 'slow') msg.textContent = 'Сервер долго отвечает (просыпается). Если нужен трек сейчас — выбери «Локально».';
-    CLOUD.local = false; $('#localInfo').hidden = true; $('#localWav').hidden = true; $('#shareBtn').disabled = false; $('#cloudSave').disabled = false; cloudMake();
+    CLOUD.local = false; $('#localInfo').hidden = true; try { $('#localUnd').hidden = true; $('#aiRow').hidden = true; $('#aiBox').hidden = true; } catch (e0) { } $('#localWav').hidden = true; $('#shareBtn').disabled = false; $('#cloudSave').disabled = false; cloudMake();
   }, true);
   setTimeout(() => {
     document.querySelectorAll('#modeLoc button').forEach((b) => { b.onclick = () => { LM.mode = b.dataset.v; ss('ts_mode', LM.mode); applyMode(); }; });
