@@ -68,7 +68,7 @@
     const sky = (top, bot) => { const q = g.createLinearGradient(0, 0, 0, h); q.addColorStop(0, gr(top)); q.addColorStop(1, gr(bot)); g.fillStyle = q; g.fillRect(0, 0, w, h); };
     const curve = F.curve, cAt = (x) => { const p = x / w * (curve.length - 1), i = Math.floor(p), f = p - i; return lerp(curve[i], curve[Math.min(curve.length - 1, i + 1)], f); };
     const ridge = (base, amp, v) => { const pts = [[0, h], [0, base]]; const n = 56; for (let i = 0; i <= n; i++) { const x = i / n * w; pts.push([x, base - cAt(x) * amp * (spiky ? (i % 2 ? 1 : .55) : 1)]); } pts.push([w, h]); poly(pts, v); };
-    const nRh = 5 + Math.round(F.bpm / 22), figure = (cx, by, sz, v) => { // силуэт
+    const nRh = 5 + Math.round(F.bpm / 22), figure = (cx, by, sz, v) => { return; // силуэт отключён
       const hh = sz * (F.minor ? 1.1 : 1); g.fillStyle = gr(v); g.beginPath(); g.arc(cx, by - hh * .86, hh * .075, 0, 7); g.fill();
       poly([[cx - hh * .09, by - hh * .78], [cx + hh * .09, by - hh * .78], [cx + hh * .07, by - hh * .38], [cx - hh * .07, by - hh * .38]], v);
       g.lineWidth = hh * .045; g.strokeStyle = gr(v); g.lineCap = 'round';
@@ -186,8 +186,8 @@
     let s = 0; for (const k of STYLES) s += w[k]; let q = r() * s; for (const k of STYLES) { q -= w[k]; if (q <= 0) return k; } return 'ink';
   }
   function pickKind(F, r, loc) {
-    if (loc === 10) return 'forest'; if (loc === 11) return 'room'; if (loc === 12) return 'city'; if (loc === 13 || loc === 0 || loc === 1) return r() < .5 ? 'figure' : 'room';
-    const o = F.mood === 'dream' ? ['object', 'room', 'forest'] : F.mood === 'aggr' ? ['city', 'figure', 'forest'] : ['figure', 'forest', 'room', 'city'];
+    if (loc === 10) return 'forest'; if (loc === 11) return 'room'; if (loc === 12) return 'city'; if (loc === 13 || loc === 0 || loc === 1) return r() < .5 ? 'city' : 'room';
+    const o = F.mood === 'dream' ? ['object', 'room', 'forest'] : F.mood === 'aggr' ? ['city', 'room', 'forest'] : ['room', 'forest', 'city'];
     return o[Math.floor(r() * o.length)];
   }
 
