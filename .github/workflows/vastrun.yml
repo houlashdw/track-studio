@@ -6,13 +6,13 @@ on:
     inputs:
       script: { default: 'heartmula_test.sh' }
       max_dph: { default: '0.45' }
-      wait_min: { default: '50' }
+      wait_min: { default: '70' }
 permissions: { contents: write }
 concurrency: { group: vastrun, cancel-in-progress: false }
 jobs:
   r:
     runs-on: ubuntu-latest
-    timeout-minutes: 80
+    timeout-minutes: 100
     env: { VAST_API_KEY: '${{ secrets.VAST_API_KEY }}' }
     steps:
       - uses: actions/checkout@v4
@@ -47,7 +47,7 @@ jobs:
         run: |
           IID=$(cat iid.txt 2>/dev/null) || exit 0
           for K in "$(cat ikey.txt)" "$VAST_API_KEY"; do curl -s -m 30 -X DELETE -H "Authorization: Bearer $K" "https://console.vast.ai/api/v0/instances/$IID/"; echo; done
-          sleep 10; curl -s -H "Authorization: Bearer $VAST_API_KEY" https://console.vast.ai/api/v0/instances/ | python3 -c "import sys,json;d=json.load(sys.stdin);print('живых инстансов', len(d.get('instances',[])))" || true
+          sleep 10; curl -s -H "Authorization: Bearer $VAST_API_KEY" XX инстансов', len(d.get('instances',[])))" || true
       - name: Сохранить
         if: always()
         env: { PUSH_URL: 'https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git' }

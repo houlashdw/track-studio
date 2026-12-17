@@ -9,7 +9,7 @@ nvidia-smi --query-gpu=name,memory.total --format=csv
 apt-get update -qq && apt-get install -y -qq ffmpeg git build-essential > /dev/null
 export TORCHDYNAMO_DISABLE=1
 pip install -q uv && uv venv /v --python 3.10 -q && git clone -q --depth 1 https://github.com/HeartMuLa/heartlib /hl
-uv pip install -q --python /v/bin/python -e /hl huggingface_hub demucs soundfile "pyarrow==17.0.0"
+uv pip install -q --python /v/bin/python -e /hl huggingface_hub demucs soundfile "pyarrow==17.0.0" torchcodec
 /v/bin/python -c "import torchtune, heartlib" && echo IMPORT_OK
 /v/bin/python - <<'P'
 from huggingface_hub import snapshot_download as s
