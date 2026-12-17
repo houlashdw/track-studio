@@ -192,7 +192,7 @@
   }
 
   /* ---------- публичный API ---------- */
-  function draw(cv, ev, o) {
+  function drawPaint(cv, ev, o) {
     o = o || {}; const t0 = performance.now(), tall = o.tall === true, W = o.w || 1080, H = o.h || (tall ? 1920 : 1080);
     const F = feat(ev), seed = o.seed != null ? o.seed : ((ev && ev.seed) || 1), r = rng(hash('cover' + seed + ':' + (o.variant | 0)));
     const dark = F.mood === 'dark' || F.brightness < .4, pal = o.pal || (window.NC_LAST && o.useClip ? window.NC_LAST.pal : null);
@@ -207,5 +207,85 @@
     let lum = 0, n = 0; for (let i = 0; i < img.data.length; i += 64) { lum += .3 * img.data[i] + .59 * img.data[i + 1] + .11 * img.data[i + 2]; n++; }
     return { style, kind, mood: F.mood, minor: F.minor, brightness: F.brightness, aggr: F.aggr, dens: F.dens, he: F.he, bass: F.bass, bpm: F.bpm, lum: lum / n / 255, ms: Math.round(performance.now() - t0), palette: P.ramp.map((c) => c.map(Math.round)), w: W, h: H };
   }
-  window.TSCover = { draw, feat, STYLES, version: 1 };
+
+  /* ---------- ИИ-банк обложек (app/lib/covers/, FLUX.1 [schnell], Apache-2.0) ----------
+     Лениво: индекс (сеть-первой 4,5 с → кэш ts-lib-v1) и одна картинка. Нет индекса/сети/кэша → прежняя рисованная обложка.
+     Выбор детерминирован от сида+варианта: настроение по профилю, сцена по локации клипа, яркость; история последних 30; затем перекраска 30 % в палитру трека,
+     кроп/сдвиг, статичное зерно, название по флажку. */
+  const CB = { base: null, idx: null, p: null, imgs: new Map(), mem: { map: {}, hist: [] }, fail: 0 };
+  const cbBase = () => (window.TS_COVER_BASE || 'https://raw.githubusercontent.com/houlashdw/track-studio/main/app/lib/covers/').replace(/\/?$/, '/');
+  const lsG = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } }, lsS = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { } };
+  function bankOn(o) { return !(o && o.bank === false) && window.TS_COVER_BANK !== false && lsG('ts_cbank') !== '0'; }
+  async function cbFetch(url, asBlob, tmo) {
+    let c = null; try { c = await caches.open('ts-lib-v1'); } catch (e) { }
+    const net = async () => { const ac = new AbortController(), to = setTimeout(() => ac.abort(), tmo || 15000); try { const r = await fetch(url, { signal: ac.signal }); clearTimeout(to); if (!r.ok) throw new Error('http ' + r.status); if (c) { try { await c.put(url, r.clone()); } catch (e) { } } return r; } catch (e) { clearTimeout(to); throw e; } };
+    const cached = async () => { if (!c) return null; try { return await c.match(url); } catch (e) { return null; } };
+    let r; if (asBlob) { r = await cached(); if (!r) r = await net(); } else { try { r = await net(); } catch (e) { r = await cached(); if (!r) throw e; } }
+    return asBlob ? r.blob() : r.json();
+  }
+  function bankInit() {
+    if (CB.idx) return Promise.resolve(CB.idx); if (CB.p) return CB.p;
+    CB.p = cbFetch(cbBase() + 'index.json', false, 4500).then((j) => { if (!j || !j.items || !j.items.length) throw new Error('пустой индекс'); CB.idx = j; return j; }).catch((e) => { CB.p = null; CB.fail++; return null; });
+    return CB.p;
+  }
+  async function bankImg(f) {
+    if (CB.imgs.has(f)) return CB.imgs.get(f);
+    const b = await cbFetch(cbBase() + f, true, 15000), bm = await createImageBitmap(b);
+    CB.imgs.set(f, bm); if (CB.imgs.size > 8) { const k = CB.imgs.keys().next().value; const o = CB.imgs.get(k); CB.imgs.delete(k); try { o.close(); } catch (e) { } } return bm;
+  }
+  /* профиль → настроения банка (веса) */
+  const BM = { darkphonk: { dark: 5, cold: 2, sodium: 1.5 }, drill: { cold: 3, dark: 3, sodium: 1 }, rage: { red: 5, dark: 2, glitchy: 1 }, glitchcore: { glitchy: 5, red: 2, dark: 1 }, hyperpop: { glitchy: 4, dreamy: 3, red: 1 }, plugg: { dreamy: 4, sodium: 2, cold: 1 }, lofi: { sodium: 3, dreamy: 3, cold: 2 }, jump: { red: 4, glitchy: 3, dark: 1 }, cinematic: { cold: 3, dark: 3, sodium: 2 }, dnb: { glitchy: 3, cold: 3, dark: 2 }, ambient: { dreamy: 4, cold: 3, dark: 1 }, experimental: { glitchy: 2, dreamy: 2, dark: 2, cold: 1, red: 1, sodium: 1 } };
+  const BMF = { dark: { dark: 4, cold: 2, sodium: 1 }, aggr: { red: 4, glitchy: 2, dark: 2 }, dream: { dreamy: 4, cold: 2, sodium: 1 } };
+  const SC_LOC = { 12: ['street', 'yard', 'parking'], 10: ['pylons', 'rails', 'forest'], 11: ['pier', 'room'], 1: ['bus', 'corridor'], 13: ['room', 'corridor', 'stairwell'], 0: ['room', 'corridor', 'stairwell'] };
+  function bankMoods(F) { return BM[F.pr] || BMF[F.mood] || BMF.dark; }
+  function wpick(w, r) { let s = 0; for (const k in w) s += w[k]; let q = r() * s; for (const k in w) { q -= w[k]; if (q <= 0) return k; } return Object.keys(w)[0]; }
+  function bankHist() { const h = lsG('ts_cbhist'); try { return h ? JSON.parse(h) : CB.mem.hist; } catch (e) { return CB.mem.hist; } }
+  function bankMap() { const h = lsG('ts_cbmap'); try { return h ? JSON.parse(h) : CB.mem.map; } catch (e) { return CB.mem.map; } }
+  /* выбор: одна и та же пара (сид, вариант) всегда даёт ту же картинку (запоминается), новая — не из последних 30 */
+  function bankPick(ev, o) {
+    const idx = CB.idx; if (!idx) return null; o = o || {}; const F = feat(ev), seed = o.seed != null ? o.seed : ((ev && ev.seed) || 1), vr = o.variant | 0, key = seed + ':' + vr;
+    const map = bankMap(), by = {}; for (const it of idx.items) by[it.f] = it;
+    if (map[key] && by[map[key]]) return { it: by[map[key]], F, key, mood: by[map[key]].mood };
+    const r = rng(hash('bank' + seed + ':' + vr)), mood = o.mood || wpick(bankMoods(F), r), hist = new Set(bankHist());
+    const loc = o.loc != null ? o.loc : (o.useClip && window.NC_LAST ? window.NC_LAST.loc : -1), wantSc = SC_LOC[loc] || null;
+    let sc = idx.items.filter((it) => it.mood === mood); if (sc.length < 8) sc = idx.items;
+    const scored = sc.map((it) => ({ it, s: (wantSc && wantSc.includes(it.scene) ? 1.2 : 0) - Math.abs((it.bright || .3) - F.brightness * .6) * 1.4 + r() * 1.1 - (hist.has(it.f) ? 9 : 0) })).sort((a, b) => b.s - a.s);
+    const it = scored[0].it; map[key] = it.f; const ks = Object.keys(map); if (ks.length > 500) delete map[ks[0]];
+    const h2 = bankHist().filter((x) => x !== it.f); h2.push(it.f); while (h2.length > 30) h2.shift();
+    CB.mem.map = map; CB.mem.hist = h2; lsS('ts_cbmap', JSON.stringify(map)); lsS('ts_cbhist', JSON.stringify(h2));
+    return { it, F, key, mood };
+  }
+  /* картинка → холст: кроп/сдвиг, перекраска 30 % в палитру трека (по яркости), статичное зерно */
+  function bankPaint(cv, bm, pk, o, ev) {
+    const W = o.w || 1080, H = o.h || (o.tall ? 1920 : 1080), r = rng(hash('bpaint' + pk.key)), t0 = performance.now();
+    const sw = bm.width, sh = bm.height, zoom = 1 + .06 * r(), ar = W / H;
+    let cw = sw / zoom, ch = cw / ar; if (ch > sh / zoom) { ch = sh / zoom; cw = ch * ar; } if (cw > sw) { cw = sw; ch = cw / ar; }
+    const cx = (sw - cw) * (.2 + .6 * r()), cy = (sh - ch) * (.3 + .4 * r());
+    cv.width = W; cv.height = H; const g = cv.getContext('2d', { willReadFrequently: true }); g.imageSmoothingQuality = 'high'; g.drawImage(bm, cx, cy, cw, ch, 0, 0, W, H);
+    const P = palette(pk.F, o.pal || (window.NC_LAST && o.useClip ? window.NC_LAST.pal : null), rng(hash('bpal' + pk.key)), pk.F.mood === 'dark'), ramp = P.ramp, k = o.mix != null ? o.mix : .3;
+    const img = g.getImageData(0, 0, W, H), d = img.data, n = ramp.length - 1, lut = new Float32Array(256 * 3);
+    for (let v = 0; v < 256; v++) { const p = clamp(v / 255 * 1.05, 0, .9999) * n, i = p | 0, f = p - i; for (let c = 0; c < 3; c++) lut[v * 3 + c] = lerp(ramp[i][c], ramp[i + 1][c], f); }
+    const T = noiseTable(hash('bgrain' + pk.key)), gr = .028;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const i = (y * W + x) * 4, L = Math.round(.3 * d[i] + .59 * d[i + 1] + .11 * d[i + 2]), nz = (T[((y & 255) << 8) | (x & 255)] - .5) * 255 * gr;
+      d[i] = clamp(lerp(d[i], lut[L * 3], k) + nz, 0, 255); d[i + 1] = clamp(lerp(d[i + 1], lut[L * 3 + 1], k) + nz, 0, 255); d[i + 2] = clamp(lerp(d[i + 2], lut[L * 3 + 2], k) + nz, 0, 255);
+    }
+    g.putImageData(img, 0, 0);
+    if (o.text) lettering(g, String(o.text), W, H, Object.assign(P, { ramp }), r);
+    return { style: 'ai', kind: pk.it.scene, mood: pk.F.mood, bankMood: pk.it.mood, bank: pk.it.f, minor: pk.F.minor, brightness: pk.F.brightness, aggr: pk.F.aggr, dens: pk.F.dens, he: pk.F.he, bass: pk.F.bass, bpm: pk.F.bpm, lum: pk.it.bright, ms: Math.round(performance.now() - t0), palette: ramp.map((c) => c.map(Math.round)), w: W, h: H };
+  }
+  /* асинхронно: индекс → выбор → картинка → холст. Возвращает метаданные или null (банка нет) */
+  async function bankLoad(ev, o) {
+    o = o || {}; if (!bankOn(o)) return null; const idx = await bankInit(); if (!idx) return null;
+    const pk = bankPick(ev, o); if (!pk) return null; try { return { pk, bm: await bankImg(pk.it.f) }; } catch (e) { return null; }
+  }
+  async function bankDraw(cv, ev, o) { const l = await bankLoad(ev, o); return l ? bankPaint(cv, l.bm, l.pk, o || {}, ev) : null; }
+  function draw(cv, ev, o) {
+    o = o || {}; const tok = (cv.__cbTok = (cv.__cbTok || 0) + 1);
+    if (bankOn(o) && CB.idx) { try { const pk = bankPick(ev, o); if (pk && CB.imgs.has(pk.it.f)) return bankPaint(cv, CB.imgs.get(pk.it.f), pk, o, ev); } catch (e) { console.error(e); } }
+    const res = drawPaint(cv, ev, o);
+    if (bankOn(o) && CB.fail < 3) bankLoad(ev, o).then((l) => { if (l && cv.__cbTok === tok) Object.assign(res, bankPaint(cv, l.bm, l.pk, o, ev)); }).catch(() => { });
+    return res;
+  }
+  window.TSCover = { draw, drawPaint, bankDraw, bankInit, bankPick, bankOn, feat, STYLES, version: 2, _cb: CB };
 })();
