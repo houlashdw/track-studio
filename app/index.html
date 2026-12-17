@@ -7,7 +7,7 @@ body.simple [data-tab="fx"], body.simple [data-tab="teach"], body.simple #lyrWra
 </style></head><body>
 <title>Трек Студия</title>
 <!-- TS-OTA -->
-<meta name="ts-version" content="43">
+<meta name="ts-version" content="44">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
@@ -1380,15 +1380,18 @@ function analyze(prompt, salt = 0) {
   return spec;
 }
 function makeTitle(prompt, styleId, seed) { return window.tsWeirdTitle(seed, (styleId || '') + ' ' + (prompt || '')); }
-/* v41: название трека — ОДНО странное английское слово под настроение (тёмное / мечтательное / злое / глитч).
-   Половина — редкие настоящие слова, половина — склейки из двух корней в одно слово (без пробела). Детерминированно от сида. */
+/* v41/v43: название трека — ОДНО странное английское слово ≤ 10 букв под настроение (тёмное / мечтательное / злое / глитч).
+   Редкие настоящие слова + склейки двух корней (если итог ≤ 10) + слова, собранные из слогов (звучат по-английски, 4–8 букв; ≥ 600 вариантов на настроение).
+   Уникальность: localStorage ts_titles = {seed: title} (≤ 500, старые вытесняются) — тот же сид всегда то же имя, новый сид перебирает соль, пока имя не встречалось.
+   Без localStorage — детерминированно от сида (соль 0). */
 window.tsWeirdTitle = function (seed, mood) {
-  let a = seed >>> 0; a = Math.imul(a ^ a >>> 16, 0x85ebca6b); a = Math.imul(a ^ a >>> 13, 0xc2b2ae35); a ^= a >>> 16; const R = () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
-  const P = (x) => x[Math.floor(R() * x.length)], m = String(mood || '').toLowerCase();
+  const LS = (() => { try { return window.localStorage; } catch (e) { return null; } })(); let T = null;
+  if (LS) { try { T = JSON.parse(LS.getItem('ts_titles') || '{}'); if (!T || typeof T !== 'object') T = {}; } catch (e) { T = {}; } const old = T[String(seed)]; if (old) return old; }
+  const m = String(mood || '').toLowerCase();
   const k = /glitch|глитч|hyperpop|crush|8bit/.test(m) ? 'glitch' : /dream|lofi|ambient|plugg|soft|мечт|лоуфай|амбиент|мягк|chill/.test(m) ? 'dream'
     : /rage|drill|jump|hard|злой|дрилл|агрес|tekk|dnb|break/.test(m) ? 'rage' : 'dark';
   const REAL = {
-    dark: ['Nyctophile', 'Hollowmere', 'Cenotaph', 'Gloaming', 'Ossuary', 'Murkwater', 'Revenant', 'Sepulchre', 'Wraithe', 'Noctiluca', 'Vesper', 'Umbra', 'Charnel', 'Lacuna', 'Grimalkin', 'Mortmain', 'Tenebrae', 'Liminal', 'Crypsis', 'Erebus', 'Fenwick', 'Moribund', 'Gallowglass', 'Nightjar', 'Wormwood'],
+    dark: ['Nyctophile', 'Hollowmere', 'Cenotaph', 'Gloaming', 'Ossuary', 'Murkwater', 'Revenant', 'Sepulchre', 'Wraithe', 'Noctiluca', 'Vesper', 'Umbra', 'Charnel', 'Lacuna', 'Grimalkin', 'Mortmain', 'Tenebrae', 'Liminal', 'Crypsis', 'Erebus', 'Fenwick', 'Moribund', 'Nightjar', 'Wormwood'],
     dream: ['Vellichor', 'Sonder', 'Apricity', 'Hiraeth', 'Petrichor', 'Halcyon', 'Opaline', 'Somnia', 'Lumen', 'Eventide', 'Gossamer', 'Nepenthe', 'Aubade', 'Selcouth', 'Fernweh', 'Cloudland', 'Saudade', 'Moonglade', 'Komorebi', 'Lullaby', 'Thalassa', 'Elsewhere'],
     rage: ['Berserk', 'Maelstrom', 'Brimstone', 'Havoc', 'Juggernaut', 'Shrapnel', 'Feral', 'Rampage', 'Gorgon', 'Carnage', 'Ironclad', 'Warpath', 'Ravager', 'Vandal', 'Fracture', 'Blitzkrieg', 'Barrage', 'Detonate', 'Wolfsbane', 'Scorch'],
     glitch: ['Bitrot', 'Corrupt', 'Aliasing', 'Overflow', 'Kernel', 'Nullset', 'Pixelrot', 'Datamosh', 'Wireframe', 'Segfault', 'Checksum', 'Dither', 'Bluescreen', 'Deadpixel', 'Glitchling', 'Packetloss', 'Bytecode', 'Static']
@@ -1397,11 +1400,34 @@ window.tsWeirdTitle = function (seed, mood) {
     rage: ['Blood', 'Iron', 'Razor', 'War', 'Skull', 'Fang', 'Venom', 'Riot', 'Steel', 'Wolf', 'Thorn', 'Chain'], glitch: ['Byte', 'Pixel', 'Null', 'Hex', 'Data', 'Signal', 'Cache', 'Glitch', 'Volt', 'Static', 'Chrome', 'Wire'] };
   const A2 = { dark: ['drown', 'veil', 'mourn', 'shade', 'wick', 'hollow', 'grave', 'crawl', 'weep', 'hymn', 'lurk', 'rot', 'vein', 'murk'], dream: ['drift', 'bloom', 'sway', 'glow', 'fall', 'shore', 'light', 'tide', 'dream', 'wish', 'fade', 'float'],
     rage: ['break', 'bite', 'storm', 'burn', 'crush', 'fury', 'smash', 'rush', 'howl', 'wreck', 'strike', 'grind'], glitch: ['rot', 'leak', 'loop', 'crash', 'void', 'dust', 'bleed', 'fault', 'spill', 'noise', 'mosh', 'warp'] };
-  let w;
-  if (R() < .52) w = P(REAL[k]);
-  else { let x = P(A1[k]), y = P(A2[k]); for (let i = 0; i < 4 && y.toLowerCase() === x.toLowerCase(); i++) y = P(A2[k]); w = x + y; }
-  const st = R();   /* оформление: обычно, строчными, капсом */
-  return st < .2 ? w.toLowerCase() : st < .32 ? w.toUpperCase() : w;
+  /* слоговой генератор: [начала, гласные, окончания] */
+  const SYL = {
+    dark: [['v', 'vr', 'sk', 'gr', 'n', 'kr', 'm', 'th', 'z', 'dr', 'bl', 'sl', 'h', 'mor', 'ul', 'ox', 'ny', 'gl'], ['a', 'e', 'o', 'u', 'i', 'y'], ['rex', 'lm', 'th', 'sk', 'x', 'rn', 'k', 'nn', 'zz', 'sh', 'lk', 'gor', 'vel', 'mox', 'thra', 'xa', 'nyx', 'lth']],
+    dream: [['l', 's', 'm', 'el', 'ae', 'n', 'v', 'w', 'f', 'al', 'ol', 'ci', 'li', 'se'], ['a', 'e', 'i', 'o', 'ia', 'ae'], ['ra', 'na', 'lia', 'sia', 'mie', 'vel', 'lune', 'wyn', 'ora', 'ine', 'elle', 'nya', 'thea', 'sol']],
+    rage: [['k', 'kr', 'gr', 'br', 't', 'tr', 'r', 'z', 'bl', 'd', 'gh', 'rav', 'hr', 'sk'], ['a', 'o', 'u', 'e', 'i'], ['rok', 'gash', 'kk', 'zor', 'bane', 'ruk', 'nak', 'vok', 'tusk', 'zak', 'drak', 'mar', 'gorn', 'rax']],
+    glitch: [['z', 'x', 'q', 'k', 'p', 'j', 'n', 'v', 't', 'd', 'b', 'cy', 'ne'], ['a', 'e', 'i', 'o', 'u', 'y'], ['x', 'zip', 'ex', 'bit', 'vx', 'nk', 'ps', 'tz', 'loop', 'fx', 'zel', 'mux', 'qa', 'rz']]
+  };
+  const BAD = /fuk|fuc|shit|cunt|dick|cock|piss|fag|nig|rape|sex|porn|anus|slut|whor|twat|nazi|hitl|nike|sony|appl|goog|meta|tesl|visa/i;
+  const mk = (salt) => {
+    let a = (seed >>> 0) + Math.imul(salt, 0x9E3779B1) >>> 0; a = Math.imul(a ^ a >>> 16, 0x85ebca6b); a = Math.imul(a ^ a >>> 13, 0xc2b2ae35); a ^= a >>> 16;
+    const R = () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+    const P = (x) => x[Math.floor(R() * x.length)];
+    for (let g = 0; g < 30; g++) {
+      let w; const q = R();
+      if (q < .22) w = P(REAL[k]);
+      else if (q < .42) { const x = P(A1[k]), y = P(A2[k]); w = x + y; }
+      else { const [O, V, E] = SYL[k]; w = P(O) + P(V) + (R() < .45 ? P(O) + P(V) : '') + P(E); w = w.replace(/(.)\1\1+/g, '$1$1'); }
+      w = w.charAt(0).toUpperCase() + w.slice(1).toLowerCase();
+      if (/^[A-Za-z]{4,10}$/.test(w) && !BAD.test(w)) { const st = R(); return st < .2 ? w.toLowerCase() : st < .32 ? w.toUpperCase() : w; }
+    }
+    return 'Nyxa';
+  };
+  if (!T) return mk(0);
+  const used = new Set(Object.keys(T).map((x) => String(T[x]).toLowerCase())); let w = mk(0);
+  for (let salt = 1; salt < 80 && used.has(w.toLowerCase()); salt++) w = mk(salt);
+  T[String(seed)] = w; const ks = Object.keys(T); while (ks.length > 500) delete T[ks.shift()];
+  try { LS.setItem('ts_titles', JSON.stringify(T)); } catch (e) { }
+  return w;
 };
 
 /* ============ КОМПОЗИТОР: spec → события ============ */
@@ -13556,7 +13582,7 @@ void main(){
       const f = o.photoFile !== undefined ? o.photoFile : S.photoFile; let photo = null, photoSrc = null;
       if (f) { msg('Фото (локально)…'); photo = await createImageBitmap(f); photoSrc = await NC.photoFrom(f); }
       const title = o.title !== undefined ? o.title : (typeof CLOUD !== 'undefined' && CLOUD.own ? '' : '');
-      const P = NC.plan({ ev, seed: o.seed != null ? o.seed : (typeof CLOUD !== 'undefined' && CLOUD.seed) || ev.seed, counter: ctr, hist, L: o.L || parseInt($('#ncLen').value, 10) || 15, style: o.style || $('#ncStyle').value, rec: o.rec !== undefined ? o.rec : $('#ncRec').checked, subtitle: o.subtitle !== undefined ? o.subtitle : $('#ncSub').checked, title: o.title || S.title || '', photo, photoSrc });
+      const P = NC.plan({ ev, seed: o.seed != null ? o.seed : (typeof CLOUD !== 'undefined' && CLOUD.seed) || ev.seed, counter: ctr, hist, L: o.L || parseInt($('#ncLen').value, 10) || 15, style: o.style || $('#ncStyle').value, ov: o.ov !== undefined ? o.ov : $('#ncOv').checked, title: o.title || (window.tsWeirdTitle ? window.tsWeirdTitle(o.seed != null ? o.seed : (typeof CLOUD !== 'undefined' && CLOUD.seed) || ev.seed || 1, 'dark horror') : ''), photo, photoSrc });
       ss('ts_nc_hist', JSON.stringify(NC.histPush(P, hist)));
       const aud = NC.audioWindow(buf, P);
       msg('Рисую кадры…');
@@ -13599,12 +13625,12 @@ void main(){
     const row = document.createElement('div'); row.id = 'ncRow'; row.className = 'nrow'; row.hidden = true; row.innerHTML = '<button type="button" class="ghost" id="ncBtn">Хоррор-клип</button>';
     const box = document.createElement('div'); box.id = 'ncBox'; box.hidden = true;
     box.innerHTML = '<div class="nrow"><label>Стиль <select id="ncStyle"><option value="auto">Авто</option><option value="low">Low-poly</option><option value="pix">Пиксель</option></select></label><label>Длина <select id="ncLen"><option value="15">15 с</option><option value="30">30 с</option><option value="60">60 с</option></select></label></div>'
-      + '<div class="nrow"><label><input type="checkbox" id="ncRec" checked> REC</label><label><input type="checkbox" id="ncSub"> название</label><button type="button" class="ghost" id="ncPhoto">Фото → катсцена</button><button type="button" class="ghost" id="ncClear" hidden>Убрать фото</button><input type="file" id="ncFile" accept="image/*" hidden></div>'
+      + '<div class="nrow"><label><input type="checkbox" id="ncOv" checked> титры</label><button type="button" class="ghost" id="ncPhoto">Фото → катсцена</button><button type="button" class="ghost" id="ncClear" hidden>Убрать фото</button><input type="file" id="ncFile" accept="image/*" hidden></div>'
       + '<div class="nrow"><button type="button" class="pri" id="ncMake">Сделать клип</button><button type="button" class="ghost" id="ncOther">Другая сцена</button></div><p class="hint" id="ncMsg"></p>'
       + '<video id="ncVid" controls playsinline hidden></video><div class="nrow" id="ncAct" hidden><button type="button" class="pri" id="ncShare">Поделиться / Сохранить клип</button></div>';
     const anchor = $('#vizBox') || $('#vizRow') || au; anchor.insertAdjacentElement('afterend', row); row.insertAdjacentElement('afterend', box);
     const restore = (id, k, d) => { const e = $(id); if (!e) return; const v = ls(k, d); if (e.type === 'checkbox') e.checked = v === '1'; else e.value = v; e.onchange = () => ss(k, e.type === 'checkbox' ? (e.checked ? '1' : '0') : e.value); };
-    restore('#ncStyle', 'ts_ncs', 'auto'); restore('#ncLen', 'ts_ncl', '15'); restore('#ncRec', 'ts_ncr', '1'); restore('#ncSub', 'ts_ncu', '0');
+    restore('#ncStyle', 'ts_ncs', 'auto'); restore('#ncLen', 'ts_ncl', '15'); restore('#ncOv', 'ts_nco', '1');
     $('#ncBtn').onclick = () => { box.hidden = !box.hidden; $('#ncBtn').textContent = box.hidden ? 'Хоррор-клип' : 'Скрыть клип'; };
     $('#ncMake').onclick = () => make(); $('#ncOther').onclick = () => make();
     $('#ncPhoto').onclick = () => $('#ncFile').click();
