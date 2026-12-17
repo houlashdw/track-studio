@@ -7,7 +7,7 @@ body.simple [data-tab="fx"], body.simple [data-tab="teach"], body.simple #lyrWra
 </style></head><body>
 <title>Трек Студия</title>
 <!-- TS-OTA -->
-<meta name="ts-version" content="44">
+<meta name="ts-version" content="45">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
@@ -13582,16 +13582,16 @@ void main(){
       const f = o.photoFile !== undefined ? o.photoFile : S.photoFile; let photo = null, photoSrc = null;
       if (f) { msg('Фото (локально)…'); photo = await createImageBitmap(f); photoSrc = await NC.photoFrom(f); }
       const title = o.title !== undefined ? o.title : (typeof CLOUD !== 'undefined' && CLOUD.own ? '' : '');
-      const P = NC.plan({ ev, seed: o.seed != null ? o.seed : (typeof CLOUD !== 'undefined' && CLOUD.seed) || ev.seed, counter: ctr, hist, L: o.L || parseInt($('#ncLen').value, 10) || 15, style: o.style || $('#ncStyle').value, ov: o.ov !== undefined ? o.ov : $('#ncOv').checked, title: o.title || (window.tsWeirdTitle ? window.tsWeirdTitle(o.seed != null ? o.seed : (typeof CLOUD !== 'undefined' && CLOUD.seed) || ev.seed || 1, 'dark horror') : ''), photo, photoSrc });
+      const P = NC.plan({ ev, seed: o.seed != null ? o.seed : (typeof CLOUD !== 'undefined' && CLOUD.seed) || ev.seed, counter: ctr, hist, L: o.L || parseInt($('#ncLen').value, 10) || 15, style: o.style || $('#ncStyle').value, mode: o.mode || ($('#ncMode') ? $('#ncMode').value : 'atmo'), edit: o.edit || ($('#ncEdit') ? $('#ncEdit').value : 'auto'), ov: o.ov !== undefined ? o.ov : $('#ncOv').checked, title: o.title || (window.tsWeirdTitle ? window.tsWeirdTitle(o.seed != null ? o.seed : (typeof CLOUD !== 'undefined' && CLOUD.seed) || ev.seed || 1, 'dark horror') : ''), photo, photoSrc });
       ss('ts_nc_hist', JSON.stringify(NC.histPush(P, hist)));
       const aud = NC.audioWindow(buf, P);
       msg('Рисую кадры…');
       const r = await NC.export(P, aud, { onProgress: (p) => msg('Рендер клипа ' + Math.round(p * 100) + '%' + (S.cancel ? '' : '')), cancel: () => S.cancel });
       r.plan = P.info; r.sec = (performance.now() - t0) / 1000; S.lastPlan = P;
       if (S.url) URL.revokeObjectURL(S.url); S.blob = r.blob; S.url = URL.createObjectURL(r.blob);
-      S.name = clean(o.name || ('Horror clip ' + (P.title || P.info.world || P.baseSeed))) + '.' + r.ext;
+      S.name = clean(o.name || ((P.mode === 'atmo' ? 'Atmosphere clip ' : 'Horror clip ') + (P.title || P.info.world || P.baseSeed))) + '.' + r.ext;
       const v = $('#ncVid'); v.src = S.url; v.hidden = false; $('#ncAct').hidden = false;
-      msg('Готово: ' + P.info.world + ' · ' + (P.info.style === 'pixel' ? 'пиксель' : 'low-poly') + ' · ' + r.ext.toUpperCase() + ' · ' + (r.blob.size / 1048576).toFixed(1) + ' МБ · ' + Math.round(r.renderMs / 1000) + ' с' + (r.realtime ? ' (запись в реальном времени)' : ''));
+      msg('Готово: ' + P.info.world + ' · ' + (P.mode === 'atmo' ? P.info.aspect + ' · ' + (P.info.edit === 'beat' ? 'нарезка' : 'один план') : (P.info.style === 'pixel' ? 'пиксель' : 'low-poly')) + ' · ' + r.ext.toUpperCase() + ' · ' + (r.blob.size / 1048576).toFixed(1) + ' МБ · ' + Math.round(r.renderMs / 1000) + ' с' + (r.realtime ? ' (запись в реальном времени)' : ''));
       return r;
     } catch (e) {
       const m = String((e && e.message) || e); msg(/нужна сеть/.test(m) ? 'Нужна сеть один раз, чтобы скачать модуль клипа.' : 'Клип не получился: ' + m); console.error(e); return null;
@@ -13624,14 +13624,15 @@ void main(){
     const au = $('#cloudAudio'); if (!au) return;
     const row = document.createElement('div'); row.id = 'ncRow'; row.className = 'nrow'; row.hidden = true; row.innerHTML = '<button type="button" class="ghost" id="ncBtn">Хоррор-клип</button>';
     const box = document.createElement('div'); box.id = 'ncBox'; box.hidden = true;
-    box.innerHTML = '<div class="nrow"><label>Стиль <select id="ncStyle"><option value="auto">Авто</option><option value="low">Low-poly</option><option value="pix">Пиксель</option></select></label><label>Длина <select id="ncLen"><option value="15">15 с</option><option value="30">30 с</option><option value="60">60 с</option></select></label></div>'
+    box.innerHTML = '<div class="nrow"><label>Режим <select id="ncMode"><option value="atmo">Атмосфера</option><option value="horror">Хоррор</option></select></label><label>Монтаж <select id="ncEdit"><option value="auto">Авто</option><option value="long">Один план</option><option value="beat">Нарезка в бит</option></select></label></div>'
+      + '<div class="nrow"><label>Стиль <select id="ncStyle"><option value="auto">Авто</option><option value="low">Low-poly</option><option value="pix">Пиксель</option></select></label><label>Длина <select id="ncLen"><option value="15">15 с</option><option value="30">30 с</option><option value="60">60 с</option></select></label></div>'
       + '<div class="nrow"><label><input type="checkbox" id="ncOv" checked> титры</label><button type="button" class="ghost" id="ncPhoto">Фото → катсцена</button><button type="button" class="ghost" id="ncClear" hidden>Убрать фото</button><input type="file" id="ncFile" accept="image/*" hidden></div>'
       + '<div class="nrow"><button type="button" class="pri" id="ncMake">Сделать клип</button><button type="button" class="ghost" id="ncOther">Другая сцена</button></div><p class="hint" id="ncMsg"></p>'
       + '<video id="ncVid" controls playsinline hidden></video><div class="nrow" id="ncAct" hidden><button type="button" class="pri" id="ncShare">Поделиться / Сохранить клип</button></div>';
     const anchor = $('#vizBox') || $('#vizRow') || au; anchor.insertAdjacentElement('afterend', row); row.insertAdjacentElement('afterend', box);
     const restore = (id, k, d) => { const e = $(id); if (!e) return; const v = ls(k, d); if (e.type === 'checkbox') e.checked = v === '1'; else e.value = v; e.onchange = () => ss(k, e.type === 'checkbox' ? (e.checked ? '1' : '0') : e.value); };
-    restore('#ncStyle', 'ts_ncs', 'auto'); restore('#ncLen', 'ts_ncl', '15'); restore('#ncOv', 'ts_nco', '1');
-    $('#ncBtn').onclick = () => { box.hidden = !box.hidden; $('#ncBtn').textContent = box.hidden ? 'Хоррор-клип' : 'Скрыть клип'; };
+    restore('#ncMode', 'ts_ncm', 'atmo'); restore('#ncEdit', 'ts_nce', 'auto'); restore('#ncStyle', 'ts_ncs', 'auto'); restore('#ncLen', 'ts_ncl', '15'); restore('#ncOv', 'ts_nco', '1');
+    $('#ncBtn').onclick = () => { box.hidden = !box.hidden; $('#ncBtn').textContent = box.hidden ? 'Видео-клип' : 'Скрыть клип'; };
     $('#ncMake').onclick = () => make(); $('#ncOther').onclick = () => make();
     $('#ncPhoto').onclick = () => $('#ncFile').click();
     $('#ncFile').onchange = (e) => { const f = e.target.files[0]; if (!f) return; if (f.size > 30 * 1024 * 1024) { msg('Выбери фото до 30 МБ.'); return; } S.photoFile = f; $('#ncClear').hidden = false; msg('Фото останется на устройстве: станет вступлением-катсценой.'); };

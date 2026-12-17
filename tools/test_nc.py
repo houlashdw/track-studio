@@ -5,13 +5,13 @@
 файл (ffprobe: длина ±0,5 с, видео 720x1280 30 fps, звук), нет ошибок консоли, сеть только к 127.0.0.1 (TS_LIB_BASE), без нажатия кнопки модуль не грузится;
 фото-режим на синтетической картинке; MP4-мукс с AAC (AAC даёт ffmpeg, т.к. в Chrome for Testing нет AAC-энкодера);
 обложки: 6 разных, палитра связана с треком (тёмнее у тёмных), не пустые, время <= 1,5 с.
-Запуск: python3 tools/test_nc.py [папка_вывода=/dev/shm/nc_out] [папка_образцов=/dev/shm/nc_samples2]  (всё в /dev/shm; временное удаляется, образцы остаются)"""
+Запуск: python3 tools/test_nc.py [папка_вывода=/dev/shm/nc_out] [папка_образцов=/dev/shm/nc_samples3]  (всё в /dev/shm; временное удаляется, образцы остаются)"""
 import sys, os, json, base64, threading, http.server, functools, subprocess, shutil, math, io
 from playwright.sync_api import sync_playwright
 from PIL import Image
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'app')
 OUT = sys.argv[1] if len(sys.argv) > 1 else '/dev/shm/nc_out'
-SAMP = sys.argv[2] if len(sys.argv) > 2 else '/dev/shm/nc_samples2'
+SAMP = sys.argv[2] if len(sys.argv) > 2 else '/dev/shm/nc_samples3'
 os.makedirs(OUT, exist_ok=True); os.makedirs(SAMP, exist_ok=True)
 RUNS = [('dark phonk', 101), ('glitch distort', 102), ('soft piano lofi', 103), ('bright fast hyperpop', 104), ('jump', 105), ('drill', 106)]
 
@@ -73,12 +73,80 @@ def main():
         pg.on('request', lambda r: reqs.append(r.url))
         pg.goto(url); pg.wait_for_function('!!window.TSL && !!window.TSNC', timeout=40000)
         pg.wait_for_timeout(800)
+        pg.evaluate("()=>{const e=document.getElementById('ncMode');if(e)e.value='atmo';}")
         check('до нажатия модуль клипа не грузится', not any('/lib/nc/' in u for u in reqs), [u for u in reqs if '/lib/nc/' in u][:2])
-        check('ts-version = 44', pg.evaluate("document.querySelector('meta[name=ts-version]').content") == '44')
+        check('ts-version = 45', pg.evaluate("document.querySelector('meta[name=ts-version]').content") == '45')
+
+        # ================= режим «Атмосфера» =================
+        ATMO_PLAN = """async([k,prompt,seed])=>{await TSL.generate(prompt,{seed,noStore:true});await TSNC.load('nightcut.js');const ev=TSL.lastEvents;return {dur:ev.dur,bpm:ev.bpm,profile:ev.palette.profile};}"""
+        FRAME_JS = """([t])=>{const P=TSNC.state.lastPlan||window.__AP;NightCutTS.frame(P,t);const c=NightCutTS.canvas,x=document.createElement('canvas');x.width=72;x.height=128;const g=x.getContext('2d',{willReadFrequently:true});g.drawImage(c,0,0,72,128);const d=g.getImageData(0,0,72,128).data;const rows=[];for(let y=0;y<128;y++){let s=0,m=0;for(let i=0;i<72;i++){const j=(y*72+i)*4;const l=.299*d[j]+.587*d[j+1]+.114*d[j+2];s+=l;if(l>m)m=l;}rows.push([s/72,m]);}return rows;}"""
+        atm = []; places = []
+        for k, (prompt, seed) in enumerate(RUNS):
+            g = pg.evaluate(ATMO_PLAN, [k, prompt, seed])
+            r = pg.evaluate("""([k,seed])=>{const ev=TSL.lastEvents;const out={};for(const ed of ['long','beat','auto']){const P=NightCutTS.plan({ev,seed,counter:k,L:15,edit:ed,title:'Hexlune'});window.__AP=P;const inf=P.info;
+                const hits=P.kick.concat(P.snare).map(x=>x[0]);const cuts=P.atmo.cuts.slice(1);let on=0;for(const c of cuts){if(c<=0.01||Math.abs(c-P.hookT)<.02)continue;if(hits.some(h=>Math.abs(h-c)<.045))on++;}
+                const nc=cuts.filter(c=>Math.abs(c-P.hookT)>.02).length;
+                out[ed]={cuts:P.atmo.cuts.length,place:inf.place,aspect:P.atmo.asp,mode:P.atmo.mode,onBeat:on,nc,hookCut:P.atmo.cuts.some(c=>Math.abs(c-P.hookT)<.12),hy:P.shots.map(s=>s.hy),hookT:P.hookT,endT:P.atmo.endT,title:NightCutTS.textState(P,P.atmo.endT+1),tl:NightCutTS.textState(P,3)};}return out;}""", [k, seed])
+            atm.append((g, r)); places.append(r['auto']['place'])
+            Pa = r['beat']; Pl = r['long']
+            check(f'атмосфера {k} ({g["profile"]}): «один план» <= 2 планов, «нарезка в бит» >= 5 планов', Pl['cuts'] <= 2 and Pa['cuts'] >= 5, f'один план {Pl["cuts"]}, нарезка {Pa["cuts"]}')
+            check(f'атмосфера {k}: склейки нарезки ложатся на кик/снейр (>= 70 %, ±45 мс)', Pa['nc'] == 0 or Pa['onBeat'] / Pa['nc'] >= .7, f'{Pa["onBeat"]}/{Pa["nc"]}')
+            check(f'атмосфера {k}: горизонт в нижней трети (0.58–0.76 кадра) у всех планов', all(.58 <= h <= .76 for h in Pa['hy']), [round(h, 2) for h in Pa['hy']][:6])
+            check(f'атмосфера {k}: итоговая карточка с названием только в конце', Pl['title'] == ['title'] and Pl['tl'] == [], [Pl['title'], Pl['tl']])
+            # кадр: окно по центру, поля чёрные
+            for ed_ in ('long',):
+                asp = Pl['aspect']; hh = {'43': 540, '169': 405, '11': 720}[asp]; y0 = (1280 - hh) // 2
+                pg.evaluate("([k,seed,ed])=>{window.__AP=NightCutTS.plan({ev:TSL.lastEvents,seed,counter:k,L:15,edit:ed,title:'Hexlune'});}", [k, seed, ed_])
+                rows = pg.evaluate(FRAME_JS, [2.0])
+                sc = 128 / 1280; ya, yb = int(y0 * sc) + 2, int((y0 + hh) * sc) - 2
+                outside = [rows[y][1] for y in list(range(0, max(0, ya - 3))) + list(range(min(127, yb + 3), 128))]
+                inside = [rows[y][0] for y in range(ya, yb)]
+                check(f'атмосфера {k}: окно {"4:3" if asp == "43" else "16:9" if asp == "169" else "1:1"} по центру, поля чёрные', (not outside or max(outside) < 4) and sum(inside) / max(1, len(inside)) > 5, f'вне max {max(outside) if outside else 0:.1f}, внутри среднее {sum(inside) / max(1, len(inside)):.1f}')
+                hy = pl_hy = Pl['hy'][0]
+                ys = [int((y0 + hy * hh) * sc)]; sky = [rows[y][0] for y in range(ya, max(ya + 2, ys[0] - 3))]
+                near = [rows[y][0] for y in range(max(ya, ys[0] - 6), max(ya + 1, ys[0] - 1))]
+                check(f'атмосфера {k}: небо не чёрное, у горизонта светлее верха (свечение)', sum(sky) / len(sky) > 4 and (sum(near) / len(near) >= .9 * sum(sky[:max(1, len(sky) // 3)]) / max(1, len(sky[:max(1, len(sky) // 3)]))), f'небо {sum(sky) / len(sky):.1f}, у горизонта {sum(near) / len(near):.1f}, место {Pl["place"]}')
+                at = pg.evaluate(ATM_JS.replace('TSNC.state.lastPlan', 'window.__AP'))
+                check(f'атмосфера {k}: нет HUD-текста, нет RGB-сдвига', not at['bad'] and at['shift'] <= 1, f'bad {at["bad"]} shift {at["shift"]}')
+                hk = pg.evaluate("""()=>{const P=window.__AP,f=(t)=>{NightCutTS.frame(P,t);const x=document.createElement('canvas');x.width=x.height=40;const g=x.getContext('2d',{willReadFrequently:true});g.drawImage(NightCutTS.canvas,0,0,40,40);return g.getImageData(0,0,40,40).data;};
+                  const d=(a,b)=>{let s=0;for(let i=0;i<a.length;i+=4)s+=Math.abs(a[i]-b[i])+Math.abs(a[i+1]-b[i+1])+Math.abs(a[i+2]-b[i+2]);return s/a.length*4/3;};
+                  if(P.hookT<1)return {skip:1};return {hook:d(f(P.hookT-.1),f(P.hookT+.25)),base:d(f(P.hookT-1.0),f(P.hookT-.65)),place:P.info.place,hookEv:P.info.hook};}""")
+                check(f'атмосфера {k}: хук меняет кадр (поезд/фары/вспышка), разность > 1,3x фона', hk.get('skip') or hk['hook'] > 1.3 * max(hk['base'], .5), hk)
+        pl = [r[1]['auto']['place'] for r in atm]
+        check('6 треков: >= 4 разных локации', len(set(pl)) >= 4, pl)
+        fr = pg.evaluate("""()=>{const ev=TSL.lastEvents;const pl={},ed={long:0,beat:0},asp={};let n=0;for(let c=0;c<120;c++){const P=NightCutTS.plan({ev,seed:77,counter:c,L:15});pl[P.info.place]=(pl[P.info.place]||0)+1;ed[P.info.edit]++;asp[P.info.aspect]=(asp[P.info.aspect]||0)+1;n++;}return {pl,ed,asp,n};}""")
+        check('120 сидов: все 8 локаций встречаются, «один план» 45–75 %, оба окна 4:3 и 16:9', len(fr['pl']) == 8 and .45 <= fr['ed']['long'] / fr['n'] <= .75 and '4:3' in fr['asp'] and '16:9' in fr['asp'], fr)
+        rep = pg.evaluate("""()=>{const ev=TSL.lastEvents;const h=[];let rep=0,prev='';for(let c=0;c<30;c++){const P=NightCutTS.plan({ev,seed:88,counter:c,L:15,hist:h});if(P.info.place===prev)rep++;prev=P.info.place;h.push(P.sig);}return rep;}""")
+        check('подряд одна и та же локация не выпадает (история)', rep == 0, rep)
+        # три образца: разные места, один «один план», один «нарезка в бит»
+        picks = []; usedp = set()
+        for want in ('long', 'beat', 'long'):
+            for k, (g, r) in enumerate(atm):
+                pl_ = r[want]['place']
+                if pl_ not in usedp: picks.append((k, want, pl_)); usedp.add(pl_); break
+        os.makedirs(SAMP, exist_ok=True)
+        for k, ed, pl_ in picks:
+            prompt, seed = RUNS[k]
+            gen = pg.evaluate("""async([p,s])=>{const r=await TSL.generate(p,{seed:s,noStore:true});window.__pcm={l:r.L,r:r.R,sr:r.sr};return 1;}""", [prompt, seed])
+            r = pg.evaluate("""async([k,seed,ed])=>{const ev=TSL.lastEvents;const o=await TSNC.make({mode:'atmo',edit:ed,ev,pcm:window.__pcm,seed,counter:k,L:15,style:'auto',ov:true,title:'Hexlune',name:'atm',photoFile:null});
+              if(!o)return {fail:document.getElementById('ncMsg').textContent};const P=TSNC.state.lastPlan;const fr=[];for(const t of [.8,2.5,4.5,6.5,8.5,10.5,12.5,14.2]){NightCutTS.frame(P,t);fr.push(NightCutTS.canvas.toDataURL('image/jpeg',.7).split(',')[1]);}
+              const b=new Uint8Array(await o.blob.arrayBuffer());let s='';for(let i=0;i<b.length;i+=32768)s+=String.fromCharCode.apply(null,b.subarray(i,i+32768));return {b64:btoa(s),ext:o.ext,ms:o.renderMs,size:o.blob.size,fr,info:P.info};}""", [k, seed, ed])
+            if 'b64' not in r: check(f'образец атмосферы {pl_} собран', False, r.get('fail')); continue
+            ap = f'{OUT}/atm_{pl_}.{r["ext"]}'; open(ap, 'wb').write(base64.b64decode(r['b64'])); j, v, a = probe(ap); dec, derr = decode_ok(ap); dur = float(j['format']['duration'])
+            check(f'образец атмосферы {pl_}/{ed}: файл 15 с, 720x1280, звук, декод', v and a and abs(dur - 15) <= .5 and v['width'] == 720 and v['height'] == 1280 and dec, f'{dur:.2f}c {r["size"]/1e6:.1f}МБ рендер {r["ms"]/1000:.1f}с {r["info"]["aspect"]} планов {r["info"]["cuts"]}')
+            name = f'atmo_{pl_}_{ed}_{r["info"]["aspect"].replace(":", "x")}'
+            shutil.copy(ap, f'{SAMP}/{name}.{r["ext"]}')
+            if r['ext'] != 'mp4':
+                ff(['ffmpeg', '-y', '-v', 'error', '-i', ap, '-c:v', 'libx264', '-preset', 'fast', '-crf', '21', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '128k', '-movflags', '+faststart', f'{SAMP}/{name}.mp4'])
+            sheet = Image.new('RGB', (len(r['fr']) * 180, 320))
+            for i, f in enumerate(r['fr']): sheet.paste(Image.open(io.BytesIO(base64.b64decode(f))).resize((180, 320)), (i * 180, 0))
+            sheet.save(f'{SAMP}/{name}_кадры.jpg', quality=82)
+            res['tracks'].append({'k': 'atmo', 'profile': prompt, 'world': r['info']['world'], 'style': ed, 'ms': r['ms'], 'MB': round(r['size'] / 1e6, 2), 'tries': 1})
+        os.makedirs(SAMP, exist_ok=True)
         clips = []
         for k, (prompt, seed) in enumerate(RUNS):
             gen = pg.evaluate("""async([p,s])=>{const r=await TSL.generate(p,{seed:s,noStore:true});const e=TSL.lastEvents;window.__pcm={l:r.L,r:r.R,sr:r.sr};return {profile:e.palette.profile,dur:e.dur,bpm:e.bpm,hook:(e.sections.find(x=>/hook|хук/i.test(x.name))||{}).t0};}""", [prompt, seed])
-            r = pg.evaluate("""async([k,seed,name])=>{const ev=TSL.lastEvents;const t0=performance.now();const o=await TSNC.make({ev,pcm:window.__pcm,seed,counter:k,L:15,style:'auto',ov:true,name,photoFile:null});
+            r = pg.evaluate("""async([k,seed,name])=>{const ev=TSL.lastEvents;const t0=performance.now();const o=await TSNC.make({mode:'horror',ev,pcm:window.__pcm,seed,counter:k,L:15,style:'auto',ov:true,name,photoFile:null});
               if(!o)return {fail:document.getElementById('ncMsg').textContent};const b=new Uint8Array(await o.blob.arrayBuffer());let s='';for(let i=0;i<b.length;i+=32768)s+=String.fromCharCode.apply(null,b.subarray(i,i+32768));
               return {b64:btoa(s),ext:o.ext,codec:o.codec,renderMs:o.renderMs,size:o.blob.size,dur:o.dur,w:o.w,h:o.h,plan:o.plan,realtime:o.realtime};}""", [k, seed, f'nc{k}'])
             if 'b64' not in r: check(f'клип {k} собран', False, r.get('fail')); continue
@@ -108,15 +176,15 @@ def main():
         check('расстояние гистограмм кадров между клипами (мин > 0.08, медиана > 0.3)', d and min(d) > .08 and sorted(d)[len(d)//2] > .3, f'мин {min(d):.2f} медиана {sorted(d)[len(d)//2]:.2f}')
         check('миров различимо >= 3 типов', len(set(c['plan']['loc'] for c in clips)) >= 3, sorted(set(c['plan']['loc'] for c in clips)))
         # повтор того же трека с другим счётчиком = другая кассета
-        again = pg.evaluate("""async()=>{const ev=TSL.lastEvents;const a=NightCutTS.plan({ev,seed:106,counter:0,L:15}),b=NightCutTS.plan({ev,seed:106,counter:1,L:15}),c=NightCutTS.plan({ev,seed:106,counter:0,L:15});return {ab:a.info.unique!==b.info.unique,ac:a.info.unique===c.info.unique,hist:(()=>{const h=[a.sig];const d=NightCutTS.plan({ev,seed:106,counter:0,L:15,hist:h});return d.sig!==a.sig;})()};}""")
+        again = pg.evaluate("""async()=>{const ev=TSL.lastEvents;const a=NightCutTS.plan({mode:'horror',ev,seed:106,counter:0,L:15}),b=NightCutTS.plan({mode:'horror',ev,seed:106,counter:1,L:15}),c=NightCutTS.plan({mode:'horror',ev,seed:106,counter:0,L:15});return {ab:a.info.unique!==b.info.unique,ac:a.info.unique===c.info.unique,hist:(()=>{const h=[a.sig];const d=NightCutTS.plan({mode:'horror',ev,seed:106,counter:0,L:15,hist:h});return d.sig!==a.sig;})()};}""")
         check('тот же трек + другой счётчик = другая кассета; тот же счётчик = та же; история не повторяет', again['ab'] and again['ac'] and again['hist'], again)
         # длины 30/60 (быстро: только план и кадры, без экспорта)
-        pl = pg.evaluate("""()=>{const ev=TSL.lastEvents,o={};for(const L of [30,60]){const P=NightCutTS.plan({ev,seed:104,counter:0,L});o[L]={L:P.L,shots:P.shots.length,cuts:P.shots.map(s=>+s.a.toFixed(2)),w0:P.w0};}return o;}""")
+        pl = pg.evaluate("""()=>{const ev=TSL.lastEvents,o={};for(const L of [30,60]){const P=NightCutTS.plan({mode:'horror',ev,seed:104,counter:0,L});o[L]={L:P.L,shots:P.shots.length,cuts:P.shots.map(s=>+s.a.toFixed(2)),w0:P.w0};}return o;}""")
         check('планы 30/60 с: 2 и 4 шота', pl['30']['shots'] == 2 and pl['60']['shots'] == 4 and pl['30']['L'] >= 28, pl)
         # фото-режим на синтетической картинке
         ph = pg.evaluate("""async()=>{const c=document.createElement('canvas');c.width=600;c.height=800;const g=c.getContext('2d');const q=g.createLinearGradient(0,0,0,800);q.addColorStop(0,'#7aa8d8');q.addColorStop(1,'#d8c8a0');g.fillStyle=q;g.fillRect(0,0,600,800);g.fillStyle='#3a5a2a';g.fillRect(0,520,600,280);g.fillStyle='#222';g.fillRect(220,300,160,260);g.fillStyle='#f4e8c0';g.beginPath();g.arc(300,230,70,0,7);g.fill();g.fillStyle='#b03030';g.fillRect(60,420,90,140);
           const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.9));const f=new File([blob],'x.jpg',{type:'image/jpeg'});const ev=TSL.lastEvents;
-          const o=await TSNC.make({ev,pcm:window.__pcm,seed:104,counter:50,L:15,style:'pix',ov:true,title:'Hexlune',name:'photo',photoFile:f});if(!o)return {fail:document.getElementById('ncMsg').textContent};
+          const o=await TSNC.make({mode:'horror',ev,pcm:window.__pcm,seed:104,counter:50,L:15,style:'pix',ov:true,title:'Hexlune',name:'photo',photoFile:f});if(!o)return {fail:document.getElementById('ncMsg').textContent};
           const P=TSNC.state.lastPlan;const fr=[];for(const t of [.4,1.4,2.3,3.2,8]){NightCutTS.frame(P,t);fr.push(NightCutTS.canvas.toDataURL('image/jpeg',.7).split(',')[1]);}
           const b=new Uint8Array(await o.blob.arrayBuffer());let s='';for(let i=0;i<b.length;i+=32768)s+=String.fromCharCode.apply(null,b.subarray(i,i+32768));
           return {b64:btoa(s),ext:o.ext,ms:o.renderMs,size:o.blob.size,fr,plan:o.plan,PI:P.PI};}""")
@@ -130,12 +198,12 @@ def main():
             clips.append({'k': 99, 'path': pp, 'plan': ph['plan'], 'ext': ph['ext'], 'photo': True, 'frames': ph['fr'], 'ms': ph['ms'], 'size': ph['size']})
         else: check('фото-режим собран', False, ph.get('fail'))
         # клип с силуэтом и титулом главы (ищем счётчик с нужным набором)
-        sc = pg.evaluate("""()=>{const ev=TSL.lastEvents;for(let c=300;c<420;c++){const P=NightCutTS.plan({ev,seed:105,counter:c,L:15,title:'Hexlune'});if(P.info.atm.silhouette&&P.info.ov.chapter&&P.ov.on)return c;}return -1;}""")
+        sc = pg.evaluate("""()=>{const ev=TSL.lastEvents;for(let c=300;c<420;c++){const P=NightCutTS.plan({mode:'horror',ev,seed:105,counter:c,L:15,title:'Hexlune'});if(P.info.atm.silhouette&&P.info.ov.chapter&&P.ov.on)return c;}return -1;}""")
         check('есть сид с силуэтом и титулом главы (силуэт не на каждом сиде)', sc >= 0, sc)
-        frac = pg.evaluate("""()=>{const ev=TSL.lastEvents;let n=0,m=0,ch=0,ob=0,lb=0,sv=0;for(let c=0;c<60;c++){const P=NightCutTS.plan({ev,seed:105,counter:c,L:15,title:'Hexlune'});n++;if(P.info.atm.silhouette)m++;if(P.info.ov.chapter)ch++;if(P.info.ov.objective)ob++;if(P.info.ov.letterbox)lb++;if(P.info.ov.save)sv++;}return {n,sil:m,chapter:ch,obj:ob,letter:lb,save:sv};}""")
+        frac = pg.evaluate("""()=>{const ev=TSL.lastEvents;let n=0,m=0,ch=0,ob=0,lb=0,sv=0;for(let c=0;c<60;c++){const P=NightCutTS.plan({mode:'horror',ev,seed:105,counter:c,L:15,title:'Hexlune'});n++;if(P.info.atm.silhouette)m++;if(P.info.ov.chapter)ch++;if(P.info.ov.objective)ob++;if(P.info.ov.letterbox)lb++;if(P.info.ov.save)sv++;}return {n,sil:m,chapter:ch,obj:ob,letter:lb,save:sv};}""")
         check('варианты оверлея и силуэт зависят от сида (0 < доля < 1)', all(0 < frac[k] < frac['n'] for k in ('sil', 'chapter', 'obj', 'letter', 'save')), frac)
         if sc >= 0:
-            sr = pg.evaluate("""async(c)=>{const ev=TSL.lastEvents;const o=await TSNC.make({ev,pcm:window.__pcm,seed:105,counter:c,L:15,ov:true,title:'Hexlune',name:'sil',photoFile:null});if(!o)return {fail:document.getElementById('ncMsg').textContent};const P=TSNC.state.lastPlan;const fr=[];
+            sr = pg.evaluate("""async(c)=>{const ev=TSL.lastEvents;const o=await TSNC.make({mode:'horror',ev,pcm:window.__pcm,seed:105,counter:c,L:15,ov:true,title:'Hexlune',name:'sil',photoFile:null});if(!o)return {fail:document.getElementById('ncMsg').textContent};const P=TSNC.state.lastPlan;const fr=[];
               const T=[.2,1.0,2.0,P.atm.silT+.5,P.atm.silT+1.2,P.atm.silT+2.2,P.L-1];for(const t of T){NightCutTS.frame(P,t);fr.push(NightCutTS.canvas.toDataURL('image/jpeg',.7).split(',')[1]);}
               const b=new Uint8Array(await o.blob.arrayBuffer());let s='';for(let i=0;i<b.length;i+=32768)s+=String.fromCharCode.apply(null,b.subarray(i,i+32768));return {b64:btoa(s),ext:o.ext,ms:o.renderMs,size:o.blob.size,fr,plan:o.plan,atm:P.info.atm,ov:P.info.ov};}""", sc)
             if 'b64' in sr:
@@ -161,7 +229,7 @@ def main():
           const ok=(await VideoEncoder.isConfigSupported({codec:'avc1.42001f',width:720,height:1280,avc:{format:'avc'}})).supported;if(!ok)return {skip:'no avc'};
           const ve=new VideoEncoder({output:(c,m)=>{const d=new Uint8Array(c.byteLength);c.copyTo(d);if(m&&m.decoderConfig&&m.decoderConfig.description&&!V.desc)V.desc=new Uint8Array(m.decoderConfig.description);V.chunks.push({data:d,ts:c.timestamp,key:c.type==='key',dur:33333});},error:e=>{err=e;}});
           ve.configure({codec:'avc1.42001f',width:720,height:1280,bitrate:2e6,framerate:30,avc:{format:'avc'}});
-          const P=NC.plan({ev:TSL.lastEvents,seed:1,counter:0,L:15});for(let i=0;i<60;i++){NC.frame(P,i/30);const f=new VideoFrame(NC.canvas,{timestamp:i*33333});ve.encode(f,{keyFrame:i%30===0});f.close();}await ve.flush();
+          const P=NC.plan({mode:'horror',ev:TSL.lastEvents,seed:1,counter:0,L:15});for(let i=0;i<60;i++){NC.frame(P,i/30);const f=new VideoFrame(NC.canvas,{timestamp:i*33333});ve.encode(f,{keyFrame:i%30===0});f.close();}await ve.flush();
           const A={sr:48000,desc:new Uint8Array([0x11,0x90]),chunks:fr.map((b,i)=>({data:Uint8Array.from(atob(b),c=>c.charCodeAt(0)),ts:Math.round(i*1024/48000*1e6),dur:21333}))};
           const blob=NC.muxTest.muxMp4(V,A,720,1280,2.0);const u=new Uint8Array(await blob.arrayBuffer());let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return {b64:btoa(s),n:V.chunks.length};}""", frames)
         if 'b64' in mp:
@@ -210,7 +278,7 @@ def main():
         if not c.get('photo') and not c.get('sil') and c['plan']['loc'] not in seen and len(pick) < 2: pick.append(c); seen.add(c['plan']['loc'])
     ph = next((c for c in clips if c.get('photo')), None)
     if ph: pick.append(ph)
-    for c in pick[:3]:
+    for c in (pick[:3] if os.environ.get('HORROR_SAMPLES') else []):
         name = f'clip_{c["k"]}_{c["plan"]["world"].replace(" ", "_")}_{c["plan"]["style"]}{"_photo" if c.get("photo") else ""}'
         shutil.copy(c['path'], f'{SAMP}/{name}.{c["ext"]}')
         if c['ext'] != 'mp4':
