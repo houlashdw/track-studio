@@ -22,3 +22,15 @@ CC BY 3.0 Unported (Creative Commons Attribution 3.0) — КРЕДИТ АВТО�
 Живые инструменты приложения (приложение само показывает «живые: …» в строке трека; в info.lib.inst — какие банки реально звучали).
 
 vw/ — банк русских слов и слогов (6000 + 210), озвучен Vosk TTS ru 0.9 multi, голос f2 (alphacep/vosk-tts, Apache-2.0); сборка tools/wordbank/build_vw.py.
+
+== dr/ и dr2/: новые сэмплы (tools/build_dr.py; пока не используются движком) ==
+Все источники — CC0 1.0 Universal (общественное достояние). Кредит НЕ требуется, указан для прозрачности. LICENSE каждого репозитория проверен на момент клонирования; сборка воспроизводима по закреплённым коммитам (build_dr.py --fetch).
+Ударные (dr/, 204 файла: моно OGG, 44,1 кГц, пик нормализован, тишина обрезана, фейд-аут; в index.json у каждого файла — исходное имя `orig`, пак `pack`, `lic`):
+- sg  stargatedaw/stargate-sample-pack, коммит dbfd6ec52d4ed53b60bdbea5fc6adf295127c027 — fugue-state-audio (синтез-киты distkit/sdbkit/synthkit/x0xproc1/x0xproc2), stargate/kicks, stargate/hats, freesound/drums (выборочно: электронные/хард-кики, электро-хэты, клэпы; оригинальные имена freesound сохранены в `orig`; на freesound все файлы заявлены как CC0 репозиторием).  https://github.com/stargatedaw/stargate-sample-pack
+- lm  LMMS/assets (Samples/Sample library/Drums), коммит bc09e0745c69c73bd6c3112122031e4963ce3876 — проект принимает только CC0-вклады. Авторы по AUTHORS: Markus Hakala (kick), Subaqueous, Deficio, Ian Sannar и др.  https://github.com/LMMS/assets
+Синтез-мультисэмплы (dr2/, FreePats, Roberto Gerard / freepats.zenvoid.org; моно OGG q3, 32/44,1 кГц; sustain-инструменты — атака + тело из петли SFZ с кроссфейдом до 4,6 с, loop [1.6, 3.9]):
+- sb1  synth-bass-1 17095d4d23e960b0566489dc506cc858e3b50e0b;  sb2  synth-bass-2 66e5cee74977d2b7804ce9820c1667e7aaf3737f
+- sbr1 synth-brass-1 a2d2111daae3e45761c5cabd480f4c60258bd645;  sbr2 synth-brass-2 d62f2c8af4553fb3282cb7509ac5dbc2c429937b
+- sst1 synth-strings-1 c0ecbfd69cc242703c6342fcb3a7ffe8cd493ec7;  sst2 synth-strings-2 1f4f3ba29bcbbb182fa9843f3e3acb463155e9aa
+- nage new-age f277fa2463180f2aee6f481c3d08644533f3ce98;  swp  sweep-pad ed3e294fcec8c3ea3ec84471f8c7a75bc09eba04
+  Репозитории: https://github.com/freepats/<имя>.

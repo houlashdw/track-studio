@@ -1,0 +1,635 @@
+{
+"_license": "FreePats (Roberto Gerard, freepats.zenvoid.org) — CC0 1.0; кредит не требуется, указан в CREDITS.txt",
+"_url": "https://freepats.zenvoid.org/Synthesizer/",
+"inst": {
+"sb1": {
+"tag": "bass",
+"lv": 0.8,
+"author": "Roberto Gerard (FreePats project, freepats.zenvoid.org)",
+"license": "CC0 1.0",
+"url": "https://github.com/freepats/synth-bass-1",
+"descr": "Synth Bass 1, FreePats (commit 17095d4)",
+"zones": [
+{
+"f": "sb1_28.ogg",
+"root": 28,
+"len": 3.0
+},
+{
+"f": "sb1_32.ogg",
+"root": 32,
+"len": 3.0
+},
+{
+"f": "sb1_36.ogg",
+"root": 36,
+"len": 3.0
+},
+{
+"f": "sb1_40.ogg",
+"root": 40,
+"len": 3.0
+},
+{
+"f": "sb1_44.ogg",
+"root": 44,
+"len": 3.0
+},
+{
+"f": "sb1_48.ogg",
+"root": 48,
+"len": 2.71
+},
+{
+"f": "sb1_52.ogg",
+"root": 52,
+"len": 2.56
+},
+{
+"f": "sb1_56.ogg",
+"root": 56,
+"len": 2.22
+},
+{
+"f": "sb1_60.ogg",
+"root": 60,
+"len": 1.81
+},
+{
+"f": "sb1_64.ogg",
+"root": 64,
+"len": 1.75
+},
+{
+"f": "sb1_68.ogg",
+"root": 68,
+"len": 1.42
+},
+{
+"f": "sb1_72.ogg",
+"root": 72,
+"len": 1.46
+},
+{
+"f": "sb1_76.ogg",
+"root": 76,
+"len": 1.32
+},
+{
+"f": "sb1_80.ogg",
+"root": 80,
+"len": 1.28
+},
+{
+"f": "sb1_84.ogg",
+"root": 84,
+"len": 1.27
+}
+]
+},
+"sb2": {
+"tag": "bass",
+"lv": 0.8,
+"author": "Roberto Gerard (FreePats project, freepats.zenvoid.org)",
+"license": "CC0 1.0",
+"url": "https://github.com/freepats/synth-bass-2",
+"descr": "Synth Bass 2 (имитация DX7-баса), FreePats (commit 66e5cee)",
+"zones": [
+{
+"f": "sb2_36.ogg",
+"root": 36,
+"len": 3.0
+},
+{
+"f": "sb2_42.ogg",
+"root": 42,
+"len": 3.0
+},
+{
+"f": "sb2_48.ogg",
+"root": 48,
+"len": 3.0
+},
+{
+"f": "sb2_54.ogg",
+"root": 54,
+"len": 3.0
+},
+{
+"f": "sb2_60.ogg",
+"root": 60,
+"len": 3.0
+},
+{
+"f": "sb2_66.ogg",
+"root": 66,
+"len": 3.0
+},
+{
+"f": "sb2_72.ogg",
+"root": 72,
+"len": 3.0
+},
+{
+"f": "sb2_78.ogg",
+"root": 78,
+"len": 2.51
+},
+{
+"f": "sb2_84.ogg",
+"root": 84,
+"len": 2.35
+}
+]
+},
+"sbr1": {
+"tag": "brasssus",
+"lv": 0.5,
+"author": "Roberto Gerard (FreePats project, freepats.zenvoid.org)",
+"license": "CC0 1.0",
+"url": "https://github.com/freepats/synth-brass-1",
+"descr": "Synth Brass 1, FreePats (commit a2d2111)",
+"zones": [
+{
+"f": "sbr1_30.ogg",
+"root": 30,
+"len": 4.6
+},
+{
+"f": "sbr1_36.ogg",
+"root": 36,
+"len": 4.6
+},
+{
+"f": "sbr1_42.ogg",
+"root": 42,
+"len": 4.6
+},
+{
+"f": "sbr1_48.ogg",
+"root": 48,
+"len": 4.6
+},
+{
+"f": "sbr1_54.ogg",
+"root": 54,
+"len": 4.6
+},
+{
+"f": "sbr1_60.ogg",
+"root": 60,
+"len": 4.6
+},
+{
+"f": "sbr1_66.ogg",
+"root": 66,
+"len": 4.6
+},
+{
+"f": "sbr1_72.ogg",
+"root": 72,
+"len": 4.6
+},
+{
+"f": "sbr1_78.ogg",
+"root": 78,
+"len": 4.6
+},
+{
+"f": "sbr1_84.ogg",
+"root": 84,
+"len": 4.6
+},
+{
+"f": "sbr1_90.ogg",
+"root": 90,
+"len": 4.6
+},
+{
+"f": "sbr1_96.ogg",
+"root": 96,
+"len": 4.6
+}
+],
+"loop": [
+1.6,
+3.9
+]
+},
+"sbr2": {
+"tag": "brasssus",
+"lv": 0.5,
+"author": "Roberto Gerard (FreePats project, freepats.zenvoid.org)",
+"license": "CC0 1.0",
+"url": "https://github.com/freepats/synth-brass-2",
+"descr": "Synth Brass 2, FreePats (commit d62f2c8)",
+"zones": [
+{
+"f": "sbr2_42.ogg",
+"root": 42,
+"len": 4.6
+},
+{
+"f": "sbr2_48.ogg",
+"root": 48,
+"len": 4.6
+},
+{
+"f": "sbr2_54.ogg",
+"root": 54,
+"len": 4.6
+},
+{
+"f": "sbr2_60.ogg",
+"root": 60,
+"len": 4.6
+},
+{
+"f": "sbr2_66.ogg",
+"root": 66,
+"len": 4.6
+},
+{
+"f": "sbr2_72.ogg",
+"root": 72,
+"len": 4.6
+},
+{
+"f": "sbr2_78.ogg",
+"root": 78,
+"len": 4.6
+},
+{
+"f": "sbr2_84.ogg",
+"root": 84,
+"len": 4.6
+},
+{
+"f": "sbr2_90.ogg",
+"root": 90,
+"len": 4.6
+},
+{
+"f": "sbr2_96.ogg",
+"root": 96,
+"len": 4.6
+}
+],
+"loop": [
+1.6,
+3.9
+]
+},
+"sst1": {
+"tag": "strsus",
+"lv": 0.5,
+"author": "Roberto Gerard (FreePats project, freepats.zenvoid.org)",
+"license": "CC0 1.0",
+"url": "https://github.com/freepats/synth-strings-1",
+"descr": "Synth Strings 1, FreePats (commit c0ecbfd)",
+"zones": [
+{
+"f": "sst1_30.ogg",
+"root": 30,
+"len": 4.6
+},
+{
+"f": "sst1_36.ogg",
+"root": 36,
+"len": 4.6
+},
+{
+"f": "sst1_42.ogg",
+"root": 42,
+"len": 4.6
+},
+{
+"f": "sst1_48.ogg",
+"root": 48,
+"len": 4.6
+},
+{
+"f": "sst1_54.ogg",
+"root": 54,
+"len": 4.6
+},
+{
+"f": "sst1_60.ogg",
+"root": 60,
+"len": 4.6
+},
+{
+"f": "sst1_66.ogg",
+"root": 66,
+"len": 4.6
+},
+{
+"f": "sst1_72.ogg",
+"root": 72,
+"len": 4.6
+},
+{
+"f": "sst1_78.ogg",
+"root": 78,
+"len": 4.6
+},
+{
+"f": "sst1_84.ogg",
+"root": 84,
+"len": 4.6
+},
+{
+"f": "sst1_90.ogg",
+"root": 90,
+"len": 4.6
+},
+{
+"f": "sst1_96.ogg",
+"root": 96,
+"len": 4.6
+}
+],
+"loop": [
+1.6,
+3.9
+]
+},
+"sst2": {
+"tag": "strsus",
+"lv": 0.5,
+"author": "Roberto Gerard (FreePats project, freepats.zenvoid.org)",
+"license": "CC0 1.0",
+"url": "https://github.com/freepats/synth-strings-2",
+"descr": "Synth Strings 2, FreePats (commit 1f4f3ba)",
+"zones": [
+{
+"f": "sst2_28.ogg",
+"root": 28,
+"len": 4.6
+},
+{
+"f": "sst2_32.ogg",
+"root": 32,
+"len": 4.6
+},
+{
+"f": "sst2_36.ogg",
+"root": 36,
+"len": 4.6
+},
+{
+"f": "sst2_40.ogg",
+"root": 40,
+"len": 4.6
+},
+{
+"f": "sst2_44.ogg",
+"root": 44,
+"len": 4.6
+},
+{
+"f": "sst2_48.ogg",
+"root": 48,
+"len": 4.6
+},
+{
+"f": "sst2_52.ogg",
+"root": 52,
+"len": 4.6
+},
+{
+"f": "sst2_56.ogg",
+"root": 56,
+"len": 4.6
+},
+{
+"f": "sst2_60.ogg",
+"root": 60,
+"len": 4.6
+},
+{
+"f": "sst2_64.ogg",
+"root": 64,
+"len": 4.6
+},
+{
+"f": "sst2_68.ogg",
+"root": 68,
+"len": 4.6
+},
+{
+"f": "sst2_72.ogg",
+"root": 72,
+"len": 4.6
+},
+{
+"f": "sst2_76.ogg",
+"root": 76,
+"len": 4.6
+},
+{
+"f": "sst2_80.ogg",
+"root": 80,
+"len": 4.6
+},
+{
+"f": "sst2_84.ogg",
+"root": 84,
+"len": 4.6
+},
+{
+"f": "sst2_88.ogg",
+"root": 88,
+"len": 4.6
+},
+{
+"f": "sst2_92.ogg",
+"root": 92,
+"len": 4.6
+},
+{
+"f": "sst2_96.ogg",
+"root": 96,
+"len": 4.6
+}
+],
+"loop": [
+1.6,
+3.9
+]
+},
+"nage": {
+"tag": "pad",
+"lv": 0.5,
+"author": "Roberto Gerard (FreePats project, freepats.zenvoid.org)",
+"license": "CC0 1.0",
+"url": "https://github.com/freepats/new-age",
+"descr": "New Age pad (GM 89), FreePats (commit f277fa2)",
+"zones": [
+{
+"f": "nage_36.ogg",
+"root": 36,
+"len": 4.6
+},
+{
+"f": "nage_40.ogg",
+"root": 40,
+"len": 4.6
+},
+{
+"f": "nage_44.ogg",
+"root": 44,
+"len": 4.6
+},
+{
+"f": "nage_48.ogg",
+"root": 48,
+"len": 4.6
+},
+{
+"f": "nage_52.ogg",
+"root": 52,
+"len": 4.6
+},
+{
+"f": "nage_56.ogg",
+"root": 56,
+"len": 4.6
+},
+{
+"f": "nage_60.ogg",
+"root": 60,
+"len": 4.6
+},
+{
+"f": "nage_64.ogg",
+"root": 64,
+"len": 4.6
+},
+{
+"f": "nage_68.ogg",
+"root": 68,
+"len": 4.6
+},
+{
+"f": "nage_72.ogg",
+"root": 72,
+"len": 4.6
+},
+{
+"f": "nage_76.ogg",
+"root": 76,
+"len": 4.6
+},
+{
+"f": "nage_80.ogg",
+"root": 80,
+"len": 4.6
+},
+{
+"f": "nage_84.ogg",
+"root": 84,
+"len": 4.6
+},
+{
+"f": "nage_88.ogg",
+"root": 88,
+"len": 4.6
+},
+{
+"f": "nage_92.ogg",
+"root": 92,
+"len": 4.6
+},
+{
+"f": "nage_96.ogg",
+"root": 96,
+"len": 4.6
+}
+],
+"loop": [
+1.6,
+3.9
+]
+},
+"swp": {
+"tag": "pad",
+"lv": 0.5,
+"author": "Roberto Gerard (FreePats project, freepats.zenvoid.org)",
+"license": "CC0 1.0",
+"url": "https://github.com/freepats/sweep-pad",
+"descr": "Sweep pad (GM 96), FreePats (commit ed3e294)",
+"zones": [
+{
+"f": "swp_36.ogg",
+"root": 36,
+"len": 4.6
+},
+{
+"f": "swp_40.ogg",
+"root": 40,
+"len": 4.6
+},
+{
+"f": "swp_44.ogg",
+"root": 44,
+"len": 4.6
+},
+{
+"f": "swp_48.ogg",
+"root": 48,
+"len": 4.6
+},
+{
+"f": "swp_52.ogg",
+"root": 52,
+"len": 4.6
+},
+{
+"f": "swp_56.ogg",
+"root": 56,
+"len": 4.6
+},
+{
+"f": "swp_60.ogg",
+"root": 60,
+"len": 4.6
+},
+{
+"f": "swp_64.ogg",
+"root": 64,
+"len": 4.6
+},
+{
+"f": "swp_68.ogg",
+"root": 68,
+"len": 4.6
+},
+{
+"f": "swp_72.ogg",
+"root": 72,
+"len": 4.6
+},
+{
+"f": "swp_76.ogg",
+"root": 76,
+"len": 4.6
+},
+{
+"f": "swp_80.ogg",
+"root": 80,
+"len": 4.6
+},
+{
+"f": "swp_84.ogg",
+"root": 84,
+"len": 4.6
+}
+],
+"loop": [
+1.6,
+3.9
+]
+}
+}
+}
