@@ -1538,7 +1538,8 @@ function drawFront(s,t){
    vec(prog,'gradeTone',grade?grade.c.map(v=>lerp(1,v,amount)):[1,1,1]);num(prog,'gradeLift',(grade?.lift??0)*amount);
    num(prog,'gradeContrast',lerp(1,grade?.contrast??1,amount));num(prog,'gradeSat',lerp(1,grade?.sat??1,amount));
  };
- gl.disable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+ gl.disable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.depthMask(true);gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+ {gl.useProgram(pm);num(pm,'zs',0);num(pm,'addk',0);} // общий GL-контекст с «Атмосферой»: сбросить её остаточные uniform/состояние
  base(ps);setGrade(ps);vec(ps,'sky',clear);vec(ps,'lamp',hue);gl.bindBuffer(gl.ARRAY_BUFFER,skyBuf);const a0=attr(ps,'p',2,0,0);gl.drawArrays(gl.TRIANGLES,0,6);gl.disableVertexAttribArray(a0);
  gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);base(pm);
  vec(pm,'eye',at);vec(pm,'fill',[[.71,.76,.76],[.60,.83,.83],[.64,.72,.89]][env].map(v=>(v+flash)*(wrap?.82:1)*(1-.73*loss)*(1+.2*HK)));

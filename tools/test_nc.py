@@ -131,11 +131,11 @@ def main():
         check('детальность: края и энтропия кадра «Атмосферы» >= хоррор-миров', det['A']['edge'] >= det['H']['edge'] and det['A']['ent'] >= det['H']['ent'], f'края {det["A"]["edge"]:.2f} против {det["H"]["edge"]:.2f}; энтропия {det["A"]["ent"]:.2f} против {det["H"]["ent"]:.2f}')
         check('детальность: треугольников >= 1,5x прежней версии (52 тыс.), бюджет кадра <= 155 тыс.', det['A']['tris'] >= 1.5 * 52097 and det['A']['tmax'] <= 155000, f'среднее {det["A"]["tris"]:.0f}, макс {det["A"]["tmax"]:.0f}')
         # образцы (v45): агрессивный трек, спокойный трек, причал «один план» со звуком
-        SAMPS = [('street_walk', 'dark phonk', 101, 'long', ['street'], 'atmo'), ('field_walk', 'soft piano lofi', 113, 'long', ['field'], 'atmo'), ('horror_corridor', 'dark phonk', 103, 'long', [13], 'horror')]
+        SAMPS = [('street_walk', 'dark phonk', 101, 'long', ['street'], 'atmo'), ('field_walk', 'soft piano lofi', 113, 'long', ['field'], 'atmo'), ('horror_corridor', 'dark phonk', 103, 'long', [[13, 0]], 'horror'), ('horror_forest', 'dark phonk', 104, 'long', [[10, None]], 'horror')]
         for name, prompt, seed, ed, want, md in SAMPS:
             sty = 'low'
             gen = pg.evaluate("""async([p,s])=>{const r=await TSL.generate(p,{seed:s,noStore:true});window.__pcm={l:r.L,r:r.R,sr:r.sr};return 1;}""", [prompt, seed])
-            ctr = pg.evaluate("""([seed,ed,want,md])=>{const ev=TSL.lastEvents;for(let c=0;c<400;c++){const P=NightCutTS.plan({ev,seed,counter:c,L:15,edit:ed,mode:md,style:'low'});if(!want||(md==='atmo'?want.includes(P.info.place):(P.info.loc===13&&P.shots[0].tape.env===0)))return c;}return 0;}""", [seed, ed, want, md])
+            ctr = pg.evaluate("""([seed,ed,want,md])=>{const ev=TSL.lastEvents;for(let c=0;c<400;c++){const P=NightCutTS.plan({ev,seed,counter:c,L:15,edit:ed,mode:md,style:'low'});if(!want||(md==='atmo'?want.includes(P.info.place):want.some(w=>P.info.loc===w[0]&&(w[1]==null||P.shots[0].tape.env===w[1]))))return c;}return 0;}""", [seed, ed, want, md])
             r = pg.evaluate("""async([k,seed,ed,md,sty])=>{const ev=TSL.lastEvents;const o=await TSNC.make({mode:md,edit:ed,ev,pcm:window.__pcm,seed,counter:k,L:15,style:sty,ov:true,title:'Hexlune',name:'smp',photoFile:null});
               if(!o)return {fail:document.getElementById('ncMsg').textContent};const P=TSNC.state.lastPlan;const fr=[];const hk=P.hookT;for(const t of [.8,2.5,hk-.3,hk+.06,hk+.5,hk+1.6,10.5,12.5]){NightCutTS.frame(P,Math.min(14.2,Math.max(.2,t)));fr.push(NightCutTS.canvas.toDataURL('image/jpeg',.7).split(',')[1]);}
               const b=new Uint8Array(await o.blob.arrayBuffer());let s='';for(let i=0;i<b.length;i+=32768)s+=String.fromCharCode.apply(null,b.subarray(i,i+32768));return {b64:btoa(s),ext:o.ext,ms:o.renderMs,size:o.blob.size,fr,info:P.info};}""", [ctr, seed, ed, md, sty])
@@ -178,6 +178,19 @@ def main():
         check('контраст: разброс p95-p5 яркости шире прежнего минимум в 1,3 раза, p5 <= 40 (глубокий чёрный)', all(c['q'][2] - c['q'][0] >= 1.3 * BASE[c['place']] and c['q'][0] <= 40 for c in CN), [(c['place'], [round(v) for v in c['q']]) for c in CN])
         H46 = w46['horror']
         check('хоррор: один непрерывный шот, акты нейтральные (без зума/зеркала), без атмосферных событий и летербокса, мир 16:9, частиц нет', H46['shots'] == 1 and H46['shots60'] == 1 and H46['shots60beat'] >= 2 and all(a[0] == 1 and a[1] == 0 and a[2] == 0 and not a[3] for a in H46['acts']) and H46['ev'] == 0 and H46['letter'] == 0 and not H46['fmt'] and H46['part'] == 'none', H46)
+        # ---- v46.1: хоррор после «Атмосферы» (общий GL-контекст) не должен ломаться; детальность не ниже прежнего эталона ----
+        HB = {'0': (.0158, 2.38), '1': (.015, 2.14), '10': (.0036, 2.07), '11': (.004, 1.94), '12': (.0022, 2.0), '13': (.0014, 1.95)}  # эталон: края/энтропия хоррора v45 (вертикаль), 6 сидов
+        hd = pg.evaluate("""async()=>{const NC=NightCutTS,ev=TSL.lastEvents;
+          const A=NC.plan({ev,seed:11,counter:3,L:15,edit:'long',mode:'atmo',style:'low',place:'street'});NC.frame(A,2);
+          const M=(y0,y1)=>{const w=180,h=Math.round(w*(y1-y0)/720),x=document.createElement('canvas');x.width=w;x.height=h;const g=x.getContext('2d',{willReadFrequently:true});g.drawImage(NC.canvas,0,y0,720,y1-y0,0,0,w,h);const d=g.getImageData(0,0,w,h).data,L=new Float32Array(w*h);for(let i=0;i<w*h;i++)L[i]=.299*d[i*4]+.587*d[i*4+1]+.114*d[i*4+2];
+            let m=0,s=0;for(const v of L){m+=v;s+=v*v}m/=L.length;s=Math.sqrt(s/L.length-m*m);let e=0;for(let y=1;y<h-1;y++)for(let xx=1;xx<w-1;xx++){const gx=L[y*w+xx+1]-L[y*w+xx-1],gy=L[(y+1)*w+xx]-L[(y-1)*w+xx];if(Math.hypot(gx,gy)>24)e++;}
+            const hist=new Array(32).fill(0);for(const v of L)hist[Math.min(31,v>>3)]++;let en=0;for(const c of hist)if(c){const p=c/L.length;en-=p*Math.log2(p);}return {sd:s,edge:e/((w-2)*(h-2)),ent:en};};
+          const out={};for(const w of [10,11,12,13,0,1]){const r=[];for(let sd=0;sd<6;sd++){const P=NC.plan({ev,seed:200+sd,counter:sd,L:15,mode:'horror',style:'low',world:w});let a={sd:0,edge:0,ent:0};for(const t of [3,7,11]){if(sd%2)NC.frame(A,2);NC.frame(P,t);const m=M(438,842);for(const k in a)a[k]+=m[k]/3;}r.push(a);}
+            out[w]={minSd:Math.min(...r.map(x=>x.sd)),edge:r.reduce((q,x)=>q+x.edge,0)/6,ent:r.reduce((q,x)=>q+x.ent,0)/6};}return out;}""")
+        check('хоррор: кадр не однотонный (std яркости > 10) на 6 сидах каждого из 6 миров, в том числе после кадров «Атмосферы»', all(v['minSd'] > 10 for v in hd.values()), {k: round(v['minSd'], 1) for k, v in hd.items()})
+        check('хоррор: доля краёв и энтропия кадра не ниже прежнего эталона (по каждому из 6 миров, среднее по 6 сидам)', all(v['edge'] >= HB[k][0] and v['ent'] >= HB[k][1] for k, v in hd.items()), {k: (round(v['edge'], 3), round(v['ent'], 2)) for k, v in hd.items()})
+        if os.environ.get('NC_QUICK'):
+            print(f"{sum(1 for c in res['checks'] if c[0])}/{len(res['checks'])} (быстрый режим)"); return
         os.makedirs(SAMP, exist_ok=True)
         clips = []
         for k, (prompt, seed) in enumerate(RUNS):
