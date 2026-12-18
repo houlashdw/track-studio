@@ -1,0 +1,36 @@
+name: lyria
+# пробный запуск Google Lyria (Gemini API) -> зашифрованная ветка lyria-out
+on:
+  workflow_dispatch:
+    inputs:
+      model: { description: 'модели через запятую по порядку (пусто = pro-preview,3.5,clip)', default: '' }
+      prompts: { description: 'промпты через | (не больше 2)', default: '' }
+      n: { description: 'повторов (всё равно не больше 2 песен)', default: '1' }
+permissions:
+  contents: write
+concurrency: { group: lyria, cancel-in-progress: false }
+jobs:
+  r:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Lyria
+        env:
+          GEMINI_API_KEY: '${{ secrets.GEMINI_API_KEY }}'
+          MODELS: '${{ inputs.model }}'
+          PROMPTS: '${{ inputs.prompts }}'
+          N: '${{ inputs.n }}'
+        run: |
+          [ -n "$GEMINI_API_KEY" ] && echo "::add-mask::$GEMINI_API_KEY"
+          mkdir -p /tmp/ly; case "$N" in ''|*[!0-9]*) N=1;; esac
+          [ -z "$MODELS" ] && MODELS="lyria-3-pro-preview,lyria-3.5,lyria-3-clip-preview"
+          python3 tools/lyria_gen.py --out /tmp/ly --prompts "$PROMPTS" --models "$MODELS" --n "$N" 2>&1 | tee /tmp/ly/run.log
+      - name: Шифрование и выдача
+        if: always()
+        run: |
+          # mp3/txt: enc_out.sh берёт mp3/log/json/md; txt переименуем в md
+          for f in /tmp/ly/*.txt; do [ -f "$f" ] && mv "$f" "${f%.txt}.md"; done
+          bash tools/enc_out.sh /tmp/ly o
+          cd o && git init -q -b lyria-out && git config user.name gha && git config user.email gha@users.noreply.github.com
+          git add -A && git commit -q -m "lyria" && git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" lyria-out
