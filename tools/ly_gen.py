@@ -196,7 +196,7 @@ def main():
     ap = argparse.ArgumentParser(); ap.add_argument('--vox', required=True); ap.add_argument('--minus'); ap.add_argument('--mix', help='полный микс для сравнения «микс как голос»'); ap.add_argument('--text'); ap.add_argument('--out', required=True)
     ap.add_argument('--seeds', default='1,2,3'); ap.add_argument('--t0', type=float, default=10.4); ap.add_argument('--t1', type=float, default=46.8); ap.add_argument('--dur', type=float, default=50.)
     ap.add_argument('--bpm', type=int, default=0); ap.add_argument('--work', default=None); ap.add_argument('--no-asr', action='store_true'); ap.add_argument('--density', action='store_true', help='плотность бита из метрик голоса (den-опция движка + слова)'); ap.add_argument('--name', default='gen')
-    ap.add_argument('--solo', action='store_true', help='один голос без дублей/октав/хора/хоруса/шиммера (тембр мягко от сида)'); ap.add_argument('--lang', default='ru'); a = ap.parse_args(); LANG[0] = a.lang
+    ap.add_argument('--solo', action='store_true', help='один голос без дублей/октав/хора/хоруса/шиммера (тембр мягко от сида)'); ap.add_argument('--lang', default='ru'); ap.add_argument('--flow', default='auto', help='auto | auto:ace | ID,ID (voice_grid)'); ap.add_argument('--flow-alpha', type=float, default=.5); ap.add_argument('--flow-pen', type=float, default=None); ap.add_argument('--flow-wb', type=float, default=1.); a = ap.parse_args(); LANG[0] = a.lang
     os.makedirs(a.out, exist_ok=True); W = a.work or os.path.join(a.out, 'w'); os.makedirs(W, exist_ok=True); log = lambda *q: print(*q, flush=True)
     x0 = load_excerpt(a.vox, a.t0, a.t1); bpm = a.bpm or voice_bpm(a.minus); hist0, f0m = pc_hist(x0); log('bpm', bpm, 'f0 med', round(f0m, 1))
     ref = None
@@ -219,7 +219,7 @@ def main():
         if shift: LB.render(d, prompt, seed, shift, 'beat', den)
         else: os.replace(os.path.join(d, 'b0.wav'), os.path.join(d, 'beat.wav')); os.replace(os.path.join(d, 'b0_info.json'), os.path.join(d, 'beat_info.json')); os.replace(os.path.join(d, 'b0_events.json'), os.path.join(d, 'beat_events.json'))
         info = json.load(open(os.path.join(d, 'beat_info.json'))); kk, _, mn2 = key_from_info(info)
-        w = VM.load_beat(d, 2, a.dur); y, grid, G = VM.fit_voice(w, xt, log=lambda *q: None, flow='auto')
+        w = VM.load_beat(d, 2, a.dur); y, grid, G = VM.fit_voice(w, xt, log=lambda *q: None, flow=a.flow, flow_alpha=a.flow_alpha, flow_pen=a.flow_pen, flow_wb=a.flow_wb)
         from auto_track import postclean; y, pc = postclean(y, SR, 7., 12.)
         ph = phr(y); fitf0, fitc = centroid_f0(y)
         z, sinfo = STYLE_FN[P['style']](y, w, seed, ph)
@@ -234,7 +234,7 @@ def main():
             if pm['mid_1_4k_db'] >= 4. or not a.density: break
         pm['dip'] = dip; vst, _ = sf.read(os.path.join(d, 'stems', 'vox.wav')); vst = vst.mean(1); vf0, vc = centroid_f0(vst.astype(np.float32))
         rep = dict(seed=seed, genre=P['genre'][0], prompt=prompt, den=den, bpm=w.bpm, key=dict(beat_k0=k0, mode=mn2, shift=shift, voice_in_scale=round(cov, 3), line=info['line'][:90]), style=P['style'], style_info=sinfo, timbre=T,
-                   fit=dict(r=grid.get('r'), t_first=grid.get('t_first'), syl=grid.get('syl'), flow=(grid.get('flow_template') or {}).get('chosen') or grid.get('flow'), stretch=grid.get('stretch'),
+                   fit=dict(r=grid.get('r'), t_first=grid.get('t_first'), syl=grid.get('syl'), flow=grid.get('flow_template') or grid.get('flow'), stretch=grid.get('stretch'),
                             on20_before=grid['before']['B']['on20'], on20_after=grid['after']['B']['on20'], on40_before=grid['before']['B']['on40'], on40_after=grid['after']['B']['on40'], planned_on20=grid['planned_realized']['on20']),
                    postclean=pc, master=pm, voice_f0_med=round(vf0, 1), voice_centroid=round(vc, 0), fit_f0_med=round(fitf0, 1), secs=round(time.time() - t_0, 1))
         if ref:

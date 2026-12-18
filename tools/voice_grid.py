@@ -208,7 +208,7 @@ def load_templates(path=None):
     d = json.load(open(path or TPL_PATH)); return {t['id']: t for t in d['templates']}
 
 
-def flow_grid(G, sched, alpha=.5, pen=None):
+def flow_grid(G, sched, alpha=.5, pen=None, wb=1.):
     """карта слотов для ПЛАНА (G для независимой проверки не трогаем): шаблоны на 2-тактовых блоках sched=[(такт_начала_блока, шаблон)].
     Слот шаблона -> слот бита (сетка 16/12 по доле такта); ударный слог шаблона -> ближайший реальный кик/снейр в ±2 слотах (с лид/лаг-смещением шаблона * alpha),
     иначе слот шаблона с бонусом; прочие слоты — штраф `tpen`; паузы шаблона (>=3 слотов) -> «дыры» бита. Смещение мс слота шаблона * alpha (клип ±25 мс)."""
@@ -229,12 +229,12 @@ def flow_grid(G, sched, alpha=.5, pen=None):
             if strong or hitx:
                 cands = [q for q in range(max(0, g - 2), min(n, g + 3)) if kind[q] in (1, 2)]
                 if cands:
-                    q = min(cands, key=lambda q: (abs(q - g), q)); Gp['tpen'][q] = 0.; Gp['W'][q] += 2.6; ho = tp['hit_off_ms'][j]
+                    q = min(cands, key=lambda q: (abs(q - g), q)); Gp['tpen'][q] = 0.; Gp['W'][q] += 2.6 * wb; ho = tp['hit_off_ms'][j]
                     if ho is not None: Gp['T'][q] = G['T'][q] + alpha * float(np.clip(ho, -25, 25)) / 1000.
-                    Gp['tpen'][g] = min(Gp['tpen'][g], .35); Gp['W'][g] += 1.0; continue
-                Gp['tpen'][g] = 0.; Gp['W'][g] += 1.6
+                    Gp['tpen'][g] = min(Gp['tpen'][g], .35); Gp['W'][g] += 1.0 * wb; continue
+                Gp['tpen'][g] = 0.; Gp['W'][g] += 1.6 * wb
             else:
-                Gp['tpen'][g] = 0.; Gp['W'][g] += 2.0
+                Gp['tpen'][g] = 0.; Gp['W'][g] += 2.0 * wb
             if kind[g] not in (1, 2): Gp['T'][g] = G['T'][g] + alpha * float(np.clip(tp['off_ms'][j], -25, 25)) / 1000.
         for p0, p1 in tp['pauses']:
             if p1 - p0 >= 3:
@@ -252,12 +252,16 @@ def make_sched(vb, hook_bar, n_bars, vtpls, htpls):
     return S
 
 
-def choose_flow(nuc, G, starts, spec, regions, alpha=.5, log=lambda *a: None, pct=70.):
+def choose_flow(nuc, G, starts, spec, regions, alpha=.5, log=lambda *a: None, pct=70., pen=None, wb=1.):
     """spec: 'ID' | 'ID1,ID2' (чередование) | 'auto'. regions = dict(vb=такт начала куплета в окне, hook_bar=такт хука или None, n_bars).
     auto: лучший одиночный шаблон куплета по DP-стоимости, затем хука, затем пары чередования (A,X). -> (Gp, info)"""
-    TP = load_templates(); vb, hb, nb = regions['vb'], regions.get('hook_bar'), regions['n_bars']; rs = np.arange(.84, 1.2, .08)
+    TP = load_templates(); pool = None
+    if spec.startswith('auto:') or (':' in spec and not spec.startswith('auto')):   # 'auto:ace' — выбор только среди шаблонов источника (префикс поля src: ace -> ace_sung)
+        pool = spec.split(':', 1)[1].strip().lower(); spec = 'auto'; TP = {i: t for i, t in TP.items() if t['src'].lower().startswith(pool)}
+        if not TP: raise SystemExit('нет шаблонов источника ' + pool)
+    vb, hb, nb = regions['vb'], regions.get('hook_bar'), regions['n_bars']; rs = np.arange(.84, 1.2, .08)
     def cost(vt, ht):
-        Gp = flow_grid(G, make_sched(vb, hb, nb, vt, ht), alpha); best = min((plan(nuc, Gp, tf, rs=rs, pct=pct) for tf in starts), key=lambda P: P['cost']); return best['cost'] - HITW * best['planned_hits'], Gp
+        Gp = flow_grid(G, make_sched(vb, hb, nb, vt, ht), alpha, pen, wb); best = min((plan(nuc, Gp, tf, rs=rs, pct=pct) for tf in starts), key=lambda P: P['cost']); return best['cost'] - HITW * best['planned_hits'], Gp
     verse_ids = [i for i, t in TP.items() if t['kind'] == 'verse']; hook_ids = [i for i, t in TP.items() if t['kind'] == 'hook']
     if spec != 'auto':
         ids = [x.strip() for x in spec.split(',')]; tps = [TP[i] for i in ids]; vt = [t for t in tps if t['kind'] == 'verse'] or tps; ht = [t for t in tps if t['kind'] == 'hook'] or None
@@ -271,7 +275,7 @@ def choose_flow(nuc, G, starts, spec, regions, alpha=.5, log=lambda *a: None, pc
         pb = min(rp, key=rp.get)
         if rp[pb] < c0 * .97: pair = pb
     vt = [TP[va]] + ([TP[pair]] if pair else []); ht = [TP[ha]] if ha else None; c, Gp = cost(vt, ht)
-    return Gp, dict(mode='auto', verse=[t['id'] for t in vt], hook=ha, cost=round(c, 1), verse_costs={k: round(v, 1) for k, v in res.items()})
+    return Gp, dict(mode='auto', pool=pool, pen=pen, wb=wb, verse=[t['id'] for t in vt], hook=ha, cost=round(c, 1), verse_costs={k: round(v, 1) for k, v in res.items()})
 
 
 # ---------------- рендер ----------------
@@ -348,7 +352,7 @@ def run(x, G, t_first, out_len, log=print, iters=2, pct=70., flow=None):
     """полный цикл: детектор -> план -> рендер -> closed-loop (по остаточной ошибке рендера) -> независимые метрики. -> (голос, отчёт)"""
     nuc = vowel_onsets(x); starts = list(t_first) if isinstance(t_first, (list, tuple, np.ndarray)) else [t_first]; Ps = [plan(nuc, G, tf, pct=pct) for tf in starts]; finfo = None
     if flow:
-        base_cost = min(q['cost'] for q in Ps); Gp, finfo = choose_flow(nuc, G, starts, flow['spec'], flow['regions'], flow.get('alpha', .5), log=log, pct=pct); Ps = [plan(nuc, Gp, tf, pct=pct) for tf in starts]; finfo['base_cost'] = round(float(base_cost), 1)
+        base_cost = min(q['cost'] for q in Ps); Gp, finfo = choose_flow(nuc, G, starts, flow['spec'], flow['regions'], flow.get('alpha', .5), log=log, pct=pct, pen=flow.get('pen'), wb=flow.get('wb', 1.)); Ps = [plan(nuc, Gp, tf, pct=pct) for tf in starts]; finfo['base_cost'] = round(float(base_cost), 1)
     P = min(Ps, key=lambda q: q['cost']); t_first = starts[[id(q) for q in Ps].index(id(P))]; bias = alt_bias(x)
     log('  слогов %d, ударных %d, r=%.2f, план: ударные на кик/снейр %.0f %%, стат %s' % (len(nuc), int(P['stress'].sum()), P['r'], 100 * P['planned_hits'], P['stats']))
     b, sh = baseline(x, nuc, G, t_first, P['r'], out_len); rep = dict(t_first=round(float(t_first), 3), syl=len(nuc), stressed=int(P['stress'].sum()), r=round(P['r'], 3), lam=P['lam'], flow=G['flow'], grid=G['N'], swing={str(k): round(v, 2) for k, v in G['swing'].items()},
