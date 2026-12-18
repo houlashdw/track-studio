@@ -112,7 +112,8 @@ def call(model, prompt):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--out", required=True); ap.add_argument("--prompts", required=True)
+    ap.add_argument("--out", required=True); ap.add_argument("--prompts", default="")
+    ap.add_argument("--prompt-file", default="")  # весь промпт (стиль + текст) одной песней; файл расшифрован в workflow
     ap.add_argument("--backend", default="openrouter", choices=["openrouter", "gemini"])
     ap.add_argument("--models", default="")
     ap.add_argument("--n", type=int, default=1)
@@ -125,6 +126,8 @@ def main():
                   open(os.path.join(a.out, "report.json"), "w"), indent=1)
         sys.exit("нет ключа для " + a.backend)
     prompts = [p.strip() for p in a.prompts.split("|") if p.strip()][:MAX_SONGS]
+    if a.prompt_file: prompts = [open(a.prompt_file, encoding="utf8").read().strip()]
+    if not prompts: sys.exit("нет промпта")
     prompts = (prompts * max(1, a.n))[:MAX_SONGS]
     models = [m.strip() for m in a.models.split(",") if m.strip()]
     if a.backend == "openrouter":

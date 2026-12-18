@@ -7,6 +7,7 @@ on:
       model: { description: 'модели через запятую по порядку (пусто = pro-preview,3.5,clip)', default: '' }
       prompts: { description: 'промпты через | (не больше 2)', default: '' }
       n: { description: 'повторов (всё равно не больше 2 песен)', default: '1' }
+      lyr: { description: 'промпт+текст одной песни, зашифрованный tools/enc_lyr.py (ключ in-key)', default: '' }
       allow_paid: { description: '1 = разрешить платную google/lyria-3-pro-preview (одна модель, ≤2 песни)', default: '0' }
 permissions:
   contents: write
@@ -17,6 +18,13 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+      - name: Свой промпт (расшифровка ключом из тома)
+        if: inputs.lyr != ''
+        env: { LYR_ENC: '${{ inputs.lyr }}', MODAL_TOKEN_ID: '${{ secrets.MODAL_TOKEN_ID }}', MODAL_TOKEN_SECRET: '${{ secrets.MODAL_TOKEN_SECRET }}' }
+        run: |
+          pip install -q modal; umask 077; modal volume get ts-ace /keys/in.pem /tmp/in.pem >/dev/null
+          python3 -c "import os,base64,subprocess as S; k,e=os.environ['LYR_ENC'].split(':'); open('/tmp/lk','wb').write(base64.b64decode(k)); open('/tmp/le','wb').write(base64.b64decode(e)); p=S.run(['openssl','pkeyutl','-decrypt','-inkey','/tmp/in.pem','-pkeyopt','rsa_padding_mode:oaep','-in','/tmp/lk'],capture_output=True,check=True).stdout; S.run(['openssl','enc','-d','-aes-256-cbc','-pbkdf2','-iter','200000','-in','/tmp/le','-out','/tmp/lyr.txt','-pass','pass:'+p.decode()],check=True)"
+          rm -f /tmp/in.pem /tmp/lk; echo "свой промпт: $(wc -c < /tmp/lyr.txt) байт"
       - name: Lyria
         env:
           GEMINI_API_KEY: '${{ secrets.GEMINI_API_KEY }}'
@@ -33,7 +41,8 @@ jobs:
           mkdir -p /tmp/ly; case "$N" in ''|*[!0-9]*) N=1;; esac
           if [ -z "$MODELS" ] && [ "$BACKEND" = gemini ]; then MODELS="lyria-3-pro-preview,lyria-3.5,lyria-3-clip-preview"; fi
           if [ -z "$PROMPTS" ]; then PROMPTS="Dark trap, 140 BPM, F minor, heavy 808 bass, female vocal, English lyrics, moody hook, full song with verse and chorus|Тёмный трэп, 140 BPM, фа минор, тяжёлый 808, женский вокал, русский текст, мрачный хук, куплет и припев"; fi
-          python3 tools/lyria_gen.py --out /tmp/ly --backend "$BACKEND" --prompts "$PROMPTS" --models "$MODELS" --n "$N" 2>&1 | tee /tmp/ly/run.log
+          PF=(); [ -s /tmp/lyr.txt ] && PF=(--prompt-file /tmp/lyr.txt)
+          python3 tools/lyria_gen.py --out /tmp/ly --backend "$BACKEND" --prompts "$PROMPTS" "${PF[@]}" --models "$MODELS" --n "$N" 2>&1 | tee /tmp/ly/run.log
       - name: Шифрование и выдача
         if: always()
         run: |
