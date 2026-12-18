@@ -7,7 +7,7 @@ body.simple [data-tab="fx"], body.simple [data-tab="teach"], body.simple #lyrWra
 </style></head><body>
 <title>Трек Студия</title>
 <!-- TS-OTA -->
-<meta name="ts-version" content="62">
+<meta name="ts-version" content="63">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
@@ -13952,19 +13952,20 @@ void main(){
       const ctr = o.counter != null ? o.counter : (parseInt(ls('ts_nc_n', '0'), 10) || 0); if (o.counter == null) ss('ts_nc_n', String(ctr + 1));
       let hist = []; try { hist = JSON.parse(ls('ts_nc_hist', '[]')); } catch (e) { }
       const f = o.photoFile !== undefined ? o.photoFile : (S.photoFile || clipPhoto()); let photo = null, photoSrc = null;
-      const hasPh = !!o.liveFile || ls('ts_limg', '0') === '1', pm = o.pmode || ($('#ncPMode') ? $('#ncPMode').value : 'p2w'), mode0 = o.mode || (hasPh && !o.noPhoto ? (pm === 'world' ? 'atmo' : pm) : ($('#ncMode') ? $('#ncMode').value : 'atmo')), live = (mode0 === 'live' || mode0 === 'p2w') ? await prepLive(NC, o) : null, ref = (mode0 === 'horror' || mode0 === 'live') ? null : (o.ref !== undefined ? o.ref : await ensureRef(NC));
+      const hasPh = !!o.liveFile || ls('ts_limg', '0') === '1', pm = o.pmode || ($('#ncPMode') ? $('#ncPMode').value : 'p2w'), mode0 = o.mode || (hasPh && !o.noPhoto ? ((pm === 'world' || pm === 'p2w') ? 'pw' : pm) : ($('#ncMode') ? $('#ncMode').value : 'atmo')), live = (mode0 === 'live' || mode0 === 'p2w' || mode0 === 'pw') ? await prepLive(NC, o) : null, ref = (mode0 === 'horror' || mode0 === 'live') ? null : (o.ref !== undefined ? o.ref : await ensureRef(NC));
       if (f) { msg('Фото (локально)…'); photo = await createImageBitmap(f); photoSrc = await NC.photoFrom(f); }
       const title = o.title !== undefined ? o.title : (typeof CLOUD !== 'undefined' && CLOUD.own ? '' : '');
-      const P = NC.plan({ ev, seed: o.seed != null ? o.seed : (typeof CLOUD !== 'undefined' && CLOUD.seed) || ev.seed, counter: ctr, hist, L: o.L || parseInt($('#ncLen').value, 10) || 15, style: o.style || $('#ncStyle').value, mode: mode0, edit: o.edit || ($('#ncEdit') ? $('#ncEdit').value : 'auto'), cam: o.cam || ($('#ncCam') ? $('#ncCam').value : 'fps'), hand: o.hand || ($('#ncHand') ? $('#ncHand').value : 'none'), xhair: o.xhair !== undefined ? o.xhair : ($('#ncXh') ? $('#ncXh').checked : false), ov: o.ov !== undefined ? o.ov : $('#ncOv').checked, ref, live, title: o.title || (window.tsWeirdTitle ? window.tsWeirdTitle(o.seed != null ? o.seed : (typeof CLOUD !== 'undefined' && CLOUD.seed) || ev.seed || 1, 'dark horror') : ''), photo, photoSrc });
+      if (mode0 === 'pw') { try { await load('photoworld.js'); } catch (e) { } }
+      const P = NC.plan({ ev, seed: o.seed != null ? o.seed : (typeof CLOUD !== 'undefined' && CLOUD.seed) || ev.seed, counter: ctr, hist, pmode: pm, L: o.L || parseInt($('#ncLen').value, 10) || 15, style: o.style || $('#ncStyle').value, mode: mode0, edit: o.edit || ($('#ncEdit') ? $('#ncEdit').value : 'auto'), cam: o.cam || ($('#ncCam') ? $('#ncCam').value : 'fps'), hand: o.hand || ($('#ncHand') ? $('#ncHand').value : 'none'), xhair: o.xhair !== undefined ? o.xhair : ($('#ncXh') ? $('#ncXh').checked : false), ov: o.ov !== undefined ? o.ov : $('#ncOv').checked, ref, live, title: o.title || (window.tsWeirdTitle ? window.tsWeirdTitle(o.seed != null ? o.seed : (typeof CLOUD !== 'undefined' && CLOUD.seed) || ev.seed || 1, 'dark horror') : ''), photo, photoSrc });
       ss('ts_nc_hist', JSON.stringify(NC.histPush(P, hist)));
       const aud = NC.audioWindow(buf, P);
       msg('Рисую кадры…');
       const r = await NC.export(P, aud, { onProgress: (p) => msg('Рендер клипа ' + Math.round(p * 100) + '%' + (S.cancel ? '' : '')), cancel: () => S.cancel });
       r.plan = P.info; r.sec = (performance.now() - t0) / 1000; S.lastPlan = P;
       if (S.url) URL.revokeObjectURL(S.url); S.blob = r.blob; S.url = URL.createObjectURL(r.blob);
-      S.name = clean(o.name || ((P.mode === 'live' ? 'Live photo ' : P.p2w ? 'Photo walk ' : P.mode === 'atmo' ? 'Atmosphere clip ' : 'Horror clip ') + (P.title || P.info.world || P.baseSeed))) + '.' + r.ext;
+      S.name = clean(o.name || ((P.mode === 'live' ? 'Live photo ' : (P.p2w || P.mode === 'pw') ? 'Photo walk ' : P.mode === 'atmo' ? 'Atmosphere clip ' : 'Horror clip ') + (P.title || P.info.world || P.baseSeed))) + '.' + r.ext;
       const v = $('#ncVid'); v.src = S.url; v.hidden = false; $('#ncAct').hidden = false;
-      if (P.mode === 'live' || P.p2w) { const dd = $('#ncDepth'); if (dd) dd.textContent = depthTxt(live.info); msg('Готово: ' + (P.p2w ? 'живое фото → проход' + (P.p2w.fb ? ' (мир — ближайшая локация в палитре фото)' : '') : 'живое фото') + ' · ' + depthTxt(live.info) + (live.info.err ? ' [модель не запустилась: ' + live.info.err.slice(0, 60) + ']' : '') + ' · ' + r.ext.toUpperCase() + ' · ' + (r.blob.size / 1048576).toFixed(1) + ' МБ · ' + Math.round(r.renderMs / 1000) + ' с'); return r; }
+      if (P.mode === 'live' || P.p2w || P.mode === 'pw') { const dd = $('#ncDepth'); if (dd) dd.textContent = depthTxt(live.info); msg('Готово: ' + (P.mode === 'pw' ? (P.pw.hyb ? 'живое фото → проход' : 'мир по фото') + ' (геометрия из глубины, ' + P.info.pw.planes.join('/') + ')' : P.p2w ? 'живое фото → проход' + (P.p2w.fb ? ' (мир — ближайшая локация в палитре фото)' : '') : 'живое фото') + ' · ' + depthTxt(live.info) + (live.info.err ? ' [модель не запустилась: ' + live.info.err.slice(0, 60) + ']' : '') + ' · ' + r.ext.toUpperCase() + ' · ' + (r.blob.size / 1048576).toFixed(1) + ' МБ · ' + Math.round(r.renderMs / 1000) + ' с'); return r; }
       msg('Готово: ' + P.info.world + (P.info.ref ? ' (по картинке: ' + P.info.ref.desc + ')' : '') + ' · ' + (P.mode === 'atmo' ? P.info.aspect + ' · ' + (P.info.edit === 'beat' ? 'нарезка' : 'один план') : (P.info.style === 'pixel' ? 'пиксель' : 'low-poly')) + ' · ' + r.ext.toUpperCase() + ' · ' + (r.blob.size / 1048576).toFixed(1) + ' МБ · ' + Math.round(r.renderMs / 1000) + ' с' + (r.realtime ? ' (запись в реальном времени)' : ''));
       return r;
     } catch (e) {

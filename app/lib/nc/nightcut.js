@@ -1824,6 +1824,7 @@ function sigOf(t){return t.unique+'|'+t.finger;}
 /* план клипа: сеттинг от сида трека + счётчика; история недавних */
 NC.plan=function(o){
  if(o.mode==='live'&&NC.live)return NC.live.plan(o);
+ if(o.mode==='pw'){if(NC.pw&&o.live&&o.live.raw&&o.live.info&&o.live.info.src==='model')return NC.pw.plan(o);o=Object.assign({},o,{mode:o.pmode==='world'?'atmo':'p2w'});} // (v58) нет глубины -> запасной путь: эвристический sceneFromImage
  if(o.mode==='p2w')return p2wPlan(o);
  if((o.mode||'atmo')!=='horror')return atmoTop(o);
  const ev=o.ev||{},Lreq=[15,30,60].includes(o.L)?o.L:15,W=pickWindow(ev,Lreq),L=Math.round(W.L*FPS)/FPS;
@@ -3432,7 +3433,7 @@ function sc0Pose(P){const W=P.p2w;if(W.fb)return {at:[0,1.65,0],dir:[0,0,1],righ
 NC.p2wPose=(P,t)=>{const A=P.atmo;if(!A.mesh){A.camO=sc0Pose(P);atmoFrame(P,0);}return p2wPose(P,t);};
 /* ---------- кадр клипа ---------- */
 NC.frame=function(P,t){
- t=clamp(t,0,P.L);if(P.mode==='live')return NC.live.frame(P,t);if(P.mode==='atmo')return P.p2w?p2wFrame(P,t):atmoFrame(P,t); HBL=blendAt(P,t);const S0=sync(P,t);HK=S0.k||0;
+ t=clamp(t,0,P.L);if(P.mode==='pw')return NC.pw.frame(P,t);if(P.mode==='live')return NC.live.frame(P,t);if(P.mode==='atmo')return P.p2w?p2wFrame(P,t):atmoFrame(P,t); HBL=blendAt(P,t);const S0=sync(P,t);HK=S0.k||0;
  const act=actAt(P,t);P._cutAge=(act&&t>=P.PI&&act.a>0)?t-act.a:undefined;
  let base;
  if(t<P.PI&&P.photo){photoFrame(P,t,t);base=WK;}
@@ -3446,14 +3447,14 @@ NC.frame=function(P,t){
  const fi=1-sstep(0,.25,t),fo=sstep(P.L-.3,P.L,t);const fd=Math.max(fi,fo*.9);if(fd>0){fx.fillStyle='rgba(2,2,4,'+fd+')';fx.fillRect(0,0,FW,FH);}
  return F;
 };
-NC.metrics=function(P,t){if(P.mode==='live')return NC.live.metrics(P,t);if(P.mode==='atmo'){const sh=P.shots.filter(x=>t>=x.a).length-1;return {k:envHits(P.kick,t,.09,.3),s:envHits(P.snare,t,.09,.3),b:bassGate(P.b808,t),dark:0,sil:0,act:sh,hook:t>=P.hookT&&t<P.hookT+4};}const S=sync(P,t),A=atmos(P,t);return {k:S.k,s:S.s,b:S.b,dark:A.dark,sil:A.sil,act:P.acts.indexOf(actAt(P,t)),hook:actAt(P,t).hook};};
+NC.metrics=function(P,t){if(P.mode==='pw')return NC.pw.metrics(P,t);if(P.mode==='live')return NC.live.metrics(P,t);if(P.mode==='atmo'){const sh=P.shots.filter(x=>t>=x.a).length-1;return {k:envHits(P.kick,t,.09,.3),s:envHits(P.snare,t,.09,.3),b:bassGate(P.b808,t),dark:0,sil:0,act:sh,hook:t>=P.hookT&&t<P.hookT+4};}const S=sync(P,t),A=atmos(P,t);return {k:S.k,s:S.s,b:S.b,dark:A.dark,sil:A.sil,act:P.acts.indexOf(actAt(P,t)),hook:actAt(P,t).hook};};
 NC.canvas=F;
 NC._h={F,FW,FH,FPS,pickWindow,envHits,bassGate,hash,rng,clamp,sstep}; // для livephoto.js (v52)
 NC.route=(P)=>{const A=P.atmo;if(!A.mesh)NC.frame(P,.5);return a3route(P);};NC.near=(P,x,z)=>a3near(a3route(P).O,x,z);
 NC.matStat=(P)=>{const A=P.atmo;if(!A.mesh)NC.frame(P,.5);const a=A.mesh.main,h={};for(let i=0;i+29<a.length;i+=30){const ys=[a[i+1],a[i+11],a[i+21]];if(Math.max(...ys)<.6||Math.min(...ys)>1.9)continue;const m=a[i+9],w=Math.max(Math.abs(a[i]-a[i+10]),Math.abs(a[i]-a[i+20]),Math.abs(a[i+2]-a[i+12]),Math.abs(a[i+2]-a[i+22]));const k=m+(w<.2?'s':w<1?'m':'L');h[k]=(h[k]||0)+1;}return h;};
-NC.cam=(P,t)=>{if(P.mode!=='atmo')return null;if(P.p2w)return NC.p2wPose(P,t);const A=P.atmo;if(!A.mesh)NC.frame(P,.5);return a3cam(P,A.shots[0],t,A.ww,A.hh,A.fov,A.fov*A.ww/A.hh);};
+NC.cam=(P,t)=>{if(P.mode==='pw')return NC.pw.poseAt(P,t);if(P.mode!=='atmo')return null;if(P.p2w)return NC.p2wPose(P,t);const A=P.atmo;if(!A.mesh)NC.frame(P,.5);return a3cam(P,A.shots[0],t,A.ww,A.hh,A.fov,A.fov*A.ww/A.hh);};
 NC.fps=(P)=>{if(P.mode!=='atmo'||!P.atmo.fpsCfg)return null;const A=P.atmo;if(!A.mesh)NC.frame(P,.5);const F=a3fpsSim(P);return {F,gaze:a3fpsGaze(P,A.walk.zs+A.shots[0].zoff),zb:A.walk.zs+A.shots[0].zoff,pose:(t)=>a3fpsPoseAt(P,t,A.walk.zs+A.shots[0].zoff),head:(t)=>a3fpsHead(P,t,A.walk.zs+A.shots[0].zoff)};};
-NC.pathHits=(P,r=.35)=>{if(P.mode!=='atmo')return null;const A=P.atmo;if(P.p2w&&!A.mesh)NC.p2wPose(P,0);if(!A.mesh)NC.frame(P,.5);const R=a3route(P);if(R.flat)return {hits:0,n:0,minD:99,flat:true};let hits=0,n=0,mn=99,first=null;for(let t=0;t<=P.L;t+=1/30){const c=NC.cam(P,t),z=c.at[2]-A.shots[0].zoff,d=a3near(R.O,c.at[0],z);n++;if(d<r){hits++;if(!first)first={t:+t.toFixed(2),x:+c.at[0].toFixed(2),z:+z.toFixed(2)};}if(d<mn)mn=d;}return {hits,n,minD:mn,ok:R.ok,first};};
+NC.pathHits=(P,r=.35)=>{if(P.mode==='pw')return NC.pw.pathHits(P,r);if(P.mode!=='atmo')return null;const A=P.atmo;if(P.p2w&&!A.mesh)NC.p2wPose(P,0);if(!A.mesh)NC.frame(P,.5);const R=a3route(P);if(R.flat)return {hits:0,n:0,minD:99,flat:true};let hits=0,n=0,mn=99,first=null;for(let t=0;t<=P.L;t+=1/30){const c=NC.cam(P,t),z=c.at[2]-A.shots[0].zoff,d=a3near(R.O,c.at[0],z);n++;if(d<r){hits++;if(!first)first={t:+t.toFixed(2),x:+c.at[0].toFixed(2),z:+z.toFixed(2)};}if(d<mn)mn=d;}return {hits,n,minD:mn,ok:R.ok,first};};
 NC.stats=P=>P.mode==='atmo'?a3stats(P.atmo):null;
 NC.hTris=(seed,loc)=>{const t=loc===13?buildMix(seed,1,0,null,'auto',{}):buildFrontier(seed,loc,1,0,null,'auto');return meshesFrontier(t).length/30;};
 NC.aTris=(P)=>{const m=P.atmo.mesh||a3build(P.atmo.S);return {tris:(m.main.length+m.mainA.length)/30+(m.int.length+m.intA.length)/30,objs:m.objs,tile:m.per?3:1};};

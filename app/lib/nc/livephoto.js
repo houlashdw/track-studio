@@ -104,9 +104,9 @@ function lightMap(crop) {
 
 /* ---------- prepare: фото -> всё нужное для рендера ---------- */
 async function prepare(src, o) {
-  o = o || {}; const st = { src: 'fallback', bytes: 0, net: false }, T0 = performance.now(), crop = cropCover(src, FW, FH); let dep = null, err = null;
+  o = o || {}; const st = { src: 'fallback', bytes: 0, net: false }, T0 = performance.now(), crop = cropCover(src, FW, FH); let dep = null, err = null, rawD = null;
   if (!o.noModel && typeof WebAssembly !== 'undefined') {
-    try { const d = await depthModel(crop, st); dep = { d: normDepth(d), w: MW, h: MH }; st.src = 'model'; } catch (e) { err = String((e && e.message) || e); DM.err = err; DM.sess = null; }
+    try { const d = await depthModel(crop, st); dep = { d: normDepth(d), w: MW, h: MH }; rawD = { d, w: MW, h: MH }; st.src = 'model'; } catch (e) { err = String((e && e.message) || e); DM.err = err; DM.sess = null; }
   }
   if (!dep) { const f = depthFallback(crop); dep = { d: normDepth(f.d), w: f.w, h: f.h }; }
   st.err = err; st.depthMs = Math.round(performance.now() - T0);
@@ -124,7 +124,7 @@ async function prepare(src, o) {
   const dc = document.createElement('canvas'); dc.width = GW; dc.height = GH; const dg = dc.getContext('2d'), di = dg.createImageData(GW, GH); for (let i = 0; i < GW * GH; i++) { const v = Math.round(gs[i] * 255); di.data[i * 4] = di.data[i * 4 + 1] = di.data[i * 4 + 2] = v; di.data[i * 4 + 3] = 255; } dg.putImageData(di, 0, 0);
   const id = (hash((src.naturalWidth || src.width) + 'x' + (src.naturalHeight || src.height) + ':' + Array.from(gs.subarray(0, 4000)).map((v) => Math.round(v * 99)).join('')) >>> 0).toString(36);
   DM.last = { src: st.src, ms: st.depthMs };
-  return { id, tone, crop, grid: gs, gw: GW, gh: GH, plate: { data: pdat, w: 90, h: 160 }, lights: lm, depthCanvas: dc, info: { src: st.src, ms: st.depthMs, runMs: st.runMs || 0, loadMs: st.loadMs || 0, ortMs: st.ortMs || 0, modelMB: st.modelMB || 0, bytes: st.bytes, net: st.net, err, spots: lm.n } };
+  return { id, tone, crop, raw: rawD, grid: gs, gw: GW, gh: GH, plate: { data: pdat, w: 90, h: 160 }, lights: lm, depthCanvas: dc, info: { src: st.src, ms: st.depthMs, runMs: st.runMs || 0, loadMs: st.loadMs || 0, ortMs: st.ortMs || 0, modelMB: st.modelMB || 0, bytes: st.bytes, net: st.net, err, spots: lm.n } };
 }
 
 /* ---------- план ---------- */
