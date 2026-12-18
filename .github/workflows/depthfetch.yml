@@ -1,0 +1,34 @@
+name: depthfetch
+# Depth Anything V2 Small (Apache-2.0) ONNX с Hugging Face -> релиз depth-models (сессия не ходит на HF)
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.11' }
+      - name: Скачать и проверить лицензию
+        run: |
+          pip install -q huggingface_hub
+          python - <<'PY'
+          from huggingface_hub import snapshot_download, model_info
+          import hashlib, os, json
+          for rid in ['onnx-community/depth-anything-v2-small','depth-anything/Depth-Anything-V2-Small-hf']:
+              i = model_info(rid); print(rid, 'license:', i.card_data.get('license') if i.card_data else None, 'sha', i.sha)
+          p = snapshot_download('onnx-community/depth-anything-v2-small', local_dir='m', allow_patterns=['onnx/*','README.md','config.json','preprocessor_config.json','LICENSE*'])
+          for r, d, fs in os.walk(p):
+              for f in fs:
+                  fp = os.path.join(r, f); h = hashlib.sha256(open(fp,'rb').read()).hexdigest()
+                  print(os.path.getsize(fp), h[:16], fp)
+          PY
+          head -40 m/README.md
+          mkdir -p out && cp m/onnx/* out/ && cp m/README.md out/MODEL_README.md && cp m/preprocessor_config.json out/ 2>/dev/null || true
+          (cd out && sha256sum * > SHA256SUMS)
+      - name: Релиз depth-models
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          cd out
+          gh release delete depth-models -y -R ${{ github.repository }} 2>/dev/null || true
+          gh release create depth-models -R ${{ github.repository }} -t "depth models" -n "Depth Anything V2 Small ONNX (Apache-2.0)" $(ls | tr '\n' ' ')
