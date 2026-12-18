@@ -148,11 +148,11 @@ def main():
             fr6 = [dec(x) for x in pg.evaluate(JS_FR, [Lq * .25 + i / 30 for i in range(4)] + [Lq * .6 + i / 30 for i in range(4)])]; dd = [np.abs(fr6[i + 1] - fr6[i]).mean() for i in range(3)] + [np.abs(fr6[5 + i] - fr6[4 + i]).mean() for i in range(3)]
             check(f'{Lq} с: один план, камера непрерывна (шаг за кадр мал, u монотонно), без скачков кадров', st['shots'] == 1 and st['mono'] and st['mx'] < .02 and max(dd) < 8, f"шагов {st['shots']}, макс шаг {st['mx']:.4f}, ход z до {st['zmax']:.2f} -> {st['zend']:.2f}, разность кадров {max(dd):.1f}")
         # ---------- 11. UI + клип ----------
-        UIinit = pg.evaluate("""()=>{const m=document.getElementById('ncMode'),p=document.getElementById('ncPhoto'),w=document.getElementById('ncWorld');return {opts:[...m.options].map(o=>o.value),photo:p&&p.textContent,world:w&&w.textContent}}""")
-        check('UI: режим «Живое фото» есть; кнопка фото = живое фото; процедурный мир отдельной кнопкой', 'live' in UIinit['opts'] and UIinit['photo'] == 'Живое фото' and 'Процедурный' in UIinit['world'], UIinit)
-        pg.set_input_files('#ncFile', IMG); pg.wait_for_timeout(800)
-        ui = pg.evaluate("""()=>({mode:document.getElementById('ncMode').value,ls:localStorage.getItem('ts_ncm'),limg:localStorage.getItem('ts_limg'),clr:!document.getElementById('ncClear').hidden,msg:document.getElementById('ncMsg').textContent})""")
-        check('UI: загрузка фото сразу включает «Живое фото» (режим, флаг, кнопка убрать)', ui['mode'] == 'live' and ui['limg'] == '1' and ui['clr'], ui)
+        UIinit = pg.evaluate("""()=>{const m=document.getElementById('ncMode'),p=document.getElementById('ncPhoto'),q=document.getElementById('ncPMode');return {opts:[...m.options].map(o=>o.value),photo:p&&p.textContent,pm:q?[...q.options].map(o=>o.value):[],world:!!document.getElementById('ncWorld')}}""")
+        check('UI (v55): одна кнопка «Фото», переключатель «Фото: Живое → проход / Только живое / Только мир», отдельной кнопки мира нет', UIinit['photo'] == 'Фото' and UIinit['pm'] == ['p2w', 'live', 'world'] and 'live' not in UIinit['opts'] and not UIinit['world'], UIinit)
+        pg.set_input_files('#ncFile', IMG); pg.wait_for_timeout(3500)
+        ui = pg.evaluate("""()=>({mode:document.getElementById('ncPMode').value,ls:localStorage.getItem('ts_ncm'),prow:!document.getElementById('ncPRow').hidden,wimg:localStorage.getItem('ts_wimg'),limg:localStorage.getItem('ts_limg'),clr:!document.getElementById('ncClear').hidden,msg:document.getElementById('ncMsg').textContent})""")
+        check('UI (v55): загрузка фото = живое фото + мир по картинке, режим по умолчанию «Живое → проход»', ui['mode'] == 'p2w' and ui['limg'] == '1' and ui['wimg'] == '1' and ui['clr'] and ui['prow'], ui)
         pg.evaluate("async()=>{const r=await TSL.generate('dark phonk',{seed:101,noStore:true});window.__pcm={l:r.L,r:r.R,sr:r.sr};}")
         t0 = time.time(); r = pg.evaluate("""async(args)=>{const ev=TSL.lastEvents;const o=await TSNC.make({mode:'live',ev,pcm:window.__pcm,seed:101,counter:0,L:15,name:'livetest',ov:false});if(!o)return {fail:document.getElementById('ncMsg').textContent};
             const buf=new Uint8Array(await o.blob.arrayBuffer());let t='';for(let i=0;i<buf.length;i+=32768)t+=String.fromCharCode.apply(null,buf.subarray(i,i+32768));
@@ -172,8 +172,8 @@ def main():
         pg.evaluate("document.getElementById('ncClear').click()"); pg.wait_for_timeout(300); ui2 = pg.evaluate("()=>({limg:localStorage.getItem('ts_limg'),mode:document.getElementById('ncMode').value})")
         check('UI: «Убрать фото» чистит и возвращает режим «Атмосфера»', ui2['limg'] == '0' and ui2['mode'] == 'atmo', ui2)
         # процедурный мир отдельно: режим атмосфера по-прежнему принимает «мир по картинке»
-        pg.set_input_files('#ncWFile', IMG); pg.wait_for_timeout(1500); wm = pg.evaluate("()=>({w:localStorage.getItem('ts_wimg'),t:document.getElementById('ncWTxt').textContent,m:document.getElementById('ncMode').value})")
-        check('«Процедурный мир по картинке» работает отдельно и не включает живое фото', wm['w'] == '1' and wm['m'] == 'atmo' and 'улица' in wm['t'], wm)
+        pg.set_input_files('#ncFile', IMG); pg.wait_for_timeout(1500); wm = pg.evaluate("()=>({w:localStorage.getItem('ts_wimg'),t:document.getElementById('ncWTxt').textContent,m:document.getElementById('ncMode').value})")
+        check('после «Убрать» и новой загрузки мир по картинке разобран (строка «понял»)', wm['w'] == '1' and wm['m'] == 'atmo' and 'понял' in wm['t'], wm)
         check('ошибок страницы нет', not pg.errs and not pgf.errs, (pg.errs + pgf.errs)[:3])
         b.close()
     print(f'\n{sum(res)}/{len(res)} OK, {time.time() - t_all:.0f} с'); sys.exit(0 if all(res) else 1)
