@@ -280,6 +280,93 @@
     const pk = bankPick(ev, o); if (!pk) return null; try { return { pk, bm: await bankImg(pk.it.f) }; } catch (e) { return null; }
   }
   async function bankDraw(cv, ev, o) { const l = await bankLoad(ev, o); return l ? bankPaint(cv, l.bm, l.pk, o || {}, ev) : null; }
+  /* ---------- обложка из кадра клипа (v47): кадр 3D-сцены «Атмосферы» → рисованный вид ----------
+     Свой стилизатор (без моделей): размытие-«заливка» → DoG-контур тушью с неровностью → постеризация в палитру трека →
+     заливка по стилю (гуашь / акварель / линогравюра / манга-растр / пиксель) → бумага, статичное зерно, виньетка. Всё детерминировано от сида+варианта. */
+  const FSTYLES = ['gouache', 'watercolor', 'linocut', 'manga', 'pixel'];
+  const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+  function boxBlur(a, w, h, r) {
+    const t = new Float32Array(a.length), o = new Float32Array(a.length), k = 1 / (2 * r + 1);
+    for (let y = 0; y < h; y++) { const b = y * w; let s = 0; for (let x = -r; x <= r; x++) s += a[b + clamp(x, 0, w - 1)]; for (let x = 0; x < w; x++) { t[b + x] = s * k; s += a[b + Math.min(w - 1, x + r + 1)] - a[b + Math.max(0, x - r)]; } }
+    for (let x = 0; x < w; x++) { let s = 0; for (let y = -r; y <= r; y++) s += t[clamp(y, 0, h - 1) * w + x]; for (let y = 0; y < h; y++) { o[y * w + x] = s * k; s += t[Math.min(h - 1, y + r + 1) * w + x] - t[Math.max(0, y - r) * w + x]; } }
+    return o;
+  }
+  function frameScore(c) {   /* детальность/яркость кадра: энтропия яркости, плотность краёв, средняя яркость, доля чёрного */
+    const sw = 96, sh = Math.max(8, Math.round(96 * c.height / c.width)), t = document.createElement('canvas'); t.width = sw; t.height = sh;
+    const g = t.getContext('2d', { willReadFrequently: true }); g.drawImage(c, 0, 0, sw, sh); const d = g.getImageData(0, 0, sw, sh).data, L = new Float32Array(sw * sh), bins = new Float32Array(32);
+    let m = 0, dk = 0; for (let i = 0; i < L.length; i++) { const l = (.3 * d[i * 4] + .59 * d[i * 4 + 1] + .11 * d[i * 4 + 2]) / 255; L[i] = l; m += l; if (l < .05) dk++; bins[Math.min(31, Math.floor(l * 32))]++; }
+    m /= L.length; dk /= L.length; let ent = 0; for (const b of bins) if (b) { const p = b / L.length; ent -= p * Math.log2(p); }
+    let ed = 0; for (let y = 1; y < sh - 1; y++)for (let x = 1; x < sw - 1; x++) { const i = y * sw + x; ed += Math.abs(L[i + 1] - L[i - 1]) + Math.abs(L[i + sw] - L[i - sw]); } ed /= (sw - 2) * (sh - 2);
+    const ok = dk < .62 && m > .045 && ent > 1.8 && ed > .012, score = (ok ? 1 : 0) + .45 * ent / 5 + .4 * Math.min(1, ed / .12) + .15 * (1 - Math.min(1, Math.abs(m - .34) / .34));
+    return { mean: m, ent, edge: ed, dark: dk, ok, score };
+  }
+  function drawFrame(cv, src, ev, o) {
+    o = o || {}; const t0 = performance.now(), tall = o.tall === true, W = o.w || 1080, H = o.h || (tall ? 1920 : 1080);
+    const F = feat(ev), seed = o.seed != null ? o.seed : ((ev && ev.seed) || 1), vr = o.variant | 0, r = rng(hash('cfr' + seed + ':' + vr));
+    const dark = F.mood === 'dark' || F.brightness < .4, P = palette(F, o.pal || (window.NC_LAST && o.useClip ? window.NC_LAST.pal : null), r, dark);
+    { const lum = (c) => (.3 * c[0] + .59 * c[1] + .11 * c[2]) / 255, lift = (c, mn) => { const l = lum(c); if (l >= mn) return c; const k = (mn - l) / Math.max(.05, 1 - l); return c.map((v) => lerp(v, 255, k)); };
+      P.ramp = [P.ramp[0], lift(P.ramp[1], .14), lift(P.ramp[2], .3), lift(P.ramp[3], .52), lift(P.ramp[4], .78)]; }   /* кадры ночных сцен темны: поднимаем средние/светлые ступени, чёрная тушь остаётся */
+    P.paperL = P.ramp[4].map((v, i) => lerp(v, P.paper[i], .25)); P.paperM = P.paper.map((v, i) => lerp(v, P.paperL[i], .45)); P.dens = F.dens;
+    const sw = { gouache: 1 + (F.mood === 'dream' ? 1.2 : 0), watercolor: .7 + (F.mood === 'dream' ? 1.6 : 0) + (F.pr === 'lofi' || F.pr === 'ambient' ? .8 : 0), linocut: .9 + (F.aggr > .5 ? 1.3 : 0), manga: .8 + (F.aggr > .6 ? 1 : 0) + (F.brightness > .6 ? .5 : 0), pixel: .6 + (F.glitch > .4 ? 1 : 0) + (F.pr === 'jump' ? .8 : 0) };
+    let style = o.style && FSTYLES.includes(o.style) ? o.style : null; if (!style) { let s = 0; for (const k of FSTYLES) s += sw[k]; let q = r() * s; style = 'gouache'; for (const k of FSTYLES) { q -= sw[k]; if (q <= 0) { style = k; break; } } }
+    const ww = Math.round(W / 2), wh = Math.round(H / 2), T = noiseTable(hash('fn' + seed + ':' + vr)), ramp = P.ramp;
+    // кроп источника под формат (центр + сдвиг по варианту для 9:16)
+    const sa = src.width / src.height, ta = W / H; let cw = src.width, ch = src.height; if (sa > ta) cw = Math.round(src.height * ta); else ch = Math.round(src.width / ta);
+    const cx = Math.round((src.width - cw) * (tall ? (.5 + (r() - .5) * .5) : .5)), cy = Math.round((src.height - ch) * .5);
+    const wc = document.createElement('canvas'); wc.width = ww; wc.height = wh; const wg = wc.getContext('2d', { willReadFrequently: true }); wg.imageSmoothingQuality = 'high'; wg.drawImage(src, cx, cy, cw, ch, 0, 0, ww, wh);
+    const id = wg.getImageData(0, 0, ww, wh), d = id.data, n = ww * wh, R = new Float32Array(n), G = new Float32Array(n), B = new Float32Array(n);
+    for (let i = 0; i < n; i++) { R[i] = d[i * 4] / 255; G[i] = d[i * 4 + 1] / 255; B[i] = d[i * 4 + 2] / 255; }
+    const rs = style === 'watercolor' ? 3 : style === 'pixel' ? 1 : 2, Rb = boxBlur(boxBlur(R, ww, wh, rs), ww, wh, rs), Gb = boxBlur(boxBlur(G, ww, wh, rs), ww, wh, rs), Bb = boxBlur(boxBlur(B, ww, wh, rs), ww, wh, rs);
+    const L = new Float32Array(n); for (let i = 0; i < n; i++) L[i] = .3 * Rb[i] + .59 * Gb[i] + .11 * Bb[i];
+    // растяжка тона по перцентилям
+    const hs = new Uint32Array(256); for (let i = 0; i < n; i++) hs[Math.min(255, L[i] * 255 | 0)]++; let acc = 0, lo = 0, hi = 255; for (let i = 0; i < 256; i++) { acc += hs[i]; if (acc < n * .03) lo = i; if (acc < n * .985) hi = i; } lo /= 255; hi = Math.max(lo + .1, hi / 255);
+    const TN = new Float32Array(n); for (let i = 0; i < n; i++) TN[i] = Math.pow(clamp((L[i] - lo) / (hi - lo), 0, 1), .8 + .25 * (1 - F.brightness));
+    // контур: DoG (толщина от сида)
+    const r1 = 1 + (r() < .5 ? 0 : 1), thick = r1 === 1 ? 1 : 1.5, e1 = boxBlur(L, ww, wh, r1), e2 = boxBlur(L, ww, wh, r1 * 3 + 1), th = (style === 'linocut' ? .02 : style === 'watercolor' ? .02 : .016) * (1.25 - .35 * thick / 1.5), wob = style === 'pixel' ? 0 : (style === 'linocut' ? 2.6 : 1.8);
+    const ramp3 = (t, o3) => { const q = clamp(t, 0, 1) * 4, k = Math.min(3, q | 0), f = q - k, a = ramp[k], b = ramp[k + 1]; o3[0] = a[0] + (b[0] - a[0]) * f; o3[1] = a[1] + (b[1] - a[1]) * f; o3[2] = a[2] + (b[2] - a[2]) * f; };
+    const rgb = [0, 0, 0], out = id.data, ink0 = ramp[0], ia = { gouache: .85, watercolor: .5, linocut: 1, manga: 1, pixel: .7 }[style];
+    const bayer = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5], cell = 6, pe = style === 'pixel' ? new Float32Array(n) : null;
+    if (style === 'pixel') { // блоки cell×cell: средний тон
+      for (let by = 0; by < wh; by += cell)for (let bx = 0; bx < ww; bx += cell) { let s = 0, c = 0, ed = 0; for (let y = by; y < Math.min(wh, by + cell); y++)for (let x = bx; x < Math.min(ww, bx + cell); x++) { const i = y * ww + x; s += TN[i]; ed += Math.abs(e1[i] - e2[i]); c++; } s /= c; ed /= c; for (let y = by; y < Math.min(wh, by + cell); y++)for (let x = bx; x < Math.min(ww, bx + cell); x++) { const i = y * ww + x; pe[i] = ed > th * 1.3 ? 1 : 0; L[i] = s; } }
+    }
+    for (let y = 0; y < wh; y++) for (let x = 0; x < ww; x++) {
+      const i = y * ww + x; let tn = style === 'pixel' ? L[i] : TN[i];
+      const ox = wob ? Math.round((vnoise(T, x / 17, y / 17) - .5) * 2 * wob) : 0, oy = wob ? Math.round((vnoise(T, x / 17 + 40, y / 17 + 40) - .5) * 2 * wob) : 0, j = clamp(y + oy, 0, wh - 1) * ww + clamp(x + ox, 0, ww - 1), e = e1[j] - e2[j];
+      let ink = style === 'pixel' ? pe[i] : Math.max(smooth(th, th * 2.6, -e), .55 * smooth(th * 1.3, th * 3, e));
+      let cr, cg, cb; const ofr = R[i], ofg = G[i], ofb = B[i];
+      if (style === 'gouache') { const q = tn * 4, k = Math.floor(q), f = q - k, t2 = (k + smooth(.38, .62, f)) / 4 + (vnoise(T, x / 5, y / 2.5) - .5) * .05; ramp3(t2, rgb); cr = rgb[0] * .78 + ofr * 255 * .22; cg = rgb[1] * .78 + ofg * 255 * .22; cb = rgb[2] * .78 + ofb * 255 * .22; }
+      else if (style === 'watercolor') { const wsh = (vnoise(T, x / 40, y / 40) - .5) * .14, q = (tn + wsh) * 6, k = Math.floor(q), f = q - k, t2 = (k + smooth(.15, .85, f)) / 6; ramp3(t2, rgb); const pool = 1 - .16 * vnoise(T, x / 3, y / 3) - .08 * Math.max(0, vnoise(T, x / 9 + 7, y / 9) - .55); cr = (rgb[0] * .6 + ofr * 255 * .4) * pool; cg = (rgb[1] * .6 + ofg * 255 * .4) * pool; cb = (rgb[2] * .6 + ofb * 255 * .4) * pool; }
+      else if (style === 'linocut') {
+        const nz = (vnoise(T, x / 4, y / 4) - .5) * .12, t3 = tn + nz; let c;
+        if (t3 < .2) c = ramp[0]; else if (t3 > .62) c = ramp[4]; else { const ln = Math.sin((x + y) * (.55 + .2 * (1 - t3)) + vnoise(T, x / 25, y / 25) * 6) > (t3 - .2) / .42 * 1.6 - .8; c = ln ? ramp[0] : ramp[3]; if (t3 > .5 && !ln) c = ramp[3]; else if (!ln) c = ramp[2]; }
+        cr = c[0]; cg = c[1]; cb = c[2];
+      }
+      else if (style === 'manga') {
+        const u = (x + y) * .7071, v = (x - y) * .7071, p = 5.5, du = (((u / p) % 1) + 1) % 1 - .5, dv = (((v / p) % 1) + 1) % 1 - .5, dist = Math.hypot(du, dv), rad = (1 - tn) * .72;
+        let c; if (tn < .16) c = ramp[0]; else if (tn > .86) c = ramp[4]; else c = dist < rad ? ramp[0] : (tn > .55 ? ramp[4] : ramp[3]);
+        cr = c[0]; cg = c[1]; cb = c[2];
+      }
+      else { // pixel: 5 уровней + Bayer 4×4 на блоках
+        const bi = ((Math.floor(y / cell) & 3) << 2) | (Math.floor(x / cell) & 3), dth = (bayer[bi] / 16 - .5) / 4.5, q = clamp(tn + dth, 0, 1) * 4, k = Math.round(q); ramp3(k / 4, rgb); cr = rgb[0]; cg = rgb[1]; cb = rgb[2];
+      }
+      const k2 = ink * ia; cr = cr * (1 - k2) + ink0[0] * k2; cg = cg * (1 - k2) + ink0[1] * k2; cb = cb * (1 - k2) + ink0[2] * k2;
+      const p4 = i * 4; out[p4] = cr < 0 ? 0 : cr > 255 ? 255 : cr; out[p4 + 1] = cg < 0 ? 0 : cg > 255 ? 255 : cg; out[p4 + 2] = cb < 0 ? 0 : cb > 255 ? 255 : cb; out[p4 + 3] = 255;
+    }
+    wg.putImageData(id, 0, 0);
+    cv.width = W; cv.height = H; const g = cv.getContext('2d'); g.imageSmoothingEnabled = style !== 'pixel'; g.imageSmoothingQuality = 'high'; g.drawImage(wc, 0, 0, W, H);
+    // бумага: мягкие пятна (multiply), волокна, статичное зерно, виньетка
+    const pc = document.createElement('canvas'); pc.width = 108; pc.height = Math.round(108 * H / W); const pg = pc.getContext('2d'), pd = pg.createImageData(pc.width, pc.height);
+    for (let y = 0; y < pc.height; y++)for (let x = 0; x < pc.width; x++) { const v = 214 + 41 * (vnoise(T, x / 7, y / 7) * .6 + vnoise(T, x / 2.3 + 90, y / 2.3) * .4); const q = (y * pc.width + x) * 4; pd.data[q] = pd.data[q + 1] = pd.data[q + 2] = v; pd.data[q + 3] = 255; }
+    pg.putImageData(pd, 0, 0); g.globalCompositeOperation = 'multiply'; g.imageSmoothingEnabled = true; g.drawImage(pc, 0, 0, W, H); g.globalCompositeOperation = 'source-over';
+    const nf = style === 'watercolor' ? 160 : 90; g.lineWidth = 1; for (let i = 0; i < nf; i++) { const x = r() * W, y = r() * H, a = r() * 6.28, l = 8 + r() * 26; g.strokeStyle = r() < .5 ? 'rgba(255,255,240,.06)' : 'rgba(0,0,0,.07)'; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + Math.cos(a) * l * .5 + 3, y + Math.sin(a) * l * .5, x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke(); }
+    const fin = g.getImageData(0, 0, W, H), fd = fin.data, vcx = W / 2, vcy = H * .5, mr = Math.hypot(vcx, vcy);
+    for (let y = 0; y < H; y++) { const dy = y - vcy; for (let x = 0; x < W; x++) { const q = (y * W + x) * 4, hsh = (Math.imul(x, 73856093) ^ Math.imul(y, 19349663) ^ (seed | 0) ^ Math.imul(vr, 83492791)) >>> 0, nn = (((hsh >>> 8) & 255) / 255 - .5) * 16, v = 1 - .5 * Math.pow(Math.hypot(x - vcx, dy) / mr, 2.4); fd[q] = clamp(fd[q] * v + nn, 0, 255); fd[q + 1] = clamp(fd[q + 1] * v + nn, 0, 255); fd[q + 2] = clamp(fd[q + 2] * v + nn, 0, 255); } }
+    g.putImageData(fin, 0, 0);
+    if (o.text) lettering(g, String(o.text), W, H, P, r);
+    let lum = 0, nn2 = 0; for (let i = 0; i < fd.length; i += 64) { lum += .3 * fd[i] + .59 * fd[i + 1] + .11 * fd[i + 2]; nn2++; }
+    return { style, kind: 'clipframe', frame: true, mood: F.mood, minor: F.minor, brightness: F.brightness, lum: lum / nn2 / 255, ms: Math.round(performance.now() - t0), palette: ramp.map((c) => c.map(Math.round)), w: W, h: H };
+  }
+
   function draw(cv, ev, o) {
     o = o || {}; const tok = (cv.__cbTok = (cv.__cbTok || 0) + 1);
     if (bankOn(o) && CB.idx) { try { const pk = bankPick(ev, o); if (pk && CB.imgs.has(pk.it.f)) return bankPaint(cv, CB.imgs.get(pk.it.f), pk, o, ev); } catch (e) { console.error(e); } }
@@ -287,5 +374,5 @@
     if (bankOn(o) && CB.fail < 3) bankLoad(ev, o).then((l) => { if (l && cv.__cbTok === tok) Object.assign(res, bankPaint(cv, l.bm, l.pk, o, ev)); }).catch(() => { });
     return res;
   }
-  window.TSCover = { draw, drawPaint, bankDraw, bankInit, bankPick, bankOn, feat, STYLES, version: 2, _cb: CB };
+  window.TSCover = { draw, drawPaint, bankDraw, bankInit, bankPick, bankOn, feat, STYLES, drawFrame, frameScore, FSTYLES, version: 3, _cb: CB };
 })();

@@ -2554,10 +2554,10 @@ function atmoPlan(o,ev,W,L,baseSeed,hist){
  for(let a=0;a<40;a++){const r=rng(hash(baseSeed+'@loc'+a));let u=r()*pw,pick=pk[pk.length-1];for(const x of pk){u-=pool[x];if(u<0){pick=x;break;}}seed=hash(baseSeed+':'+a);name=pick;if(!recent.includes(pick)||pk.length<=2)break;}
  if(o.place&&ALOCS.includes(o.place))name=o.place;
  const rs=rng(hash(baseSeed+'@scene'+name)),tods=LOCTOD[name],tgt=clamp(.78-.6*ch.dark-.2*ch.en+.25*ch.bright*(1-ch.dark)+(rs()-.5)*.25,0,1);
- const tgt2=ch.aggr?tgt*.45:tgt,todName=tods.slice().sort((x,y)=>Math.abs(TODB[x]-tgt2)-Math.abs(TODB[y]-tgt2))[0],asp='169';
+ const tgt2=ch.aggr?tgt*.45:tgt,todName=tods.slice().sort((x,y)=>Math.abs(TODB[x]-tgt2)-Math.abs(TODB[y]-tgt2))[0],asp=o.sq?'11':'169';
  const S={name,seed,tod:TOD[todName],todName,gr:LOCGR[name],sunX:(rs()-.5)*.5,sunH:.0+rs()*.1,rv:rs(),
   hook:'none',ext:name==='dock'?Math.max(0,(L-15))*1.9:0};
- const ww=360,hh=asp==='43'?270:asp==='169'?203:360;
+ const rz=o.res>1?Math.min(3,o.res):1,ww=Math.round(360*rz),hh=asp==='43'?Math.round(270*rz):asp==='169'?Math.round(203*rz):ww; // res/sq — только для обложки из кадра (v47)
  const L_=L,hookT=W.h0-W.w0,mode=o.edit==='beat'?'beat':'long';
  const kick=(ev.kick||[]).map(x=>[x[0]-W.w0,x[1]]).filter(x=>x[0]>0&&x[0]<L_),snare=(ev.snare||[]).map(x=>[x[0]-W.w0,x[1]]).filter(x=>x[0]>0&&x[0]<L_);
  const endT=L_>=12?L_-2.2:L_,cuts=[0];
