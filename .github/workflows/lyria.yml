@@ -3,6 +3,7 @@ name: lyria
 on:
   workflow_dispatch:
     inputs:
+      backend: { description: 'openrouter|gemini', default: 'openrouter' }
       model: { description: 'модели через запятую по порядку (пусто = pro-preview,3.5,clip)', default: '' }
       prompts: { description: 'промпты через | (не больше 2)', default: '' }
       n: { description: 'повторов (всё равно не больше 2 песен)', default: '1' }
@@ -18,14 +19,19 @@ jobs:
       - name: Lyria
         env:
           GEMINI_API_KEY: '${{ secrets.GEMINI_API_KEY }}'
+          OPENROUTER_API_KEY: '${{ secrets.OPENROUTER_API_KEY }}'
+          BACKEND: '${{ inputs.backend }}'
           MODELS: '${{ inputs.model }}'
           PROMPTS: '${{ inputs.prompts }}'
           N: '${{ inputs.n }}'
         run: |
           [ -n "$GEMINI_API_KEY" ] && echo "::add-mask::$GEMINI_API_KEY"
+          [ -n "$OPENROUTER_API_KEY" ] && echo "::add-mask::$OPENROUTER_API_KEY"
+          case "$BACKEND" in gemini) ;; *) BACKEND=openrouter;; esac
           mkdir -p /tmp/ly; case "$N" in ''|*[!0-9]*) N=1;; esac
-          [ -z "$MODELS" ] && MODELS="lyria-3-pro-preview,lyria-3.5,lyria-3-clip-preview"
-          python3 tools/lyria_gen.py --out /tmp/ly --prompts "$PROMPTS" --models "$MODELS" --n "$N" 2>&1 | tee /tmp/ly/run.log
+          if [ -z "$MODELS" ] && [ "$BACKEND" = gemini ]; then MODELS="lyria-3-pro-preview,lyria-3.5,lyria-3-clip-preview"; fi
+          if [ -z "$PROMPTS" ]; then PROMPTS="Dark trap, 140 BPM, F minor, heavy 808 bass, female vocal, English lyrics, moody hook, full song with verse and chorus|Тёмный трэп, 140 BPM, фа минор, тяжёлый 808, женский вокал, русский текст, мрачный хук, куплет и припев"; fi
+          python3 tools/lyria_gen.py --out /tmp/ly --backend "$BACKEND" --prompts "$PROMPTS" --models "$MODELS" --n "$N" 2>&1 | tee /tmp/ly/run.log
       - name: Шифрование и выдача
         if: always()
         run: |
