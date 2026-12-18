@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """v57: проверка автопополняемого банка app/lib/auto (tools/bank/grow.py) и его подключения к движку.
   python3 tools/test_bankgrow.py --check-only [--auto app/lib/auto]      # только индекс/файлы/лицензии (без браузера; запускается в workflow)
-  python3 tools/test_bankgrow.py [OUT=/home/claude/bankgrow/out_t] [--auto app/lib/auto] [--base СТАРЫЙ_index.html]
+  python3 tools/test_bankgrow.py [OUT=/home/claude/bankgrow/out_t] [--auto app/lib/auto] [--base СТАРЫЙ_index.html] [--new НОВЫЙ_index.html]
 Проверки движка (playwright, Chrome — /usr/bin/google-chrome или $CHROME):
   1) без auto/ (404) — звук побитово как у базовой версии index.html (--base; по умолчанию git HEAD);
   2) слово-тег в подсказке -> звук с этим тегом в треке (3 примера + русское слово), LUFS/клипы/истинный пик в норме, трек отличается от «без auto»;
@@ -76,7 +76,7 @@ def mkroot(name, html):
     for f in os.listdir(os.path.join(REPO, 'app')):
         if f != 'index.html': os.symlink(os.path.join(REPO, 'app', f), os.path.join(r, f))
     shutil.copy(html, os.path.join(r, 'index.html')); return r
-R_OLD = mkroot('old', old_html); R_NEW = mkroot('new', os.path.join(REPO, 'app', 'index.html'))
+R_OLD = mkroot('old', old_html); R_NEW = mkroot('new', opt('--new', os.path.join(REPO, 'app', 'index.html')))
 AUTO_TEST = os.path.join(TMP, 'auto_ccby'); shutil.copytree(AUTO, AUTO_TEST)
 ji = json.load(open(os.path.join(AUTO_TEST, 'index.json')))
 if 'chip' in ji['src']: ji['src']['chip'].update({'lic': 'CC-BY-4.0', 'cr': 'TESTCREDIT chip by Tester (CC BY 4.0)'})
