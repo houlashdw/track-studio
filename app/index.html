@@ -7,7 +7,7 @@ body.simple [data-tab="fx"], body.simple [data-tab="teach"], body.simple #lyrWra
 </style></head><body>
 <title>Трек Студия</title>
 <!-- TS-OTA -->
-<meta name="ts-version" content="56">
+<meta name="ts-version" content="57">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
@@ -13751,11 +13751,12 @@ void main(){
     sw.innerHTML = ''; (info.colors || []).slice(0, 5).forEach((c3) => { const i = document.createElement('i'); i.style.cssText = 'display:inline-block;width:18px;height:18px;border-radius:4px;margin-left:4px;vertical-align:middle;background:rgb(' + c3.join(',') + ')'; sw.appendChild(i); });
     if (c) c.hidden = false;
   }
-  async function analyzeBlob(NC, blob) { const bm = await createImageBitmap(blob); try { return NC.refFromImage(bm); } finally { try { bm.close(); } catch (e) { } } }
+  function withScene(NC, src) { const r = NC.refFromImage(src); try { if (NC.sceneFromImage) { const sc = NC.sceneFromImage(src, {}); if (sc && sc.ok) { try { NC.sceneCalibrate(sc); } catch (e2) { } r.scene = sc; r.desc = sc.desc; r.conf = sc.conf; } } } catch (e) { } return r; }
+  async function analyzeBlob(NC, blob) { const bm = await createImageBitmap(blob); try { return withScene(NC, bm); } finally { try { bm.close(); } catch (e) { } } }
   async function setWorld(file) {
     await load('nightcut.js'); const NC = window.NightCutTS; const bm = await createImageBitmap(file), k = Math.min(1, 1600 / Math.max(bm.width, bm.height)), c = document.createElement('canvas');
     c.width = Math.max(8, Math.round(bm.width * k)); c.height = Math.max(8, Math.round(bm.height * k)); c.getContext('2d').drawImage(bm, 0, 0, c.width, c.height); try { bm.close(); } catch (e) { }
-    const blob = await new Promise((ok) => c.toBlob(ok, 'image/jpeg', .9)); const ref = NC.refFromImage(c);
+    const blob = await new Promise((ok) => c.toBlob(ok, 'image/jpeg', .9)); const ref = withScene(NC, c);
     await wPut(blob); ss('ts_wimg', '1'); ss('ts_wref', JSON.stringify({ desc: ref.desc, conf: ref.conf, colors: ref.colors })); S.ref = ref; showWorld(ref); return ref;
   }
   async function resetWorld() { S.ref = null; ss('ts_wimg', '0'); ss('ts_wref', ''); try { await wDel(); } catch (e) { } showWorld(null); }
