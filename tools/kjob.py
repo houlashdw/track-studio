@@ -19,7 +19,7 @@ def main(jd, out, script):
     json.dump({'id': KREF, 'title': slug, 'code_file': 'main.py', 'language': 'python', 'kernel_type': 'script', 'is_private': True, 'enable_gpu': True, 'enable_internet': True,
                'dataset_sources': [], 'competition_sources': [], 'kernel_sources': []}, open(k + '/kernel-metadata.json', 'w'))
     print(run(['kaggle', 'kernels', 'push', '-p', k])[-300:], flush=True); time.sleep(30)
-    while time.time() - t0 < 85 * 60:
+    while time.time() - t0 < float(os.environ.get('KJOB_MAX_MIN', '85')) * 60:
         try: st = run(['kaggle', 'kernels', 'status', KREF]).strip().splitlines()[-1]
         except subprocess.CalledProcessError as e: st = 'status? ' + (e.stdout or '')[-100:]
         print('%4.0f с  %s' % (time.time() - t0, st), flush=True)

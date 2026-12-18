@@ -33,7 +33,7 @@ jobs:
           openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in /tmp/vin/rm_in.enc -pass "pass:$P" | tar -xz -C /tmp/job
           rm -f /tmp/in.pem; rm -rf /tmp/vin; ls -la /tmp/job
       - name: Seed-VC на Kaggle
-        env: { PUSH_URL: 'https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git' }
+        env: { PUSH_URL: 'https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git', KJOB_MAX_MIN: '105' }
         run: mkdir -p /tmp/vo && python3 tools/kjob.py /tmp/job /tmp/vo colab/${{ inputs.script || 'kaggle_seedvc_job.py' }} 2>&1 | tail -120
       - name: Шифрование и выдача
         if: always()

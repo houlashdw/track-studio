@@ -5,7 +5,7 @@
 Тексты оригинальные. Ключей HF не нужно (репо открытое). Бюджет времени MM3_BUDGET_MIN (по умолчанию 60) — после него новые песни не стартуют."""
 import os, sys, json, time, subprocess, shutil, glob
 
-W = '/kaggle/working'; T0 = time.time(); BUDGET = float(os.environ.get('MM3_BUDGET_MIN', '60')) * 60
+W = '/kaggle/working'; T0 = time.time(); BUDGET = float(os.environ.get('MM3_BUDGET_MIN', '70')) * 60
 LOG = open(W + '/mm3.log', 'a')
 REPO = 'MiniMaxAI/MiniMax-Music3'
 
@@ -69,7 +69,7 @@ SONGS = [
          'Vocals: male lead, melodic rap with light auto-tune, smooth flow, stacked harmonies in the chorus. Arrangement: soft 808 bass, rolling hi-hats, airy piano and guitar loop, warm pads.',
          lyrics='[Verse]\nCounting stars on a quiet ride\nRolling slow with the city lights\nPromises that I never kept\nWhispers in the dark where I slept\n[Chorus]\nTake me home, take me home tonight\nHold me close till the morning light\n'),
 ]
-DUR = float(os.environ.get('MM3_DUR', '60'))
+DUR = float(os.environ.get('MM3_DUR', '45'))
 json.dump(dict(songs=SONGS, dur=DUR, md=MD, budget=BUDGET, t0=T0), open('/tmp/mm3_job.json', 'w'), ensure_ascii=False)
 
 GEN = r'''
@@ -92,7 +92,7 @@ else:             # B: стриминг на диск (мало ОЗУ)
     from diffusers.hooks import apply_group_offloading
     mgr = ComponentsManager(); mgr.enable_auto_cpu_offload(device='cuda')
     pipe = ModularPipeline.from_pretrained(J['md'], components_manager=mgr); pipe.load_components(dtype=torch.bfloat16)
-    apply_group_offloading(pipe.language_model, onload_device=torch.device('cuda'), offload_type='leaf_level', offload_to_disk_path='/tmp/mm3_offl')
+    apply_group_offloading(pipe.language_model, onload_device=torch.device('cuda'), offload_type='leaf_level', offload_to_disk_path=J['md'] + '_offl')
 print('загрузка %.0f с, ОЗУ %s ГБ' % (time.time() - t, ram()), flush=True)
 for s in J['songs']:
     if time.time() - J['t0'] > J['budget'] and rep: print('бюджет времени исчерпан, пропуск', s['id'], flush=True); continue
@@ -100,7 +100,7 @@ for s in J['songs']:
     torch.cuda.reset_peak_memory_stats(); t = time.time(); r = dict(id=s['id'], mode=mode)
     try:
         a = pipe(prompt=s['prompt'], lyrics=s['lyrics'], audio_duration=J['dur'], generator=torch.Generator('cuda').manual_seed(7), output='audios')[0]
-        x = a.T.float().cpu().numpy(); sf.write('%s/%s.wav' % (out, s['id']), x, pipe.sampling_rate)
+        import numpy as np; x = (a.T.float().cpu().numpy() if hasattr(a, 'float') else np.asarray(a).T.astype('float32')); sf.write('%s/%s.wav' % (out, s['id']), x, pipe.sampling_rate)
         r.update(ok=True, sec=round(time.time() - t, 1), dur=round(len(x) / pipe.sampling_rate, 1), sr=pipe.sampling_rate)
     except Exception as e:
         r.update(ok=False, err=repr(e)[:400], sec=round(time.time() - t, 1)); traceback.print_exc()
@@ -116,7 +116,7 @@ for mode in ('A', 'B'):
     if time.time() - T0 > BUDGET + 600: break
     P('=== генерация, вариант', mode); sh(f'python /tmp/mm3_gen.py {mode}', timeout=max(600, BUDGET + 900 - (time.time() - T0)))
     if glob.glob(W + '/songs/*.wav'): break
-    sh('nvidia-smi --query-gpu=memory.used --format=csv; free -g | head -2'); shutil.rmtree('/tmp/mm3_offl', ignore_errors=True)
+    sh('nvidia-smi --query-gpu=memory.used --format=csv; free -g | head -2'); shutil.rmtree(MD + '_offl', ignore_errors=True)
 
 # --- 4. demucs
 songs = sorted(glob.glob(W + '/songs/*.wav')); res = {}
