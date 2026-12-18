@@ -7,7 +7,7 @@ body.simple [data-tab="fx"], body.simple [data-tab="teach"], body.simple #lyrWra
 </style></head><body>
 <title>Трек Студия</title>
 <!-- TS-OTA -->
-<meta name="ts-version" content="53">
+<meta name="ts-version" content="54">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
@@ -13591,15 +13591,15 @@ void main(){
     if (window.TS_NC_NOFRAME || S.busy) return null;
     let NC; try { await load('nightcut.js'); NC = window.NightCutTS; } catch (e) { return null; }
     if (!NC || !NC.plan || !window.TSCover || !TSCover.frameScore || S.busy) return null;
-    const seed = ev.seed, key = seed + '|' + variant; if (FC.src.has(key)) return FC.src.get(key);
+    const ref = await ensureRef(NC), rh = ref ? ref.h : '', seed = ev.seed, key = seed + '|' + variant + '|' + rh; if (FC.src.has(key)) return FC.src.get(key);
     const t0 = performance.now(); S.coverBusy = true;
     try {
-      const lp = S.lastPlan && S.lastPlan.mode === 'atmo' && String(S.lastPlan.baseSeed).indexOf(seed + '#') === 0 ? S.lastPlan : null;
-      const counter = lp ? (parseInt(String(lp.baseSeed).split('#')[1], 10) || 0) : (parseInt(ls('ts_nc_n', '0'), 10) || 0), pk = seed + '|' + counter + '|' + (lp ? lp.info.place : '');
+      const lp = S.lastPlan && S.lastPlan.mode === 'atmo' && String(S.lastPlan.baseSeed).indexOf(seed + '#') === 0 && ((S.lastPlan.info.ref && S.lastPlan.info.ref.h) || '') === ((S.ref && S.ref.h) || '') ? S.lastPlan : null;
+      const counter = lp ? (parseInt(String(lp.baseSeed).split('#')[1], 10) || 0) : (parseInt(ls('ts_nc_n', '0'), 10) || 0), pk = seed + '|' + counter + '|' + (lp ? lp.info.place : '') + '|' + rh;
       let P = FC.plans.get(pk);
       if (!P) {
         let hist = []; try { hist = JSON.parse(ls('ts_nc_hist', '[]')); } catch (e) { } if (lp) hist = hist.slice(0, -1);
-        P = NC.plan({ ev, seed, counter, hist, L: 15, style: 'low', mode: 'atmo', edit: 'long', ov: false, sq: true, res: 2, place: lp ? lp.info.place : undefined });
+        P = NC.plan({ ev, seed, counter, hist, L: 15, style: 'low', mode: 'atmo', edit: 'long', ov: false, sq: true, res: 2, place: lp ? lp.info.place : undefined, ref });
         FC.plans.set(pk, P); while (FC.plans.size > 2) FC.plans.delete(FC.plans.keys().next().value);
       }
       const A = P.atmo, rr = rngS(hashS('cfs' + seed + ':' + variant)), endT = A.endT, hk = P.hookT; let best = null;
@@ -13712,10 +13712,33 @@ void main(){
     let lum = 0, nn = 0; const s2 = g.getImageData(0, 0, W, H).data; for (let i = 0; i < s2.length; i += 64) { lum += .3 * s2[i] + .59 * s2[i + 1] + .11 * s2[i + 2]; nn++; }
     return { style: 'photo', kind: 'custom', custom: true, palette: ramp.map((c) => c.map(Math.round)), lum: lum / nn / 255, ms: Math.round(performance.now() - t0), w: W, h: H, crop: cr };
   }
+  /* ---------- мир по картинке (v51): картинка → NC.refFromImage → локация/время/палитра/туман/грейд «Атмосферы»; только локально (IndexedDB ts-cover, ключ world) ---------- */
+  async function wPut(b) { const d = await idbC(); return new Promise((ok, no) => { const t = d.transaction('f', 'readwrite'); t.objectStore('f').put(b, 'world'); t.oncomplete = () => { d.close(); ok(); }; t.onerror = () => no(t.error); }); }
+  async function wGet() { const d = await idbC(); return new Promise((ok, no) => { const q = d.transaction('f').objectStore('f').get('world'); q.onsuccess = () => { d.close(); ok(q.result || null); }; q.onerror = () => no(q.error); }); }
+  async function wDel() { const d = await idbC(); return new Promise((ok) => { const t = d.transaction('f', 'readwrite'); t.objectStore('f').delete('world'); t.oncomplete = () => { d.close(); ok(); }; t.onerror = () => ok(); }); }
   /* ---------- клип ---------- */
-  const S = { busy: false, url: null, blob: null, name: '', photoFile: null };
+  const S = { busy: false, url: null, blob: null, name: '', photoFile: null, ref: null };
   const msg = (t) => { const m = $('#ncMsg'); if (m) m.textContent = t; };
   const clean = (t) => String(t || '').replace(/[^A-Za-zА-Яа-яЁё0-9 ._-]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 40);
+  function showWorld(info) {
+    const m = $('#ncWMsg'), c = $('#ncWClr'); if (!m) return; const t = $('#ncWTxt'), sw = $('#ncWSw');
+    if (!info) { t.textContent = ''; sw.innerHTML = ''; if (c) c.hidden = true; return; }
+    t.textContent = 'понял: ' + info.desc + (info.conf != null ? ' (' + Math.round(info.conf * 100) + '%)' : '') + (ls('ts_ncm', 'atmo') === 'horror' ? ' · работает в режиме «Атмосфера»' : '');
+    sw.innerHTML = ''; (info.colors || []).slice(0, 5).forEach((c3) => { const i = document.createElement('i'); i.style.cssText = 'display:inline-block;width:18px;height:18px;border-radius:4px;margin-left:4px;vertical-align:middle;background:rgb(' + c3.join(',') + ')'; sw.appendChild(i); });
+    if (c) c.hidden = false;
+  }
+  async function analyzeBlob(NC, blob) { const bm = await createImageBitmap(blob); try { return NC.refFromImage(bm); } finally { try { bm.close(); } catch (e) { } } }
+  async function setWorld(file) {
+    await load('nightcut.js'); const NC = window.NightCutTS; const bm = await createImageBitmap(file), k = Math.min(1, 1600 / Math.max(bm.width, bm.height)), c = document.createElement('canvas');
+    c.width = Math.max(8, Math.round(bm.width * k)); c.height = Math.max(8, Math.round(bm.height * k)); c.getContext('2d').drawImage(bm, 0, 0, c.width, c.height); try { bm.close(); } catch (e) { }
+    const blob = await new Promise((ok) => c.toBlob(ok, 'image/jpeg', .9)); const ref = NC.refFromImage(c);
+    await wPut(blob); ss('ts_wimg', '1'); ss('ts_wref', JSON.stringify({ desc: ref.desc, conf: ref.conf, colors: ref.colors })); S.ref = ref; showWorld(ref); return ref;
+  }
+  async function resetWorld() { S.ref = null; ss('ts_wimg', '0'); ss('ts_wref', ''); try { await wDel(); } catch (e) { } showWorld(null); }
+  async function ensureRef(NC) {
+    if (ls('ts_wimg', '0') !== '1') return null; if (S.ref) return S.ref;
+    try { const b = await wGet(); if (!b) { ss('ts_wimg', '0'); showWorld(null); return null; } S.ref = await analyzeBlob(NC, b); return S.ref; } catch (e) { return null; }
+  }
   async function make(o) {
     o = o || {}; if (S.busy) return null; S.busy = true; while (S.coverBusy) await new Promise((r) => setTimeout(r, 40)); const t0 = performance.now(); try { $('#ncMake').disabled = $('#ncOther').disabled = true; } catch (e) { }
     try {
@@ -13731,9 +13754,10 @@ void main(){
       const ctr = o.counter != null ? o.counter : (parseInt(ls('ts_nc_n', '0'), 10) || 0); if (o.counter == null) ss('ts_nc_n', String(ctr + 1));
       let hist = []; try { hist = JSON.parse(ls('ts_nc_hist', '[]')); } catch (e) { }
       const f = o.photoFile !== undefined ? o.photoFile : (S.photoFile || clipPhoto()); let photo = null, photoSrc = null;
+      const mode0 = o.mode || ($('#ncMode') ? $('#ncMode').value : 'atmo'), ref = mode0 === 'horror' ? null : (o.ref !== undefined ? o.ref : await ensureRef(NC));
       if (f) { msg('Фото (локально)…'); photo = await createImageBitmap(f); photoSrc = await NC.photoFrom(f); }
       const title = o.title !== undefined ? o.title : (typeof CLOUD !== 'undefined' && CLOUD.own ? '' : '');
-      const P = NC.plan({ ev, seed: o.seed != null ? o.seed : (typeof CLOUD !== 'undefined' && CLOUD.seed) || ev.seed, counter: ctr, hist, L: o.L || parseInt($('#ncLen').value, 10) || 15, style: o.style || $('#ncStyle').value, mode: o.mode || ($('#ncMode') ? $('#ncMode').value : 'atmo'), edit: o.edit || ($('#ncEdit') ? $('#ncEdit').value : 'auto'), ov: o.ov !== undefined ? o.ov : $('#ncOv').checked, title: o.title || (window.tsWeirdTitle ? window.tsWeirdTitle(o.seed != null ? o.seed : (typeof CLOUD !== 'undefined' && CLOUD.seed) || ev.seed || 1, 'dark horror') : ''), photo, photoSrc });
+      const P = NC.plan({ ev, seed: o.seed != null ? o.seed : (typeof CLOUD !== 'undefined' && CLOUD.seed) || ev.seed, counter: ctr, hist, L: o.L || parseInt($('#ncLen').value, 10) || 15, style: o.style || $('#ncStyle').value, mode: o.mode || ($('#ncMode') ? $('#ncMode').value : 'atmo'), edit: o.edit || ($('#ncEdit') ? $('#ncEdit').value : 'auto'), ov: o.ov !== undefined ? o.ov : $('#ncOv').checked, ref, title: o.title || (window.tsWeirdTitle ? window.tsWeirdTitle(o.seed != null ? o.seed : (typeof CLOUD !== 'undefined' && CLOUD.seed) || ev.seed || 1, 'dark horror') : ''), photo, photoSrc });
       ss('ts_nc_hist', JSON.stringify(NC.histPush(P, hist)));
       const aud = NC.audioWindow(buf, P);
       msg('Рисую кадры…');
@@ -13742,7 +13766,7 @@ void main(){
       if (S.url) URL.revokeObjectURL(S.url); S.blob = r.blob; S.url = URL.createObjectURL(r.blob);
       S.name = clean(o.name || ((P.mode === 'atmo' ? 'Atmosphere clip ' : 'Horror clip ') + (P.title || P.info.world || P.baseSeed))) + '.' + r.ext;
       const v = $('#ncVid'); v.src = S.url; v.hidden = false; $('#ncAct').hidden = false;
-      msg('Готово: ' + P.info.world + ' · ' + (P.mode === 'atmo' ? P.info.aspect + ' · ' + (P.info.edit === 'beat' ? 'нарезка' : 'один план') : (P.info.style === 'pixel' ? 'пиксель' : 'low-poly')) + ' · ' + r.ext.toUpperCase() + ' · ' + (r.blob.size / 1048576).toFixed(1) + ' МБ · ' + Math.round(r.renderMs / 1000) + ' с' + (r.realtime ? ' (запись в реальном времени)' : ''));
+      msg('Готово: ' + P.info.world + (P.info.ref ? ' (по картинке: ' + P.info.ref.desc + ')' : '') + ' · ' + (P.mode === 'atmo' ? P.info.aspect + ' · ' + (P.info.edit === 'beat' ? 'нарезка' : 'один план') : (P.info.style === 'pixel' ? 'пиксель' : 'low-poly')) + ' · ' + r.ext.toUpperCase() + ' · ' + (r.blob.size / 1048576).toFixed(1) + ' МБ · ' + Math.round(r.renderMs / 1000) + ' с' + (r.realtime ? ' (запись в реальном времени)' : ''));
       return r;
     } catch (e) {
       const m = String((e && e.message) || e); msg(/нужна сеть/.test(m) ? 'Нужна сеть один раз, чтобы скачать модуль клипа.' : 'Клип не получился: ' + m); console.error(e); return null;
@@ -13780,6 +13804,7 @@ void main(){
     box.innerHTML = '<div class="nrow"><label>Режим <select id="ncMode"><option value="atmo">Атмосфера</option><option value="horror">Хоррор</option></select></label><label>Монтаж <select id="ncEdit"><option value="auto">Авто</option><option value="long">Один план</option><option value="beat">Нарезка в бит</option></select></label></div>'
       + '<div class="nrow"><label>Стиль <select id="ncStyle"><option value="auto">Авто</option><option value="low">Low-poly</option><option value="pix">Пиксель</option><option value="blend">Блендер</option></select></label><label>Длина <select id="ncLen"><option value="15">15 с</option><option value="30">30 с</option><option value="60">60 с</option></select></label></div>'
       + '<div class="nrow"><label><input type="checkbox" id="ncOv" checked> титры</label><button type="button" class="ghost" id="ncPhoto">Фото → катсцена</button><button type="button" class="ghost" id="ncClear" hidden>Убрать фото</button><input type="file" id="ncFile" accept="image/*" hidden></div>'
+      + '<div class="nrow"><button type="button" class="ghost" id="ncWorld">Мир по картинке</button><button type="button" class="ghost" id="ncWClr" hidden>Сброс</button><input type="file" id="ncWFile" accept="image/*" hidden></div><div class="hint" id="ncWMsg"><span id="ncWTxt"></span><span id="ncWSw"></span></div>'
       + '<div class="nrow"><button type="button" class="pri" id="ncMake">Сделать клип</button><button type="button" class="ghost" id="ncOther">Другая сцена</button></div><p class="hint" id="ncMsg"></p>'
       + '<video id="ncVid" controls playsinline hidden></video><div class="nrow" id="ncAct" hidden><button type="button" class="pri" id="ncShare">Поделиться / Сохранить клип</button></div>';
     const anchor = $('#vizBox') || $('#vizRow') || au; anchor.insertAdjacentElement('afterend', row); row.insertAdjacentElement('afterend', box);
@@ -13791,6 +13816,11 @@ void main(){
     $('#ncFile').onchange = (e) => { const f = e.target.files[0]; if (!f) return; if (f.size > 30 * 1024 * 1024) { msg('Выбери фото до 30 МБ.'); return; } S.photoFile = f; $('#ncClear').hidden = false; msg('Фото останется на устройстве: станет вступлением-катсценой.'); };
     $('#ncClear').onclick = () => { S.photoFile = null; $('#ncFile').value = ''; $('#ncClear').hidden = true; msg(''); };
     $('#ncShare').onclick = share;
+    $('#ncWorld').onclick = () => $('#ncWFile').click();
+    $('#ncWFile').onchange = async (e) => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; if (f.size > 30 * 1024 * 1024) { msg('Выбери картинку до 30 МБ.'); return; }
+      try { msg('Разбираю картинку (локально)…'); const r = await setWorld(f); msg('Мир по картинке включён: клип (Атмосфера) и обложка из кадра будут строиться по нему.'); } catch (er) { const m = String((er && er.message) || er); msg(/нужна сеть/.test(m) ? 'Нужна сеть один раз, чтобы скачать модуль клипа.' : 'Не получилось открыть картинку.'); console.error(er); } };
+    $('#ncWClr').onclick = async () => { await resetWorld(); msg('Мир по картинке выключен.'); };
+    try { if (ls('ts_wimg', '0') === '1') { const j = JSON.parse(ls('ts_wref', 'null')); if (j) showWorld(j); } } catch (e) { }
     new MutationObserver(() => { row.hidden = !au.getAttribute('src'); }).observe(au, { attributes: true, attributeFilter: ['src'] });
     // кнопки обложки: PNG 1080, кадр 9:16, текст на обложке
     const cn = $('#coverNew'); if (cn && cn.parentNode) {
@@ -13812,7 +13842,7 @@ void main(){
     }
   }
   setTimeout(init, 60);
-  window.TSNC = { load, cover, make, share, state: S, frameSource, FC, coverPrompt, customCover, setImage, resetImage };
+  window.TSNC = { load, cover, make, share, state: S, frameSource, FC, coverPrompt, customCover, setImage, resetImage, setWorld, resetWorld, ensureRef };
 })();
 </script>
 <!-- TS-NC-END -->
