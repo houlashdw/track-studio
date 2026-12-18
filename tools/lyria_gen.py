@@ -114,17 +114,21 @@ def main():
     ap.add_argument("--n", type=int, default=1)
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
-    if a.backend == "openrouter" and not OR_KEY: sys.exit("нет OPENROUTER_API_KEY")
-    if a.backend == "gemini" and not KEY: sys.exit("нет GEMINI_API_KEY")
+    present = bool(OR_KEY if a.backend == "openrouter" else KEY)
+    print("key_present:", present, flush=True)
+    if not present:
+        json.dump({"backend": a.backend, "key_present": False, "songs": []},
+                  open(os.path.join(a.out, "report.json"), "w"), indent=1)
+        sys.exit("нет ключа для " + a.backend)
     prompts = [p.strip() for p in a.prompts.split("|") if p.strip()][:MAX_SONGS]
     prompts = (prompts * max(1, a.n))[:MAX_SONGS]
     models = [m.strip() for m in a.models.split(",") if m.strip()]
     if a.backend == "openrouter":
-        rep = run_or(a, prompts, models or [OR_DEFAULT])
+        rep = run_or(a, prompts, models or [OR_DEFAULT]); rep["key_present"] = True
         json.dump(rep, open(os.path.join(a.out, "report.json"), "w"), ensure_ascii=False, indent=1)
         print(json.dumps([{k: x[k] for k in ("i", "ok", "model") if k in x} for x in rep["songs"]])); return
     models = models or ["lyria-3-pro-preview", "lyria-3.5", "lyria-3-clip-preview"]
-    rep = {"backend": "gemini", "songs": []}
+    rep = {"backend": "gemini", "key_present": True, "songs": []}
     for i, p in enumerate(prompts):
         s = {"i": i, "prompt_len": len(p), "attempts": [], "ok": False}
         for m in models:
