@@ -1,0 +1,47 @@
+name: bankgrow
+# Автопополнение звукового банка: НОВЫЕ звуки из источников tools/bank/sources.json (только CC0 / CC-BY с кредитом) -> app/lib/auto/** в main.
+# Раз в неделю + вручную. Freesound (CC0) подключается, только если задан секрет FREESOUND_API_KEY (бесплатный ключ; в логи не печатается).
+on:
+  schedule:
+    - cron: '23 4 * * 1'
+  workflow_dispatch:
+    inputs:
+      only: { description: 'id источников через запятую (пусто = все)', default: '' }
+      run_files: { description: 'лимит файлов за прогон (пусто = из sources.json)', default: '' }
+permissions:
+  contents: write
+concurrency:
+  group: bankgrow
+  cancel-in-progress: false
+jobs:
+  grow:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      FREESOUND_API_KEY: '${{ secrets.FREESOUND_API_KEY }}'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.11' }
+      - name: Зависимости
+        run: |
+          sudo apt-get -qq update && sudo apt-get -qq install -y ffmpeg >/dev/null
+          pip install -q numpy scipy soundfile
+      - name: Прогон grow.py
+        env:
+          INP_ONLY: '${{ inputs.only }}'
+          INP_FILES: '${{ inputs.run_files }}'
+        run: |
+          A=""; [ -n "$INP_ONLY" ] && A="$A --only $INP_ONLY"; [ -n "$INP_FILES" ] && A="$A --run-files $INP_FILES"
+          python3 tools/bank/grow.py --work /tmp/bg $A 2>&1 | tee /tmp/grow.log
+          [ -n "$FREESOUND_API_KEY" ] && echo "freesound: ключ задан" || echo "freesound: ключа нет (только git-источники)"
+      - name: Проверка индекса
+        run: python3 tools/test_bankgrow.py --check-only
+      - name: Коммит в main (только app/lib/auto/**)
+        run: |
+          git config user.name "bankgrow"; git config user.email "bankgrow@users.noreply.github.com"
+          git add -A app/lib/auto
+          if git diff --cached --quiet; then echo "новых звуков нет"; exit 0; fi
+          N=$(python3 -c "import json;print(json.load(open('app/lib/auto/registry.json'))['last']['added'])")
+          git commit -q -m "bank: +$N звуков"
+          for i in 1 2 3 4 5 6; do git pull -q --rebase origin main && git push -q origin HEAD:main && echo "pushed" && break; sleep $((i*4)); done

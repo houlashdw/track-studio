@@ -1,0 +1,1017 @@
+{
+  "_doc": "Реестр источников автопополнения банка (tools/bank/grow.py). Только CC0 и CC-BY (с credit). Репозитории закреплены коммитом; перед использованием grow.py читает LICENSE из закреплённого коммита и сверяет ключевые строки (license_must) и запреты (NC/ND/SA) - иначе источник пропускается. Новый источник: добавить запись, указать commit (git ls-remote), license, license_must, группы путей. NC/ND/SA/неизвестная лицензия/YouTube/чужие type beat - НЕЛЬЗЯ.",
+  "limits": {
+    "run_mb": 20,
+    "run_files": 400,
+    "total_mb": 150
+  },
+  "license_deny": "non-?commercial|no-?derivativ|share-?alike|\\bNC\\b|\\bND\\b",
+  "readme_deny": "non-?commercial (use )?only|not for commercial|personal use only|no commercial use|for non-?profit",
+  "sources": [
+    {
+      "id": "vcsl",
+      "name": "Versilian Community Sample Library (VCSL)",
+      "author": "Versilian Studios LLC (Sam Gossner et al.)",
+      "url": "https://github.com/sgossner/VCSL",
+      "commit": "c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e",
+      "license": "CC0",
+      "license_file": "LICENSE",
+      "license_must": [
+        "CC0 1.0 Universal"
+      ],
+      "credit": null,
+      "groups": [
+        {
+          "path": "Idiophones/Struck Idiophones/Cowbells",
+          "kind": "hit",
+          "role": "perc",
+          "tags": [
+            "cowbell"
+          ],
+          "vel": true
+        },
+        {
+          "path": "Idiophones/Struck Idiophones/Agogo Bells",
+          "kind": "hit",
+          "role": "perc",
+          "tags": [
+            "agogo"
+          ],
+          "vel": true
+        },
+        {
+          "path": "Idiophones/Struck Idiophones/Brake Drum",
+          "kind": "hit",
+          "role": "perc",
+          "tags": [
+            "brake drum",
+            "metal"
+          ],
+          "vel": true
+        },
+        {
+          "path": "Idiophones/Struck Idiophones/Anvil",
+          "kind": "hit",
+          "role": "perc",
+          "tags": [
+            "anvil",
+            "metal"
+          ],
+          "vel": true
+        },
+        {
+          "path": "Idiophones/Struck Idiophones/Claps",
+          "kind": "hit",
+          "role": "clap",
+          "tags": [
+            "handclap"
+          ]
+        },
+        {
+          "path": "Idiophones/Struck Idiophones/Claves",
+          "kind": "hit",
+          "role": "perc",
+          "tags": [
+            "claves"
+          ],
+          "vel": true
+        },
+        {
+          "path": "Idiophones/Struck Idiophones/Woodblock",
+          "kind": "hit",
+          "role": "perc",
+          "tags": [
+            "woodblock"
+          ],
+          "vel": true
+        },
+        {
+          "path": "Idiophones/Struck Idiophones/Guiro",
+          "kind": "hit",
+          "role": "perc",
+          "tags": [
+            "guiro"
+          ],
+          "vel": true
+        },
+        {
+          "path": "Idiophones/Struck Idiophones/Slit Drum",
+          "kind": "hit",
+          "role": "perc",
+          "tags": [
+            "slit drum"
+          ],
+          "vel": true
+        },
+        {
+          "path": "Idiophones/Struck Idiophones/Ratchet",
+          "kind": "hit",
+          "role": "perc",
+          "tags": [
+            "ratchet"
+          ]
+        },
+        {
+          "path": "Idiophones/Struck Idiophones/Shaker, Small",
+          "kind": "hit",
+          "role": "hat",
+          "tags": [
+            "shaker"
+          ],
+          "vel": true
+        },
+        {
+          "path": "Idiophones/Struck Idiophones/Tambourine 1",
+          "kind": "hit",
+          "role": "perc",
+          "tags": [
+            "tambourine"
+          ],
+          "vel": true
+        },
+        {
+          "path": "Idiophones/Struck Idiophones/Tambourine 2",
+          "kind": "hit",
+          "role": "perc",
+          "tags": [
+            "tambourine"
+          ],
+          "vel": true
+        },
+        {
+          "path": "Idiophones/Struck Idiophones/Sleigh Bells",
+          "kind": "hit",
+          "role": "perc",
+          "tags": [
+            "sleigh bells",
+            "jingle"
+          ],
+          "vel": true
+        },
+        {
+          "path": "Idiophones/Struck Idiophones/Triangles",
+          "kind": "hit",
+          "role": "perc",
+          "tags": [
+            "triangle"
+          ],
+          "vel": true
+        },
+        {
+          "path": "Idiophones/Struck Idiophones/Bell Tree",
+          "kind": "hit",
+          "role": "fx",
+          "tags": [
+            "bell tree",
+            "chimes"
+          ]
+        },
+        {
+          "path": "Idiophones/Struck Idiophones/Hi-Hat Cymbal",
+          "kind": "hit",
+          "role": "hat",
+          "tags": [
+            "hihat"
+          ],
+          "vel": true,
+          "role_by_name": [
+            [
+              "(?i)open",
+              "ohat"
+            ]
+          ]
+        },
+        {
+          "path": "Idiophones/Struck Idiophones/Suspended Cymbal 1",
+          "kind": "hit",
+          "role": "crash",
+          "tags": [
+            "cymbal"
+          ],
+          "vel": true
+        },
+        {
+          "path": "Idiophones/Struck Idiophones/Suspended Cymbal 2",
+          "kind": "hit",
+          "role": "crash",
+          "tags": [
+            "cymbal"
+          ],
+          "vel": true
+        },
+        {
+          "path": "Idiophones/Struck Idiophones/Clash Cymbals 1",
+          "kind": "hit",
+          "role": "crash",
+          "tags": [
+            "cymbal"
+          ],
+          "vel": true
+        },
+        {
+          "path": "Idiophones/Struck Idiophones/Gong 1",
+          "kind": "hit",
+          "role": "fx",
+          "tags": [
+            "gong"
+          ],
+          "vel": true
+        },
+        {
+          "path": "Membranophones/Struck Membranophones/Bass Drum 1",
+          "kind": "hit",
+          "role": "kick",
+          "tags": [
+            "bass drum"
+          ],
+          "vel": true
+        },
+        {
+          "path": "Membranophones/Struck Membranophones/Bass Drum 2",
+          "kind": "hit",
+          "role": "kick",
+          "tags": [
+            "bass drum"
+          ],
+          "vel": true
+        },
+        {
+          "path": "Membranophones/Struck Membranophones/Snare Drum, Modern 1",
+          "kind": "hit",
+          "role": "snare",
+          "tags": [
+            "acoustic snare"
+          ],
+          "vel": true
+        },
+        {
+          "path": "Membranophones/Struck Membranophones/Snare Drum, Modern 2",
+          "kind": "hit",
+          "role": "snare",
+          "tags": [
+            "acoustic snare"
+          ],
+          "vel": true
+        },
+        {
+          "path": "Membranophones/Struck Membranophones/Snare Drum, Modern 3",
+          "kind": "hit",
+          "role": "snare",
+          "tags": [
+            "acoustic snare"
+          ],
+          "vel": true
+        },
+        {
+          "path": "Membranophones/Struck Membranophones/Tom 1",
+          "kind": "hit",
+          "role": "perc",
+          "tags": [
+            "tom"
+          ],
+          "vel": true
+        },
+        {
+          "path": "Membranophones/Struck Membranophones/Tom 2",
+          "kind": "hit",
+          "role": "perc",
+          "tags": [
+            "tom"
+          ],
+          "vel": true
+        },
+        {
+          "path": "Membranophones/Struck Membranophones/Conga",
+          "kind": "hit",
+          "role": "perc",
+          "tags": [
+            "conga"
+          ],
+          "vel": true
+        },
+        {
+          "path": "Membranophones/Struck Membranophones/Bongos",
+          "kind": "hit",
+          "role": "perc",
+          "tags": [
+            "bongo"
+          ],
+          "vel": true
+        },
+        {
+          "path": "Membranophones/Struck Membranophones/Darbuka",
+          "kind": "hit",
+          "role": "perc",
+          "tags": [
+            "darbuka"
+          ],
+          "vel": true
+        },
+        {
+          "path": "Membranophones/Struck Membranophones/Frame Drum",
+          "kind": "hit",
+          "role": "perc",
+          "tags": [
+            "frame drum"
+          ],
+          "vel": true
+        },
+        {
+          "path": "Idiophones/Struck Idiophones/Cajon",
+          "kind": "hit",
+          "role": "perc",
+          "tags": [
+            "cajon"
+          ],
+          "vel": true
+        },
+        {
+          "path": "Membranophones/Struck Membranophones/Timpani 1",
+          "kind": "hit",
+          "role": "fx",
+          "tags": [
+            "timpani"
+          ],
+          "vel": true
+        },
+        {
+          "path": "Idiophones/Struck Idiophones/Vibraphone",
+          "kind": "note",
+          "role": "inst",
+          "tags": [
+            "vibraphone",
+            "mallet"
+          ],
+          "vel": true
+        },
+        {
+          "path": "Idiophones/Struck Idiophones/Marimba",
+          "kind": "note",
+          "role": "inst",
+          "tags": [
+            "marimba",
+            "mallet"
+          ],
+          "vel": true
+        },
+        {
+          "path": "Idiophones/Struck Idiophones/Xylophone",
+          "kind": "note",
+          "role": "inst",
+          "tags": [
+            "xylophone",
+            "mallet"
+          ],
+          "vel": true
+        },
+        {
+          "path": "Idiophones/Struck Idiophones/Balafon",
+          "kind": "note",
+          "role": "inst",
+          "tags": [
+            "balafon",
+            "mallet"
+          ],
+          "vel": true
+        },
+        {
+          "path": "Idiophones/Struck Idiophones/Glockenspiel",
+          "kind": "note",
+          "role": "inst",
+          "tags": [
+            "glockenspiel",
+            "bells"
+          ],
+          "vel": true
+        },
+        {
+          "path": "Idiophones/Struck Idiophones/Tubular Bells 1",
+          "kind": "note",
+          "role": "inst",
+          "tags": [
+            "tubular bells",
+            "bells"
+          ],
+          "vel": true
+        },
+        {
+          "path": "Idiophones/Plucked Idiophones/Kalimba, Kenya",
+          "kind": "note",
+          "role": "inst",
+          "tags": [
+            "kalimba",
+            "mbira"
+          ],
+          "vel": true
+        },
+        {
+          "path": "Idiophones/Plucked Idiophones/Kalimba, Tanzania",
+          "kind": "note",
+          "role": "inst",
+          "tags": [
+            "kalimba",
+            "mbira"
+          ],
+          "vel": true
+        },
+        {
+          "path": "Chordophones/Zithers/Harpsichord, English",
+          "kind": "note",
+          "role": "inst",
+          "tags": [
+            "harpsichord"
+          ],
+          "vel": true
+        },
+        {
+          "path": "Chordophones/Zithers/Dan Tranh",
+          "kind": "note",
+          "role": "inst",
+          "tags": [
+            "zither",
+            "dan tranh"
+          ],
+          "vel": true
+        },
+        {
+          "path": "Chordophones/Composite Chordophones/Folk Harp",
+          "kind": "note",
+          "role": "inst",
+          "tags": [
+            "harp"
+          ],
+          "vel": true
+        },
+        {
+          "path": "Chordophones/Composite Chordophones/Concert Harp",
+          "kind": "note",
+          "role": "inst",
+          "tags": [
+            "harp"
+          ],
+          "vel": true
+        },
+        {
+          "path": "Chordophones/Composite Chordophones/Strumstick",
+          "kind": "note",
+          "role": "inst",
+          "tags": [
+            "strumstick",
+            "pluck"
+          ],
+          "vel": true
+        },
+        {
+          "path": "Aerophones/Free Aerophones/Harmonica-Hohner-Special20-C",
+          "kind": "note",
+          "role": "inst",
+          "tags": [
+            "harmonica"
+          ],
+          "vel": true
+        },
+        {
+          "path": "Aerophones/Edge-blown Aerophones/Ocarina, Typical",
+          "kind": "note",
+          "role": "inst",
+          "tags": [
+            "ocarina"
+          ],
+          "vel": true
+        },
+        {
+          "path": "Aerophones/Edge-blown Aerophones/Baroque Alto Recorder",
+          "kind": "note",
+          "role": "inst",
+          "tags": [
+            "recorder",
+            "flute"
+          ],
+          "vel": true
+        },
+        {
+          "path": "Aerophones/Edge-blown Aerophones/Pipe Organ",
+          "kind": "note",
+          "role": "pad",
+          "tags": [
+            "organ",
+            "pipe organ"
+          ],
+          "vel": true
+        },
+        {
+          "path": "Aerophones/Reed Aerophones/Tenor Saxophone",
+          "kind": "note",
+          "role": "inst",
+          "tags": [
+            "saxophone",
+            "sax"
+          ],
+          "vel": true
+        },
+        {
+          "path": "Electrophones/TX81Z/Clavisynth",
+          "kind": "note",
+          "role": "inst",
+          "tags": [
+            "fm synth",
+            "clavisynth"
+          ],
+          "vel": true
+        },
+        {
+          "path": "Electrophones/TX81Z/FM Piano",
+          "kind": "note",
+          "role": "inst",
+          "tags": [
+            "fm synth",
+            "fm piano"
+          ],
+          "vel": true
+        }
+      ]
+    },
+    {
+      "id": "kry_drums",
+      "name": "Karoryfer Big Rusty Drums",
+      "author": "Karoryfer Samples (Rytmenpinne / Karoryfer Lecolds)",
+      "url": "https://github.com/sfzinstruments/karoryfer.big-rusty-drums",
+      "commit": "f07ce00df34a46b6b08375be56fe116cf15782bc",
+      "license": "CC0",
+      "license_file": "LICENSE",
+      "license_must": [
+        "CC0 1.0 Universal"
+      ],
+      "credit": null,
+      "groups": [
+        {
+          "path": "Samples/kick_24",
+          "kind": "hit",
+          "role": "kick",
+          "tags": [
+            "rock kick"
+          ],
+          "vel": true,
+          "re": "/kick/kick/"
+        },
+        {
+          "path": "Samples/snare_14",
+          "kind": "hit",
+          "role": "snare",
+          "tags": [
+            "rock snare"
+          ],
+          "vel": true,
+          "re": "/(center|primshot)/top/"
+        },
+        {
+          "path": "Samples/hihat_14",
+          "kind": "hit",
+          "role": "hat",
+          "tags": [
+            "hihat"
+          ],
+          "vel": true,
+          "re": "/(cl|open|tc)/cl/",
+          "role_by_name": [
+            [
+              "(?i)open|sizzle|loose",
+              "ohat"
+            ]
+          ]
+        },
+        {
+          "path": "Samples/crash_17",
+          "kind": "hit",
+          "role": "crash",
+          "tags": [
+            "cymbal"
+          ],
+          "vel": true,
+          "re": "/cr/cl/"
+        },
+        {
+          "path": "Samples/china_18",
+          "kind": "hit",
+          "role": "crash",
+          "tags": [
+            "china cymbal",
+            "cymbal"
+          ],
+          "vel": true,
+          "re": "/cn/cl/|/cl/"
+        },
+        {
+          "path": "Samples/ride_22",
+          "kind": "hit",
+          "role": "perc",
+          "tags": [
+            "ride"
+          ],
+          "vel": true,
+          "re": "/rd/cl/"
+        },
+        {
+          "path": "Samples/tom_14",
+          "kind": "hit",
+          "role": "perc",
+          "tags": [
+            "tom"
+          ],
+          "vel": true,
+          "re": "/center/cl/"
+        },
+        {
+          "path": "Samples/tom_18",
+          "kind": "hit",
+          "role": "perc",
+          "tags": [
+            "tom"
+          ],
+          "vel": true,
+          "re": "/center/cl/"
+        }
+      ]
+    },
+    {
+      "id": "kry_swagbass",
+      "name": "Karoryfer Swagbass",
+      "author": "Karoryfer Samples (Rytmenpinne / Karoryfer Lecolds)",
+      "url": "https://github.com/sfzinstruments/karoryfer.swagbass",
+      "commit": "9d10fcae71af1975988ddecd5af1c95d372c7355",
+      "license": "CC0",
+      "license_file": "LICENSE",
+      "license_must": [
+        "CC0 1.0 Universal"
+      ],
+      "credit": null,
+      "groups": [
+        {
+          "path": "notes",
+          "kind": "note",
+          "role": "bass",
+          "tags": [
+            "bass guitar"
+          ],
+          "vel": true,
+          "pitch": "name"
+        }
+      ]
+    },
+    {
+      "id": "kry_pastabass",
+      "name": "Karoryfer Pastabass",
+      "author": "Karoryfer Samples (Rytmenpinne / Karoryfer Lecolds)",
+      "url": "https://github.com/sfzinstruments/karoryfer.pastabass",
+      "commit": "90135cd026db5d4fa0fe538240b4203f085f5244",
+      "license": "CC0",
+      "license_file": "LICENSE",
+      "license_must": [
+        "CC0 1.0 Universal"
+      ],
+      "credit": null,
+      "groups": [
+        {
+          "path": "samples/fetuccine",
+          "kind": "note",
+          "role": "bass",
+          "tags": [
+            "fretless bass"
+          ],
+          "vel": true,
+          "pitch": "name"
+        },
+        {
+          "path": "samples/linguine",
+          "kind": "note",
+          "role": "bass",
+          "tags": [
+            "fretless bass"
+          ],
+          "vel": true,
+          "pitch": "name"
+        }
+      ]
+    },
+    {
+      "id": "kry_fashionbass",
+      "name": "Karoryfer Fashionbass",
+      "author": "Karoryfer Samples (Rytmenpinne / Karoryfer Lecolds)",
+      "url": "https://github.com/sfzinstruments/karoryfer.fashionbass",
+      "commit": "0703973b300a6bacb837602be9b588ab64732a72",
+      "license": "CC0",
+      "license_file": "LICENSE",
+      "license_must": [
+        "CC0 1.0 Universal"
+      ],
+      "credit": null,
+      "groups": [
+        {
+          "path": "notes",
+          "kind": "note",
+          "role": "bass",
+          "tags": [
+            "bass guitar"
+          ],
+          "vel": true,
+          "pitch": "name"
+        }
+      ]
+    },
+    {
+      "id": "kry_meatbass",
+      "name": "Karoryfer Meatbass (double bass)",
+      "author": "Karoryfer Samples (Rytmenpinne / Karoryfer Lecolds)",
+      "url": "https://github.com/sfzinstruments/karoryfer.meatbass",
+      "commit": "ac9e859564bda286ab5ec672d00ff1aa2fef2895",
+      "license": "CC0",
+      "license_file": "LICENSE",
+      "license_must": [
+        "CC0 1.0 Universal"
+      ],
+      "credit": null,
+      "groups": [
+        {
+          "path": "Samples/pizz",
+          "kind": "note",
+          "role": "bass",
+          "tags": [
+            "double bass",
+            "upright bass"
+          ],
+          "vel": true,
+          "pitch": "name",
+          "re": "/[a-g]b?s?[0-9]_vl"
+        },
+        {
+          "path": "Samples/arco",
+          "kind": "note",
+          "role": "inst",
+          "tags": [
+            "double bass",
+            "bowed bass"
+          ],
+          "vel": true,
+          "pitch": "name"
+        }
+      ]
+    },
+    {
+      "id": "kry_guitars",
+      "name": "Karoryfer Black and Green Guitars",
+      "author": "Karoryfer Samples (Rytmenpinne / Karoryfer Lecolds)",
+      "url": "https://github.com/sfzinstruments/karoryfer.black-and-green-guitars",
+      "commit": "b3b3249d37dc977a1a297bd2dc053e6d9b6b805c",
+      "license": "CC0",
+      "license_file": "LICENSE",
+      "license_must": [
+        "CC0 1.0 Universal"
+      ],
+      "credit": null,
+      "groups": [
+        {
+          "path": "Samples/green/stac",
+          "kind": "note",
+          "role": "inst",
+          "tags": [
+            "guitar",
+            "electric guitar",
+            "staccato"
+          ],
+          "vel": true,
+          "pitch": "name"
+        },
+        {
+          "path": "Samples/black",
+          "kind": "note",
+          "role": "inst",
+          "tags": [
+            "guitar",
+            "electric guitar"
+          ],
+          "vel": true,
+          "pitch": "name"
+        }
+      ]
+    }
+  ],
+  "generated": [
+    {
+      "id": "chip",
+      "name": "Track Studio chip generator (tools/bank/chipgen.py)",
+      "author": "Track Studio (собственный код, CC0)",
+      "license": "CC0",
+      "url": "https://github.com/houlashdw/track-studio/blob/main/tools/bank/chipgen.py"
+    }
+  ],
+  "freesound": {
+    "needs_env": "FREESOUND_API_KEY",
+    "license_url": "http://creativecommons.org/publicdomain/zero/1.0/",
+    "exclude_tags": [
+      "voice",
+      "vocal",
+      "vocals",
+      "speech",
+      "talk",
+      "talking",
+      "sing",
+      "singing",
+      "singer",
+      "choir",
+      "human",
+      "male",
+      "female",
+      "man",
+      "woman",
+      "child",
+      "kid",
+      "scream",
+      "whisper",
+      "crowd",
+      "laugh",
+      "laughing",
+      "rap",
+      "spoken",
+      "words",
+      "voices",
+      "vox",
+      "acapella",
+      "a-capella",
+      "yell",
+      "shout",
+      "cry",
+      "moan",
+      "breath",
+      "cough"
+    ],
+    "max_duration": 4.0,
+    "per_query": 4,
+    "queries": [
+      {
+        "q": "cowbell",
+        "tags": [
+          "cowbell"
+        ],
+        "role": "perc",
+        "kind": "hit"
+      },
+      {
+        "q": "chiptune",
+        "tags": [
+          "chiptune",
+          "8bit"
+        ],
+        "role": "inst",
+        "kind": "note"
+      },
+      {
+        "q": "8bit",
+        "tags": [
+          "8bit",
+          "chiptune"
+        ],
+        "role": "inst",
+        "kind": "note"
+      },
+      {
+        "q": "synth lead",
+        "tags": [
+          "synthlead"
+        ],
+        "role": "inst",
+        "kind": "note"
+      },
+      {
+        "q": "brass stab",
+        "tags": [
+          "brass"
+        ],
+        "role": "inst",
+        "kind": "note"
+      },
+      {
+        "q": "trumpet",
+        "tags": [
+          "trumpet",
+          "brass"
+        ],
+        "role": "inst",
+        "kind": "note"
+      },
+      {
+        "q": "guitar pluck",
+        "tags": [
+          "guitar",
+          "pluck"
+        ],
+        "role": "inst",
+        "kind": "note"
+      },
+      {
+        "q": "electric guitar",
+        "tags": [
+          "guitar"
+        ],
+        "role": "inst",
+        "kind": "note"
+      },
+      {
+        "q": "pad",
+        "tags": [
+          "pad"
+        ],
+        "role": "pad",
+        "kind": "note"
+      },
+      {
+        "q": "impact",
+        "tags": [
+          "impact"
+        ],
+        "role": "fx",
+        "kind": "hit"
+      },
+      {
+        "q": "foley",
+        "tags": [
+          "foley"
+        ],
+        "role": "fx",
+        "kind": "hit"
+      },
+      {
+        "q": "808 kick",
+        "tags": [
+          "808"
+        ],
+        "role": "kick",
+        "kind": "hit"
+      },
+      {
+        "q": "808",
+        "tags": [
+          "808"
+        ],
+        "role": "808",
+        "kind": "note"
+      },
+      {
+        "q": "snare",
+        "tags": [
+          "snare"
+        ],
+        "role": "snare",
+        "kind": "hit"
+      },
+      {
+        "q": "hihat",
+        "tags": [
+          "hihat"
+        ],
+        "role": "hat",
+        "kind": "hit"
+      },
+      {
+        "q": "clap",
+        "tags": [
+          "handclap"
+        ],
+        "role": "clap",
+        "kind": "hit"
+      },
+      {
+        "q": "rimshot",
+        "tags": [
+          "rimshot"
+        ],
+        "role": "perc",
+        "kind": "hit"
+      },
+      {
+        "q": "glitch",
+        "tags": [
+          "glitch"
+        ],
+        "role": "fx",
+        "kind": "hit"
+      },
+      {
+        "q": "synth bass",
+        "tags": [
+          "synth bass"
+        ],
+        "role": "bass",
+        "kind": "note"
+      },
+      {
+        "q": "bell",
+        "tags": [
+          "bell",
+          "bells"
+        ],
+        "role": "inst",
+        "kind": "note"
+      }
+    ]
+  }
+}
