@@ -56,9 +56,13 @@ def stage(w, y, cmode, name, out, log=print, tag='', target=-9.5, vox_mid=4.4, d
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument('--beat', required=True); ap.add_argument('--vox', required=True); ap.add_argument('--out', required=True); ap.add_argument('--color', default='auto', choices=['auto', 'clean', 'mid', 'dirty'])
     ap.add_argument('--name', default='mix'); ap.add_argument('--bars-pre', type=int, default=2); ap.add_argument('--dur', type=float, default=38.); ap.add_argument('--no-fit', action='store_true')
-    ap.add_argument('--flow-template', default=None, help='ID | ID1,ID2 | auto (tools/flow_templates.json)'); ap.add_argument('--flow-alpha', type=float, default=.5); a = ap.parse_args()
+    ap.add_argument('--flow-template', default=None, help='ID | ID1,ID2 | auto (tools/flow_templates.json)'); ap.add_argument('--flow-alpha', type=float, default=.5); ap.add_argument('--denoise', type=float, default=7., help='постчистка после подгонки (0 = выкл)'); ap.add_argument('--fade-ms', type=float, default=12.); ap.add_argument('--save-fit', action='store_true'); a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True); w = load_beat(a.beat, a.bars_pre, a.dur); x = librosa.load(a.vox, sr=SR, mono=True)[0]; x = x / (np.abs(x).max() + 1e-9) * .8; t0 = time.time()
-    y, grid, G = fit_voice(w, x, log=lambda *q: None, flow=a.flow_template, flow_alpha=a.flow_alpha); rep = stage(w, y, a.color, a.name, a.out); rep['grid'] = grid; rep['total_s'] = round(time.time() - t0, 1)
+    y, grid, G = fit_voice(w, x, log=lambda *q: None, flow=a.flow_template, flow_alpha=a.flow_alpha); pc = None
+    if a.denoise > 0:
+        from auto_track import postclean; y, pc = postclean(y, SR, a.denoise, a.fade_ms)
+    if a.save_fit: sf.write(os.path.join(a.out, a.name + '_fitdry.wav'), y, SR)
+    rep = stage(w, y, a.color, a.name, a.out); rep['postclean'] = pc; rep['grid'] = grid; rep['total_s'] = round(time.time() - t0, 1)
     shutil.rmtree(rep.pop('_dir'), ignore_errors=True); json.dump(rep, open(os.path.join(a.out, a.name + '_report.json'), 'w'), indent=1, default=str)
     print(json.dumps(dict(flow=grid.get('flow_template'), mix=rep['mix'], color=rep['used_color'], on20_stressed=grid['planned_realized']['on20'], indep_B=grid['after']['B']['on20'], before_B=grid['before']['B']['on20'], secs=rep['total_s'])))
 
