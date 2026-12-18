@@ -2453,7 +2453,7 @@ function a3sTab(P){ // пройденный путь s(t): скорость хо
  const A=P.atmo;if(A._s)return A._s;const n=Math.ceil(P.L*60)+2,a=new Float32Array(n);
  for(let i=1;i<n;i++){const t=i/60,v=A.walk.v0*(1+.12*(loudAt(P,t)-.5))*(1-.5*a3hookSlow(P,t));a[i]=a[i-1]+v/60;}A._s=a;return a;}
 function a3sAt(P,t){const a=a3sTab(P),f=clamp(t,0,P.L)*60,i=Math.min(a.length-2,Math.floor(f)),u=f-i;return a[i]*(1-u)+a[i+1]*u;}
-function a3cam(P,sh,t,W,H,fx,fy){const A=P.atmo,S=A.S,wk=A.walk;if(A.camO)return A.camO;const h=LOCH[S.name],R=P._R||{kS:0,sS:0,loud:.5},slow=a3hookSlow(P,t);
+function a3cam(P,sh,t,W,H,fx,fy){const A=P.atmo,S=A.S,wk=A.walk;if(A.camO)return A.camO;if(A.fpsCfg)return a3camFps(P,sh,t,fx,fy);const h=LOCH[S.name],R=P._R||{kS:0,sS:0,loud:.5},slow=a3hookSlow(P,t);
  const route=a3route(P),z=wk.zs+sh.zoff+a3sAt(P,t),x0=a3routeX(route,z),x1=a3routeX(route,z+1.5),dxdz=(x1-x0)/1.5;
  const ph=wk.stepHz*t,bobA=.036*(1+.3*R.loud),bob=Math.abs(Math.sin(Math.PI*ph))*bobA-bobA*.6;
  const sway=Math.sin(Math.PI*ph)*.014*(1-.5*slow);
@@ -2463,6 +2463,142 @@ function a3cam(P,sh,t,W,H,fx,fy){const A=P.atmo,S=A.S,wk=A.walk;if(A.camO)return
  const cp=Math.cos(pitch),dir=[Math.sin(yaw)*cp,Math.sin(pitch),Math.cos(yaw)*cp];
  const hl=Math.hypot(dir[0],dir[2])||1,r=[dir[2]/hl,0,-dir[0]/hl],d=dir,u2=[d[1]*r[2]-d[2]*r[1],d[2]*r[0]-d[0]*r[2],d[0]*r[1]-d[1]*r[0]];
  return {at,dir,right:r,up:u2};}
+
+/* ---------- v54: «игрок от первого лица» — контроллер шагов на сетке бита, взгляд-«мышь», вьюмодель с фонариком/телефоном ---------- */
+function mj(u){u=clamp(u,0,1);return u*u*u*(10+u*(-15+6*u));}
+function a3fpsSim(P){ // шаги на 1/16 сетки бита: узлы-шаги, узлы пути (кубик Эрмита), стопы, хук — частый шаг
+ const A=P.atmo,C=A.fpsCfg;if(A.fps)return A.fps;const L=P.L,r=rng(hash(C.seed+'@fps')),beat=60/(P.bpm||120),g=beat/4,hookT=P.hookT>0?P.hookT:0,ph0=((hookT%beat)+beat)%beat;
+ const v0=clamp(A.walk.v0,1.25,1.6),st0=.7+.1*r(),ft=v0/st0;let bj=0,be=9;
+ for(let j=-2;j<=2;j++){const e=Math.abs(Math.log((1/(beat*Math.pow(2,j)))/ft));if(e<be){be=e;bj=j;}}
+ const I0=beat*Math.pow(2,bj),f0=1/I0,stride0=clamp(v0/f0,.7,.8);let Ih=I0*.5,strideH;if(Ih>=.34)strideH=Math.min(.8,2.2*Ih);else{Ih=I0;strideH=Math.min(.92,stride0*1.22);}
+ const hz0=hookT-.1,hz1=hookT+3.6,stops=[];
+ {const n=L<=20?1+(r()<.5?1:0):Math.max(2,Math.round(L/15*(1+r()*.6)));
+  for(let k=0,tries=0;stops.length<n&&tries<60;tries++){const a=1.7+r()*(L-4.2),d=.55+r()*.75;
+   if(a+d>L-2.4||(a+d>hz0-1.8&&a<hz1+.8))continue;if(stops.some(q=>a<q.b+3.6&&a+d>q.a-3.6))continue;stops.push({a,b:a+d});}
+  stops.sort((x,y)=>x.a-y.a);}
+ const cAt=t=>{let c=.55+.45*sstep(0,1.2,t);for(const q of stops){const v=t<q.a?sstep(0,1,(q.a-t)/1.6):t>q.b?sstep(0,1,(t-q.b)/1.6):0;if(v<c)c=v;}return c;};
+ const fH=1/Ih,hw=t=>sstep(hz0,hz0+.9,t)*(1-sstep(hz1,hz1+.9,t)),vt=t=>(stride0+(strideH-stride0)*hw(t))*(f0+(fH-f0)*hw(t))*cAt(t); // целевая скорость — гладкая: шаг = интеграл скорости
+ const uu=Math.min(I0,beat),nodes=[];let t=ph0+Math.ceil((.12-ph0)/uu)*uu,s=0,stood=false;
+ while(t<L+2.6){const c=cAt(t),inH=t>=hz0&&t<hz1;if(c<.2){stood=true;t+=uu;continue;}
+  const I=inH?Ih:I0,Ii=I*(c<.4?2:1);let d=0;for(let k=0;k<16;k++)d+=vt(t+(k+.5)/16*Ii)*Ii/16;
+  if(stood&&nodes.length)nodes[nodes.length-1].bridge=true;stood=false;
+  nodes.push({t,s,d,I:Ii,bridge:false,hook:inH});s+=d;t+=Ii;}
+ const kn=[];for(let i=0;i<nodes.length;i++){const n=nodes[i];kn.push({t:n.t,s:n.s});
+  if(n.bridge&&i+1<nodes.length)kn.push({t:n.t+n.I,s:n.s+n.d});}
+ {const q=nodes[nodes.length-1];kn.push({t:q.t+q.I,s:q.s+q.d});}
+ // скорость = кусочно-постоянные наклоны узлов, сглаженные тремя проходами окна 0,3 с (ограничивает ускорение), путь — интеграл
+ const hz=120,t0=-.6,n=Math.ceil((L+3.2-t0)*hz),raw=new Float32Array(n);let q=0;
+ for(let i=0;i<n;i++){const tt=t0+i/hz;while(q+2<kn.length&&kn[q+1].t<=tt)q++;raw[i]=kn.length>1?(kn[q+1].s-kn[q].s)/Math.max(1e-4,kn[q+1].t-kn[q].t):0;}
+ let vv=raw;const W=Math.round(.3*hz);for(let pass=0;pass<3;pass++){const o=new Float32Array(n);let acc=0;const get=i=>vv[Math.min(n-1,Math.max(0,i))];for(let i=-W;i<=W;i++)acc+=get(i);for(let i=0;i<n;i++){o[i]=acc/(2*W+1);acc+=get(i+W+1)-get(i-W);}vv=o;}
+ const sp=new Float32Array(n);for(let i=1;i<n;i++)sp[i]=sp[i-1]+.5*(vv[i]+vv[i-1])/hz;
+ A.fps={nodes,kn,sp,vv,t0,hz,stops,I0,Ih,stride0,strideH,vnom:f0*stride0,ph0,g,beat,eye:C.eye};return A.fps;}
+function a3fpsS(F,t){const f=clamp((t-F.t0)*F.hz,0,F.sp.length-1.001),i=Math.floor(f),u=f-i;return [F.sp[i]*(1-u)+F.sp[i+1]*u,F.vv[i]*(1-u)+F.vv[i+1]*u];}
+function a3fpsPhi(F,t){const N=F.nodes;if(t<=N[0].t)return (t-N[0].t)/N[0].I;if(t>=N[N.length-1].t)return N.length-1+(t-N[N.length-1].t)/N[N.length-1].I;
+ let lo=0,hi=N.length-1;while(hi-lo>1){const m=(lo+hi)>>1;if(N[m].t<=t)lo=m;else hi=m;}
+ const a=N[lo],b=N[hi],u=(t-a.t)/(b.t-a.t);if(!a.bridge)return lo+u;const Ires=Math.min(.6,(b.t-a.t)*.4),w=sstep(0,1,(t-(b.t-Ires))/Ires);return lo+w;}
+function a3fpsTau(F,t){const N=F.nodes;let lo=0,hi=N.length-1;if(t<N[0].t)return 9;while(hi-lo>1){const m=(lo+hi)>>1;if(N[m].t<=t)lo=m;else hi=m;}return t-(t>=N[hi].t?N[hi].t:N[lo].t);}
+function a3fpsHdg(P,t,zb){ // курс по маршруту, сглаженный по времени (3 прохода окна 0,5 с) — без ряби от сетки маршрута
+ const A=P.atmo,F=a3fpsSim(P),route=a3route(P);A.fpsH=A.fpsH||{};const key=zb.toFixed(2);let T=A.fpsH[key];
+ if(!T){const hz=60,n=Math.ceil((P.L+3.2-F.t0)*hz);let a=new Float32Array(n);
+  for(let i=0;i<n;i++){const z=zb+a3fpsS(F,F.t0+i/hz)[0],xa=a3routeX(route,z+3),xb=a3routeX(route,z-1.5);a[i]=Math.atan((xa-xb)/4.5*.8);}
+  const W=Math.round(.5*hz);for(let pass=0;pass<3;pass++){const o=new Float32Array(n);let acc=0;const get=i=>a[Math.min(n-1,Math.max(0,i))];for(let i=-W;i<=W;i++)acc+=get(i);for(let i=0;i<n;i++){o[i]=acc/(2*W+1);acc+=get(i+W+1)-get(i-W);}a=o;}
+  T=A.fpsH[key]={a,hz};}
+ const f=clamp((t-F.t0)*T.hz,0,T.a.length-1.001),i=Math.floor(f),u=f-i;return T.a[i]*(1-u)+T.a[i+1]*u;}
+function a3fpsHead(P,t,zb){ // тело: позиция/скорость/боб (без взгляда); zb — z-смещение шота
+ const A=P.atmo,F=a3fpsSim(P),route=a3route(P),ss=a3fpsS(F,t),z=zb+ss[0],v=ss[1],phi=a3fpsPhi(F,t),vr=clamp(v/F.vnom,0,1.45),tau=a3fpsTau(F,t);
+ const bobA=.024*(.25+.75*vr),dip=.0062*3*(Math.exp(-tau/.07)-Math.exp(-tau/.03))*(.3+.7*Math.min(1,vr));
+ const bob=bobA*(Math.abs(Math.sin(Math.PI*phi))-.55)-dip+.0015*Math.sin(6.283*t/3.6),sway=.015*Math.sin(Math.PI*phi)*(.3+.7*Math.min(1,vr));
+ const x0=a3routeX(route,z);
+ return {z,x:x0,v,vr,phi,bob,sway,dip,head:a3fpsHdg(P,t,zb),y:F.eye+bob,tau};}
+function gzW(e,t){const u=t-e.t0;if(u<0)return 0;if(u<e.din)return 1.07*mj(u/e.din);if(u<e.din+.14)return 1.07-.07*mj((u-e.din)/.14);
+ if(u<e.din+.14+e.hold)return 1;const v=u-e.din-.14-e.hold;return v<e.dout?1-mj(v/e.dout):0;}
+function a3fpsPOI(P,e,zb,t){ // угол (рыскание/тангаж относительно курса) на цель события в момент t
+ const F=a3fpsSim(P),h=a3fpsHead(P,t,zb);
+ if(e.kind==='down')return [e.yw*.4,-.30];
+ if(e.kind==='far')return [e.yw,.035];
+ const dx=e.p[0]-h.x,dz=e.pz-h.z,dh=Math.max(1,Math.hypot(dx,dz));return [clamp(Math.atan2(dx,Math.max(1.5,dz))-h.head,-.78,.78),clamp(Math.atan2(e.p[1]-F.eye,dh),-.34,.46)];}
+function a3fpsGaze(P,zb){ // события «мыши»: саккада (150–300 мс) → удержание 0,6–2 с → возврат по ходу
+ const A=P.atmo,C=A.fpsCfg,key='g'+zb.toFixed(2);A.fpsG=A.fpsG||{};if(A.fpsG[key])return A.fpsG[key];
+ const r=rng(hash(C.seed+'@gaze'+key)),F=a3fpsSim(P),m=A.mesh,L=P.L,pts=[];
+ for(const l of m.lights||[])pts.push({p:l.p,w:1,lamp:1});for(const o of m.sel||[])pts.push({p:o.c,w:1.5,lamp:0});
+ const step=Math.max(1,Math.ceil(pts.length/500)),ev=[];let t=1.1+r()*1.2;
+ const stand=tt=>F.stops.some(q=>tt>q.a-.3&&tt<q.b+.3);
+ while(t<L-1.4){
+  if(t>P.hookT-.25&&t<P.hookT+.7){t=P.hookT+.7;continue;}
+  const h=a3fpsHead(P,t,zb),roll=r(),cand=[];
+  if(roll>=.2){const i0=Math.floor((h.z-2)/ZP);for(let k=Math.floor(r()*step),q=0;k<pts.length;k+=step,q++){const o=pts[k];for(let i=i0;i<=i0+1;i++){const pz=o.p[2]+(m.per?i*ZP:0),dz=pz-h.z,dx=o.p[0]-h.x;if(dz<4||dz>22)continue;const b=Math.atan2(dx,dz)-h.head;if(Math.abs(b)<.14||Math.abs(b)>.74)continue;cand.push({p:o.p,pz,w:o.w*(.6+r()*.8)*(o.lamp&&o.p[1]>2.4?1.3:1)});}}}
+  let e;
+  if(cand.length&&roll>=.2){cand.sort((a,b)=>b.w-a.w);const c=cand[Math.floor(r()*Math.min(5,cand.length))];e={kind:c.p[1]>2.6?'up':'poi',p:c.p,pz:c.pz};}
+  else e={kind:roll<.1?'down':'far',yw:(r()<.5?-1:1)*(.22+r()*.3)};
+  e.t0=t;const tg=a3fpsPOI(P,e,zb,t+.3),A0=Math.max(Math.abs(tg[0]),Math.abs(tg[1]));
+  if(A0<.07){t+=.4;continue;}
+  e.din=clamp(.15+.21*A0,.15,.30);e.hold=.6+r()*1.4;e.dout=.34+r()*.18;
+  if(t+e.din+.14+e.hold+e.dout>L-.3)break;
+  ev.push(e);t+=e.din+.14+e.hold+e.dout+(stand(t)?.4+r()*.7:.8+r()*1.6);}
+ return A.fpsG[key]=ev;}
+function a3camFps(P,sh,t,fx,fy){const A=P.atmo;return a3fpsPoseAt(P,t,A.walk.zs+sh.zoff);}
+function a3fpsPoseAt(P,t,zb){
+ const A=P.atmo,C=A.fpsCfg,h=a3fpsHead(P,t,zb),G=a3fpsGaze(P,zb);let gy=0,gp=0,gw=0;
+ for(const e of G){if(t<e.t0)break;if(t>e.t0+e.din+.14+e.hold+e.dout+.01)continue;const w=gzW(e,t),a=a3fpsPOI(P,e,zb,t);gy+=w*a[0];gp+=w*a[1];gw=Math.max(gw,w);}
+ const yaw=h.head+gy,pitch=.02+gp-.0045*Math.abs(Math.sin(Math.PI*h.phi))*Math.min(1,h.vr),roll=.0085*Math.sin(Math.PI*h.phi)*(.3+.7*Math.min(1,h.vr))+.011*gy;
+ const cp=Math.cos(pitch),dir=[Math.sin(yaw)*cp,Math.sin(pitch),Math.cos(yaw)*cp],hl=Math.hypot(dir[0],dir[2])||1,r0=[dir[2]/hl,0,-dir[0]/hl],d=dir,u0=[d[1]*r0[2]-d[2]*r0[1],d[2]*r0[0]-d[0]*r0[2],d[0]*r0[1]-d[1]*r0[0]];
+ const cr=Math.cos(roll),sr=Math.sin(roll),r=[r0[0]*cr+u0[0]*sr,r0[1]*cr+u0[1]*sr,r0[2]*cr+u0[2]*sr],u2=[u0[0]*cr-r0[0]*sr,u0[1]*cr-r0[1]*sr,u0[2]*cr-r0[2]*sr];
+ return {at:[h.x+h.sway,h.y,h.z],dir,right:r,up:u2,st:{h,yaw,pitch,roll,gy,gp,gw}};}
+/* вьюмодель: низкополигональная рука с фонариком/телефоном, отдельный проход с near-plane .03 */
+function vmBuild(kind,seed){
+ const V=[],sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],cr=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],nz=a=>{const l=Math.hypot(a[0],a[1],a[2])||1;return [a[0]/l,a[1]/l,a[2]/l];};
+ const tri=(a,b,c,n,col,em)=>{for(const p of[a,b,c])V.push(p[0],p[1],p[2],n[0],n[1],n[2],col[0],col[1],col[2],em);};
+ function limb(a,b,rA,rB,n,col,em,sq){const ax=nz(sub(b,a)),up=Math.abs(ax[1])<.9?[0,1,0]:[1,0,0],e1=nz(cr(ax,up)),e2=cr(ax,e1);
+  const ring=(c,rr)=>Array.from({length:n},(_,i)=>{const th=(i/n+(n===4?.125:0))*6.2832,cs=Math.cos(th)*rr*(sq||1),sn=Math.sin(th)*rr;return [c[0]+e1[0]*cs+e2[0]*sn,c[1]+e1[1]*cs+e2[1]*sn,c[2]+e1[2]*cs+e2[2]*sn];});
+  const A_=ring(a,rA),B_=ring(b,rB),mid=[(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2];
+  for(let i=0;i<n;i++){const j=(i+1)%n;let nn=nz(cr(sub(A_[j],A_[i]),sub(B_[i],A_[i])));const cc=[(A_[i][0]+A_[j][0]+B_[i][0]+B_[j][0])/4-mid[0],(A_[i][1]+A_[j][1]+B_[i][1]+B_[j][1])/4-mid[1],(A_[i][2]+A_[j][2]+B_[i][2]+B_[j][2])/4-mid[2]];
+   if(nn[0]*cc[0]+nn[1]*cc[1]+nn[2]*cc[2]<0)nn=[-nn[0],-nn[1],-nn[2]];tri(A_[i],A_[j],B_[j],nn,col,em);tri(A_[i],B_[j],B_[i],nn,col,em);}
+  for(let i=1;i+1<n;i++){tri(A_[0],A_[i],A_[i+1],[-ax[0],-ax[1],-ax[2]],col,em);tri(B_[0],B_[i],B_[i+1],ax,col,em);}}
+ const skins=[[.62,.44,.34],[.45,.31,.23],[.74,.56,.45],[.34,.23,.18],[.55,.38,.30]],skin=skins[seed%skins.length],sleeve=[.16,.17,.2],metal=[.2,.2,.23],ring=[.42,.4,.34];
+ if(kind==='phone'){
+  limb([.42,-.52,.0],[.27,-.28,.30],.056,.043,8,sleeve,0);limb([.27,-.28,.30],[.235,-.215,.38],.04,.036,6,skin,0);
+  // телефон: плита (4 стороны, сплюснутая), экран — излучающая лицевая поверхность
+  const c=[.185,-.135,.43];limb([c[0]+.012,c[1]-.075,c[2]+.012],[c[0]-.012,c[1]+.075,c[2]-.012],.034,.034,4,[.1,.1,.12],0,.2);
+  limb([c[0]+.011,c[1]-.07,c[2]-.0072],[c[0]-.011,c[1]+.07,c[2]-.0072],.031,.031,4,[.5,.66,.9],1.15,.12);
+  limb([.255,-.2,.4],[.215,-.17,.44],.016,.014,5,skin,0);for(let k=0;k<3;k++)limb([.23-.004*k,-.19+.04*k,.45],[.19,-.17+.03*k,.47],.011,.01,5,skin,0);
+ }else{
+  limb([.42,-.52,.0],[.27,-.26,.31],.056,.044,8,sleeve,0);limb([.27,-.26,.31],[.232,-.2,.4],.04,.037,6,skin,0);
+  // фонарик вдоль z: тело, кольцо, голова с линзой
+  const a=[.215,-.182,.33],b=[.17,-.15,.52],hd=[.163,-.146,.56],ln=[.1615,-.1448,.585];
+  limb(a,b,.021,.021,10,metal,0);limb([.205,-.176,.40],[.2,-.172,.415],.0235,.0235,10,ring,0);limb(b,hd,.022,.032,10,metal,0);limb(hd,ln,.033,.033,10,ring,0);limb([ln[0],ln[1],ln[2]-.0004],[ln[0],ln[1]+.00005,ln[2]+.0012],.027,.027,10,[1,.93,.74],2.1);
+  // кулак: ладонь + 4 пальца поперёк корпуса + большой палец сверху
+  limb([.235,-.2,.37],[.222,-.17,.45],.034,.032,6,skin,0);for(let k=0;k<4;k++){const z=.375+.026*k;limb([.232-.002*k,-.21+.003*k,z],[.17-.001*k,-.185,z+.004],.0125,.0115,5,skin,0);}
+  limb([.245,-.165,.375],[.19,-.158,.435],.0125,.011,5,skin,0);
+ }
+ return new Float32Array(V);}
+function a3vmInit(fc,gl){if(fc.vm)return fc.vm;
+ const vs=`attribute vec3 p,n,col;attribute float em;uniform vec2 projection;uniform mat3 rot;uniform vec3 pivot,off;varying vec3 vn,vc;varying float ve;
+ void main(){vec3 q=rot*(p-pivot)+pivot+off;vn=rot*n;vc=col;ve=em;float nr=.03,fr=3.;gl_Position=vec4(q.x*projection.x,q.y*projection.y,(q.z*(fr+nr)-2.*fr*nr)/(fr-nr),q.z);}`;
+ const fs=`precision mediump float;varying vec3 vn,vc;varying float ve;uniform vec3 amb,keyc,lampc;
+ void main(){vec3 n=normalize(vn);float df=max(dot(n,normalize(vec3(-.35,.7,-.6))),0.);float rim=pow(1.-abs(n.z),2.);
+  vec3 c=vc*(amb+keyc*df+lampc*rim*.6);if(ve>.01)c=vc*ve;gl_FragColor=vec4(c,1.);}`;
+ const sh=(ty,src)=>{const o=gl.createShader(ty);gl.shaderSource(o,src);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(o));return o;};
+ const pr=gl.createProgram();gl.attachShader(pr,sh(gl.VERTEX_SHADER,vs));gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,fs));gl.linkProgram(pr);if(!gl.getProgramParameter(pr,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(pr));
+ return fc.vm={pr,bufs:{}};}
+function a3vmDraw(P,gl,fc,t,fx,fy,C,R,cam,shot){
+ const A=P.atmo,CF=A.fpsCfg;if(!CF||CF.hand==='none')return;let vm;try{vm=a3vmInit(fc,gl);}catch(e){return;}
+ const kind=CF.hand==='phone'?'phone':'torch',key=kind+CF.seed;if(!vm.bufs[key]){const d=vmBuild(kind,hash(CF.seed+'@skin')),b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,d,gl.STATIC_DRAW);vm.bufs[key]={b,n:d.length/10};}
+ const o=vm.bufs[key],pr=vm.pr,zb=A.walk.zs+shot.zoff,hd=a3fpsHead(P,Math.max(0,t-.09),zb),st=cam.st;
+ // вьюмодель: качается с задержкой 90 мс; при повороте головы отстаёт; на шаге — просадка
+ const yawRate=(a3fpsPoseAt(P,Math.min(P.L,t+.02),zb).st.yaw-a3fpsPoseAt(P,Math.max(0,t-.02),zb).st.yaw)/.04;
+ const lag=clamp(-yawRate*.035,-.07,.07),ox=.0+hd.sway*2.2+lag,oy=hd.bob*1.9-.004*Math.abs(yawRate),oz=-.012*Math.abs(Math.sin(Math.PI*hd.phi))*Math.min(1,hd.vr)-.01*Math.abs(yawRate)*0;
+ const rz=hd.sway*1.4-lag*.5,rx=-hd.bob*1.2,ry=lag*.9;
+ const cz=Math.cos(rz),sz=Math.sin(rz),cx=Math.cos(rx),sx=Math.sin(rx),cy=Math.cos(ry),sy=Math.sin(ry);
+ // R = Rz*Rx*Ry (столбцами)
+ const Rz=[cz,sz,0,-sz,cz,0,0,0,1],Rx=[1,0,0,0,cx,sx,0,-sx,cx],Ry=[cy,0,-sy,0,1,0,sy,0,cy];
+ const mul=(a,b)=>{const c=new Array(9).fill(0);for(let i=0;i<3;i++)for(let j=0;j<3;j++)for(let k=0;k<3;k++)c[j*3+i]+=a[k*3+i]*b[j*3+k];return c;};
+ const rot=mul(Rz,mul(Rx,Ry));
+ gl.useProgram(pr);gl.clear(gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.depthMask(true);gl.disable(gl.BLEND);gl.disable(gl.CULL_FACE);
+ const u=(n)=>gl.getUniformLocation(pr,n),amb=C.fill.map(v=>Math.max(.2,v*.62)),sc=C.sunCol;
+ gl.uniform2f(u('projection'),fx,fy);gl.uniformMatrix3fv(u('rot'),false,rot);gl.uniform3f(u('pivot'),.3,-.4,.1);gl.uniform3f(u('off'),ox+(kind==='phone'?-.045:-.075),oy+(kind==='phone'?.095:.085),oz);
+ gl.uniform3f(u('amb'),amb[0],amb[1],amb[2]);gl.uniform3f(u('keyc'),.28+.25*sc[0],.28+.25*sc[1],.28+.25*sc[2]);const fl=A.fpsTorch||[.5,.45,.35];gl.uniform3f(u('lampc'),fl[0]*.9,fl[1]*.9,fl[2]*.9);
+ gl.bindBuffer(gl.ARRAY_BUFFER,o.b);const loc=[['p',3,0],['n',3,12],['col',3,24],['em',1,36]].map(([nm,sz_,of])=>{const i=gl.getAttribLocation(pr,nm);gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,sz_,gl.FLOAT,false,40,of);return i;});
+ gl.drawArrays(gl.TRIANGLES,0,o.n);loc.forEach(i=>gl.disableVertexAttribArray(i));gl.useProgram(null);}
 const A3=document.createElement('canvas');
 function a3glInit(){if(fwCache===null){try{fwCache=setupFront()||false;}catch(e){console.error('World renderer:',e.message);fwCache=false;}}return fwCache;}
 /* ---------- фильтр «Блендер»: каркас/x-ray/чистый каркас; в «Авто» — моментом на хуке и fx на 1–4 удара ---------- */
@@ -2490,7 +2626,7 @@ function atmoScene(P,sh,t,g,W,H,Sy){
  const BL=blendAt(P,t),blOn=!!fc.der&&BL.mode>0&&BL.amt>.001;
  base(ps);num(ps,'bmode',blOn?BL.mode:0);num(ps,'bamt',blOn?BL.amt:0);vec(ps,'sky',C.sky);vec(ps,'lamp',C.sunCol);{const a=gl.getUniformLocation(ps,'sunv');if(a!==null)gl.uniform4f(a,C.sunD[0]+Math.sin(t*.1)*0,C.sunD[1],C.sunD[2],C.sunI);}vec(ps,'suncol',C.sunCol);num(ps,'skyk',1);
  gl.bindBuffer(gl.ARRAY_BUFFER,skyBuf);const a0=attr(ps,'p',2,0,0);gl.drawArrays(gl.TRIANGLES,0,6);gl.disableVertexAttribArray(a0);
- gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);base(pm);vec(pm,'eye',at);vec(pm,'fill',C.fill.map(v=>v*lp));vec(pm,'spot',[0,0,0]);{const pw=Math.max(0,.3*R.k+.2*R.s+.15*R.hk)*(.8+lk);vec(pm,'local',pw>.01?[at[0]+dir[0]*3.2+up[0]*.4,at[1]+dir[1]*3.2+up[1]*.4,at[2]+dir[2]*3.2+up[2]*.4]:[0,-999,0]);vec(pm,'localColor',C.sunCol.map(v=>v*pw*.55));}num(pm,'density',C.dens*fogk);num(pm,'finish',0);num(pm,'act',0);vec(pm,'pivot',[0,0,0]);num(pm,'gate',0);num(pm,'pendulum',0);num(pm,'release',0);num(pm,'tex',1);num(pm,'hullm',0);gl.uniform4f(gl.getUniformLocation(pm,'hullc'),0,0,0,0);a3ptex(gl,pm,A,S,lp);
+ gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);base(pm);vec(pm,'eye',at);vec(pm,'fill',C.fill.map(v=>v*lp));{const CF=A.fpsCfg,on=CF&&CF.hand!=='none'&&!CF.nolight;let sp=[0,0,0];if(on){const I=(CF.hand==='phone'?.28:.5)*(1+.38*R.k+.14*R.hk),cc=CF.hand==='phone'?[.66,.78,1]:[1,.88,.64];sp=cc.map(v=>v*I);A.fpsTorch=sp;}vec(pm,'spot',sp);}{const pw=Math.max(0,.3*R.k+.2*R.s+.15*R.hk)*(.8+lk);vec(pm,'local',pw>.01?[at[0]+dir[0]*3.2+up[0]*.4,at[1]+dir[1]*3.2+up[1]*.4,at[2]+dir[2]*3.2+up[2]*.4]:[0,-999,0]);vec(pm,'localColor',C.sunCol.map(v=>v*pw*.55));}num(pm,'density',C.dens*fogk);num(pm,'finish',0);num(pm,'act',0);vec(pm,'pivot',[0,0,0]);num(pm,'gate',0);num(pm,'pendulum',0);num(pm,'release',0);num(pm,'tex',1);num(pm,'hullm',0);gl.uniform4f(gl.getUniformLocation(pm,'hullc'),0,0,0,0);a3ptex(gl,pm,A,S,lp);
  num(pm,'bmode',blOn?BL.mode:0);num(pm,'bamt',blOn?BL.amt:0);num(pm,'bth',.8);num(pm,'zax',Math.ceil((at[2]+6)/12)*12);
  const zsU=gl.getUniformLocation(pm,'zs'),addk=gl.getUniformLocation(pm,'addk');
  const drawSet=(key,zs,n,first=0)=>{gl.bindBuffer(gl.ARRAY_BUFFER,A.bufs[key]);const at_=[attr(pm,'p',3,40,0),attr(pm,'n',3,40,12),attr(pm,'base',3,40,24),attr(pm,'mat',1,40,36)];gl.bindBuffer(gl.ARRAY_BUFFER,A.bb[key]);at_.push(attr(pm,'bary',3,12,0));if(zsU)gl.uniform1f(zsU,zs);gl.drawArrays(gl.TRIANGLES,first,n);at_.forEach(i=>gl.disableVertexAttribArray(i));};
@@ -2517,6 +2653,7 @@ function atmoScene(P,sh,t,g,W,H,Sy){
  if(m.intA.length)drawSet('intA',at[2],m.intA.length/10);
  if(trainOn&&m.trainA.length)drawSet('trainA',tz,m.trainA.length/10);
  gl.depthMask(true);gl.disable(gl.BLEND);
+ if(A.fpsCfg&&A.fpsCfg.hand!=='none'&&!blOn)a3vmDraw(P,gl,fc,t,fx,fy,C,R,cam,sh);
  g.imageSmoothingEnabled=false;g.drawImage(screen,0,0,W,H);
  // экранные эффекты: блики ламп (проекция), пыль/снег/капли, рама окна поезда
  const pj=p=>{const q=[p[0]-at[0],p[1]-at[1],p[2]-at[2]],dz=q[0]*dir[0]+q[1]*dir[1]+q[2]*dir[2];if(dz<.6)return null;return [(.5+.5*fx*(q[0]*right[0]+q[1]*right[1]+q[2]*right[2])/dz)*W,(.5-.5*fy*(q[0]*up[0]+q[1]*up[1]+q[2]*up[2])/dz)*H,dz];};
@@ -3136,7 +3273,8 @@ function atmoPlan(o,ev,W,L,baseSeed,hist){
   shots.push({a,b,zoff:i?r()*ZP:0,z0:0,vk:(.7+r()*.6)*(mode==='beat'?.8:1),x0:name==='street'?(r()<.5?-1:1)*(3.7+r()*.7):name==='yard'?(r()-.5)*5:name==='bus'?.45:name==='rails'||name==='dock'?0:(r()-.5)*(name==='field'?1.2:1),yaw:name==='rails'?(r()<.5?-1:1)*(1.0+r()*.45):name==='bus'?(r()<.5?-1:1)*(1.15+r()*.3):(r()-.5)*(i===0?.14:.5),ph:r()*6.28,hy:.6+r()*.1,h:LOCH[name],zoom:1});}
  const wr=rng(hash(baseSeed+'@walk')),bpmW=ev.bpm||120;
  const walk={v0:1.3+.5*ch.en+(wr()-.5)*.1,stepHz:bpmW/60/(bpmW>105?2:1),zs:name==='dock'?2:wr()*ZP,yph:wr()*6.28,yph2:wr()*6.28,lper:7+wr()*4};
- return {S,ww,hh,asp,mode,cuts,shots,kick,snare,hookT,endT,hist:name,ch,spd:ch.speed,walk,fov:.84};
+ const fpsOn=o.cam==='fps'&&!(name==='bus'),er=rng(hash(baseSeed+'@eye'));
+ return {S,ww,hh,asp,mode,cuts,shots,kick,snare,hookT,endT,hist:name,ch,spd:ch.speed,walk,fov:fpsOn?1.0:.84,fpsCfg:fpsOn?{seed:baseSeed,hand:o.hand==='phone'?'phone':o.hand==='none'?'none':'torch',xh:!!o.xhair,nolight:!!o.noLight,eye:+(1.6+.1*er()).toFixed(3)}:null};
 }
 const SC_K=9,SC_M=.30,SC_0=1/(1+Math.exp(SC_K*SC_M)),SC_1=1/(1+Math.exp(-SC_K*(1-SC_M)));
 function SC(x,gk){x=(x-.02)/.98;if(x<=0)return 0;x*=gk||1.12;const q=1/(1+Math.exp(-SC_K*(x-SC_M)));return clamp((q-SC_0)/(SC_1-SC_0),0,1);} // крутая S-кривая: глубокий чёрный, яркие источники
@@ -3162,6 +3300,7 @@ function atmoFrame(P,t){
   const n=(((Math.imul(x,73856093)^Math.imul(y,19349663)^Math.imul(fi,83492791))>>>8)&255)/255-.5;
   const gn=0*n;d[i]=clamp((r*tn[0]*vg+gn)*255,0,255);d[i+1]=clamp((gg*tn[1]*vg+gn)*255,0,255);d[i+2]=clamp((bb*tn[2]*vg+gn)*255,0,255);}}
  g.putImageData(id,0,0);
+ if(A.fpsCfg&&A.fpsCfg.xh){g.fillStyle='rgba(235,235,235,.75)';const cx0=Math.round(w/2),cy0=Math.round(h/2);g.fillRect(cx0-4,cy0,3,1);g.fillRect(cx0+2,cy0,3,1);g.fillRect(cx0,cy0-4,1,3);g.fillRect(cx0,cy0+2,1,3);}
  // в вертикальный кадр: чёрные поля, окно по центру; камера «дышит» ±1 px
  fx.fillStyle='#000';fx.fillRect(0,0,FW,FH);const WH=Math.round(FW*H/W),y0=Math.round((FH-WH)/2),fade=1-sstep(P.atmo.endT-.3,P.atmo.endT+.2,t);
  fx.imageSmoothingEnabled=!pix?true:false;fx.globalAlpha=fade;fx.drawImage(A.cv,0,y0,FW,WH);fx.globalAlpha=1;
@@ -3186,6 +3325,7 @@ function atmoTop(o){
   ov:{on:o.ov!==false},
   info:{mode:'atmo',world:ALOC_RU[S.name],loc:ALOC_ID[S.name],place:S.name,tod:S.todName,aspect:A.asp==='43'?'4:3':A.asp==='169'?'16:9':'1:1',fov:+(2*Math.atan(1/A.fov)*180/Math.PI).toFixed(1),edit:A.mode,cuts:A.cuts.length,hook:S.hook,
    palette:pal,ref:S.ref?{loc:S.ref.loc,conf:S.ref.conf,tod:S.ref.tod,fog:S.ref.fog,desc:S.ref.desc,h:S.ref.h}:null,scene:S.scene?{desc:S.scene.desc,conf:S.scene.conf,floor:S.scene.floor.cls,top:S.scene.top.cls,left:S.scene.left.cls,right:S.scene.right.cls,lamps:S.scene.lamps.length,lampPitch:S.scene.lampPitch?S.scene.lampPitch.p:null}:null,style:o.style==='pix'?'pixel':'soft',shots:A.shots.length,tries:1,w0:W.w0,hookT:A.hookT,title:!!(o.title)}};
+ P.info.cam=A.fpsCfg?'fps':'smooth';if(A.fpsCfg){P.info.hand=A.fpsCfg.hand;P.info.eye=A.fpsCfg.eye;}
  window.NC_LAST={pal,world:P.info.world,loc:ALOC_COVER[S.name],seed:baseSeed};
  return P;
 }
@@ -3212,6 +3352,7 @@ NC._h={F,FW,FH,FPS,pickWindow,envHits,bassGate,hash,rng,clamp,sstep}; // для 
 NC.route=(P)=>{const A=P.atmo;if(!A.mesh)NC.frame(P,.5);return a3route(P);};NC.near=(P,x,z)=>a3near(a3route(P).O,x,z);
 NC.matStat=(P)=>{const A=P.atmo;if(!A.mesh)NC.frame(P,.5);const a=A.mesh.main,h={};for(let i=0;i+29<a.length;i+=30){const ys=[a[i+1],a[i+11],a[i+21]];if(Math.max(...ys)<.6||Math.min(...ys)>1.9)continue;const m=a[i+9],w=Math.max(Math.abs(a[i]-a[i+10]),Math.abs(a[i]-a[i+20]),Math.abs(a[i+2]-a[i+12]),Math.abs(a[i+2]-a[i+22]));const k=m+(w<.2?'s':w<1?'m':'L');h[k]=(h[k]||0)+1;}return h;};
 NC.cam=(P,t)=>{if(P.mode!=='atmo')return null;const A=P.atmo;if(!A.mesh)NC.frame(P,.5);return a3cam(P,A.shots[0],t,A.ww,A.hh,A.fov,A.fov*A.ww/A.hh);};
+NC.fps=(P)=>{if(P.mode!=='atmo'||!P.atmo.fpsCfg)return null;const A=P.atmo;if(!A.mesh)NC.frame(P,.5);const F=a3fpsSim(P);return {F,gaze:a3fpsGaze(P,A.walk.zs+A.shots[0].zoff),zb:A.walk.zs+A.shots[0].zoff,pose:(t)=>a3fpsPoseAt(P,t,A.walk.zs+A.shots[0].zoff),head:(t)=>a3fpsHead(P,t,A.walk.zs+A.shots[0].zoff)};};
 NC.pathHits=(P,r=.35)=>{if(P.mode!=='atmo')return null;const A=P.atmo;if(!A.mesh)NC.frame(P,.5);const R=a3route(P);if(R.flat)return {hits:0,n:0,minD:99,flat:true};let hits=0,n=0,mn=99;for(let t=0;t<=P.L;t+=1/30){const c=NC.cam(P,t),z=c.at[2]-A.shots[0].zoff,d=a3near(R.O,c.at[0],z);n++;if(d<r)hits++;if(d<mn)mn=d;}return {hits,n,minD:mn,ok:R.ok};};
 NC.stats=P=>P.mode==='atmo'?a3stats(P.atmo):null;
 NC.hTris=(seed,loc)=>{const t=loc===13?buildMix(seed,1,0,null,'auto',{}):buildFrontier(seed,loc,1,0,null,'auto');return meshesFrontier(t).length/30;};
