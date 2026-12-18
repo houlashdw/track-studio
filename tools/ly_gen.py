@@ -13,10 +13,11 @@ import voice_make as VM, voice_adapt as VA, voicetune as VT, local_beat as LB
 SR = VM.SR
 GENRES = [('rage trap', 'rage trap {b} bpm minor'), ('dark phonk', 'dark phonk {b} bpm'), ('drill', 'drill {b} bpm minor'), ('hyperpop', 'hyperpop {b} bpm minor')]
 STYLES = ['hardtune', 'double', 'tape', 'chops']
+LANG = ['ru']      # язык ASR/текста (--lang)
 frac = lambda v: v - np.floor(v)
 
 
-def pick(seed):
+def pick(seed, solo=False):
     """всё от сида: жанр, стиль, тембр (низкорасходная последовательность — три соседних сида заведомо разные)"""
     u = lambda a, o=.5: frac(o + seed * a)
     g = GENRES[(seed - 1) % len(GENRES)]; st = STYLES[(seed * 3 + 1) % len(STYLES)]
@@ -25,6 +26,9 @@ def pick(seed):
     while form * 2 ** (pitch / 12.) > 1.13 and pitch > -3: pitch -= .5   # «размер тракта» не уезжает в хомяка
     T = dict(pitch=pitch, formant=round(form, 3), speed=1., inton=round(.92 + .16 * u(.5698402910, .7), 2), breath=round(.1 + .35 * u(.3247179572, .2), 2),
              rasp=round(.22 * u(.8191725134, .9) ** 1.5, 2), tilt=round(-1.2 + 3. * u(.4655571, .45), 2), seed=seed)
+    if solo:   # один голос: мягкий тембр, без стилей-«хора»
+        pitch = round((u(.6180339887, .13) * 2 - 1) * 2) / 2. / 2.; form = round(.96 + .10 * u(.7548776662, .31), 3); st = 'solo'
+        T.update(pitch=pitch, formant=form, breath=round(.1 + .2 * u(.3247179572, .2), 2), rasp=round(.1 * u(.8191725134, .9), 2))
     return dict(genre=g, style=st, timbre=T)
 
 
@@ -131,7 +135,12 @@ def st_chops(y, w, seed, ph):
     return np.stack([z + ins, z + ins], 1) + rev[:, None], dict(tune=.45, chops=cnt, swell=bool(pre))
 
 
-STYLE_FN = dict(hardtune=st_hardtune, double=st_double, tape=st_tape, chops=st_chops)
+def st_solo(y, w, seed, ph):
+    """один голос: лёгкий тюн в лад (.5), моно, без дублей/октав/хоруса/детюна"""
+    z = VA.autotune_world(y, w.k0, w.scale, .5, 1.0, glide_ms=12.); return np.stack([z, z], 1), dict(tune=.5, solo=True)
+
+
+STYLE_FN = dict(solo=st_solo, hardtune=st_hardtune, double=st_double, tape=st_tape, chops=st_chops)
 
 
 # ------------------------------------------------------------------ метрики
@@ -140,7 +149,8 @@ def centroid_f0(x):
     c = librosa.feature.spectral_centroid(S=S, sr=SR)[0]; k = min(len(c), len(vf)); v = vf[:k]; return float(np.median(f0[:k][v])), float(np.median(c[:k][v]))
 
 
-def asr_ru(sig, sr, model='small'):
+def asr_ru(sig, sr, model='small', lang=None):
+    lang = lang or LANG[0]
     import asr_meter as am
     x = librosa.resample(sig, orig_sr=sr, target_sr=SR) if sr != SR else sig; n = len(x); pos = 0; hy = []; ch = 24 * SR
     while pos < n:
@@ -148,28 +158,28 @@ def asr_ru(sig, sr, model='small'):
         if n - end > 3 * SR:
             w = x[end - 5 * SR:end]; fr = np.array([np.sqrt((w[i:i + 4410] ** 2).mean()) for i in range(0, len(w) - 4410, 2205)]); end = end - 5 * SR + int(fr.argmin()) * 2205 + 2205
         seg = x[pos:end]
-        if np.sqrt((seg ** 2).mean()) > 1e-4: hy.append(am.transcribe(seg, SR, 'ru', model))
+        if np.sqrt((seg ** 2).mean()) > 1e-4: hy.append(am.transcribe(seg, SR, lang, model))
         pos = end
     return ' '.join(h for h in hy if h)
 
 
 def recall(ref, hyp):
-    import asr_meter as am
-    rw, hw = am.canon(ref, 'ru').split(), am.canon(hyp, 'ru').split(); pool = list(hw); hit = 0
+    import asr_meter as am; lg = LANG[0]
+    rw, hw = am.canon(ref, lg).split(), am.canon(hyp, lg).split(); pool = list(hw); hit = 0
     for w_ in rw:
         c = difflib.get_close_matches(w_, pool, 1, .75)
         if c: hit += 1; pool.remove(c[0])
-    return hit / max(1, len(rw)), am.wer(ref, hyp, 'ru')
+    return hit / max(1, len(rw)), am.wer(ref, hyp, lg)
 
 
 def ref_from_text(path, hyp_orig):
     """строки md (без [[..]]/[:]), непрерывный диапазон, лучше всего совпавший с расшифровкой исходного куска (F1 по словам)"""
     import asr_meter as am
     L = [re.sub(r'\[[^\]]*\]', ' ', l).strip() for l in open(path, encoding='utf-8').read().splitlines()]; L = [l for l in L if l]
-    hw = am.canon(hyp_orig, 'ru').split(); best = (0, '', None)
+    hw = am.canon(hyp_orig, LANG[0]).split(); best = (0, '', None)
     for i in range(len(L)):
         for j in range(i + 3, min(len(L), i + 40) + 1):
-            rw = am.canon(' '.join(L[i:j]), 'ru').split(); pool = list(hw); hit = 0
+            rw = am.canon(' '.join(L[i:j]), LANG[0]).split(); pool = list(hw); hit = 0
             for w_ in rw:
                 c = difflib.get_close_matches(w_, pool, 1, .75)
                 if c: hit += 1; pool.remove(c[0])
@@ -185,7 +195,8 @@ def sh(cmd):
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument('--vox', required=True); ap.add_argument('--minus'); ap.add_argument('--mix', help='полный микс для сравнения «микс как голос»'); ap.add_argument('--text'); ap.add_argument('--out', required=True)
     ap.add_argument('--seeds', default='1,2,3'); ap.add_argument('--t0', type=float, default=10.4); ap.add_argument('--t1', type=float, default=46.8); ap.add_argument('--dur', type=float, default=50.)
-    ap.add_argument('--bpm', type=int, default=0); ap.add_argument('--work', default=None); ap.add_argument('--no-asr', action='store_true'); ap.add_argument('--density', action='store_true', help='плотность бита из метрик голоса (den-опция движка + слова)'); ap.add_argument('--name', default='gen'); a = ap.parse_args()
+    ap.add_argument('--bpm', type=int, default=0); ap.add_argument('--work', default=None); ap.add_argument('--no-asr', action='store_true'); ap.add_argument('--density', action='store_true', help='плотность бита из метрик голоса (den-опция движка + слова)'); ap.add_argument('--name', default='gen')
+    ap.add_argument('--solo', action='store_true', help='один голос без дублей/октав/хора/хоруса/шиммера (тембр мягко от сида)'); ap.add_argument('--lang', default='ru'); a = ap.parse_args(); LANG[0] = a.lang
     os.makedirs(a.out, exist_ok=True); W = a.work or os.path.join(a.out, 'w'); os.makedirs(W, exist_ok=True); log = lambda *q: print(*q, flush=True)
     x0 = load_excerpt(a.vox, a.t0, a.t1); bpm = a.bpm or voice_bpm(a.minus); hist0, f0m = pc_hist(x0); log('bpm', bpm, 'f0 med', round(f0m, 1))
     ref = None
@@ -194,7 +205,7 @@ def main():
         json.dump(dict(rng=rng_, f1=f, orig_recall=r0), open(os.path.join(W, 'ref_info.json'), 'w'))
     allrep = []
     for seed in [int(s) for s in a.seeds.split(',')]:
-        t_0 = time.time(); P = pick(seed); T = P['timbre']; name = '%s_%d' % (a.name, seed); d = os.path.join(W, name); os.makedirs(d, exist_ok=True)
+        t_0 = time.time(); P = pick(seed, a.solo); T = P['timbre']; name = '%s_%d' % (a.name, seed); d = os.path.join(W, name); os.makedirs(d, exist_ok=True)
         prompt = P['genre'][1].format(b=bpm); den = None
         if a.density:
             import ly_density as LD
@@ -217,7 +228,7 @@ def main():
         z = np.pad(z, ((0, max(0, w.n - len(z))), (0, 0)))[:w.n]; vp = os.path.join(d, 'voice_styled.wav'); sf.write(vp, z, SR, subtype='PCM_24')
         out = os.path.join(a.out, name + '.mp3')
         for dip in (4.5, 7., 9.5):    # голос−бит 1–4 кГц < 4 дБ (бит со средами/хрустом) — глубже провал бита под голосом
-            r = sh([sys.executable, os.path.join(ROOT, 'tools', 'pro_master.py'), '--beat', d, '--voice', vp, '--out', out, '--dur', str(a.dur), '--stems', os.path.join(d, 'stems'), '--dip', str(dip)])
+            r = sh([sys.executable, os.path.join(ROOT, 'tools', 'pro_master.py'), '--beat', d, '--voice', vp, '--out', out, '--dur', str(a.dur), '--stems', os.path.join(d, 'stems'), '--dip', str(dip)] + (['--solo'] if a.solo else []))
             if r.returncode: log(r.stderr[-800:]); raise SystemExit(1)
             pm = json.load(open(out + '.json'))
             if pm['mid_1_4k_db'] >= 4. or not a.density: break

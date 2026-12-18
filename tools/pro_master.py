@@ -50,7 +50,7 @@ def comp_gr(x, board_comp):
     return y, float(np.percentile(20 * np.log10((a[act] + 1e-9) / (b[act] + 1e-9)), 90))
 
 
-def voice_chain(v, bpm, log):
+def voice_chain(v, bpm, log, solo=False):
     v = v.astype(np.float32)
     pre = pb.Pedalboard([pb.HighpassFilter(100), pb.PeakFilter(320, -3.0, 1.0), pb.LowShelfFilter(200, 0, 1)])
     v = pre(v.T, SR).T
@@ -74,7 +74,7 @@ def voice_chain(v, bpm, log):
     rv = pb.Pedalboard([pb.Reverb(room_size=.22, damping=.65, wet_level=1., dry_level=0., width=1.)])
     dl = pb.Pedalboard([pb.Delay(delay_seconds=60. / bpm / 2, feedback=.18, mix=1.)])
     snd = fil(dry.T.astype(np.float32), SR)
-    R = rv(snd, SR).T * 10 ** (-17 / 20); D = dl(snd, SR).T * 10 ** (-21 / 20)
+    R = rv(snd, SR).T * 10 ** (-17 / 20); D = dl(snd, SR).T * 10 ** (-21 / 20) * (0. if solo else 1.)   # solo: без постоянного дилея (только комната + броски концов фраз)
     log(f'voice GR1 {gr1:.1f} dB (thr {th1:.1f}), GR2 {gr2:.1f}, deess max {ds_max:.1f}/p90 {ds_p90:.1f} dB')
     return dry, R + D, dict(gr1=round(gr1, 1), gr2=round(gr2, 1), deess_max=round(ds_max, 1))
 
@@ -124,12 +124,12 @@ def main():
     ap = argparse.ArgumentParser(); ap.add_argument('--beat', required=True); ap.add_argument('--voice', required=True); ap.add_argument('--out', required=True)
     ap.add_argument('--dur', type=float, default=41.5); ap.add_argument('--bars-pre', type=int, default=2)
     ap.add_argument('--dip', type=float, default=4.5); ap.add_argument('--duck', type=float, default=2.); ap.add_argument('--mid', type=float, default=6.5)
-    ap.add_argument('--lu', type=float, default=.5); ap.add_argument('--lufs', type=float, default=-9.5); ap.add_argument('--stems', default=None)
+    ap.add_argument('--lu', type=float, default=.5); ap.add_argument('--lufs', type=float, default=-9.5); ap.add_argument('--stems', default=None); ap.add_argument('--solo', action='store_true')
     a = ap.parse_args(); log = lambda s: print(s, flush=True)
     w = VM.load_beat(a.beat, a.bars_pre, a.dur); beat = w.beat.astype(np.float64)
     v, sr = sf.read(a.voice, always_2d=True); assert sr == SR; v = v.mean(1, keepdims=True).repeat(2, 1) if v.shape[1] == 1 else v
     n = len(beat); v = np.pad(v, ((0, max(0, n - len(v))), (0, 0)))[:n]
-    dry, snd, vi = voice_chain(v, w.bpm, log); vox = dry + snd
+    dry, snd, vi = voice_chain(v, w.bpm, log, a.solo); vox = dry + snd
     bt, act = beat_dip(beat, dry, a.dip, a.duck)
     # уровень голоса: сначала по LU (lu), затем проверка 1-4 кГц; если 1-4 < mid — поднимаем голос до LU <= lu+1.5
     g = 0.; mid_d, lu_d = measure(vox, bt)
