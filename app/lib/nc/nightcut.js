@@ -1817,6 +1817,7 @@ function sigOf(t){return t.unique+'|'+t.finger;}
 
 /* план клипа: сеттинг от сида трека + счётчика; история недавних */
 NC.plan=function(o){
+ if(o.mode==='live'&&NC.live)return NC.live.plan(o);
  if((o.mode||'atmo')!=='horror')return atmoTop(o);
  const ev=o.ev||{},Lreq=[15,30,60].includes(o.L)?o.L:15,W=pickWindow(ev,Lreq),L=Math.round(W.L*FPS)/FPS;
  const baseSeed=String(o.seed??ev.seed??'x')+'#'+(o.counter|0),hist=(o.hist||[]).slice(-24);
@@ -2592,6 +2593,13 @@ NC.refFromImage=function(src,o){
  // горизонт: конец неба или макс. изменение цвета строки
  let hor=sky>.08?sky:0;{let bd=0,by=Math.round(H*.4);for(let y=Math.round(H*.15);y<H*.85;y++){const a=rowC[Math.max(0,y-3)],b=rowC[Math.min(H-1,y+3)],dd=Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);if(dd>bd){bd=dd;by=y;}}if(hor<.08)hor=by/H;}
  const hy=Math.round(hor*H);
+ // огни: маленькие яркие пятна на тёмном
+ let lights=0,lightArea=0,lr=0,lg=0,lb=0;{const th=.58,mk=new Uint8Array(N);if(Lmed<.32)for(let i=0;i<N;i++)if(Y[i]>=th&&Y[i]>Lmed+.3)mk[i]=1;
+  const seen=new Uint8Array(N),stk=[];for(let i0=0;i0<N;i0++){if(!mk[i0]||seen[i0])continue;let area=0,sr=0,sg=0,sb=0;stk.length=0;stk.push(i0);seen[i0]=1;
+   while(stk.length){const i=stk.pop();area++;sr+=R[i];sg+=G[i];sb+=B[i];const x=i%W,y=(i/W)|0;for(const j of[x>0?i-1:-1,x<W-1?i+1:-1,y>0?i-W:-1,y<H-1?i+W:-1])if(j>=0&&mk[j]&&!seen[j]){seen[j]=1;stk.push(j);}}
+   if(area<=N*.012){lights++;lightArea+=area;lr+=sr;lg+=sg;lb+=sb;}}}
+ // v52: тёплые лампы на тёмном (ряды мелких ярких пятен при низкой медиане) = искусственная ночь/вечер, а не день и не «отражение неба»
+ const lampNight=lights>=4&&Lmed<.3&&lightArea<=N*.03&&Lm<.4;
  // цветовые классы ниже горизонта и в нижней части
  let nLow=0,gr=0,wat=0,asp=0,dkLow=0;const y0=Math.min(H-4,Math.max(Math.round(H*.3),hy+2));
  const skyc=rowC[Math.max(0,Math.min(H-1,Math.round(H*.04)))],horc=rowC[Math.max(0,Math.min(H-1,hy-3))];
@@ -2599,7 +2607,7 @@ NC.refFromImage=function(src,o){
  const skyLab=rfLab(skyc[0],skyc[1],skyc[2]),horLab=rfLab(horc[0],horc[1],horc[2]);
  for(let y=y0;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x;nLow++;const h=HU[i],s=SA[i],v=VA[i],smooth=Mg[i]<.045;
   if(h>=62&&h<=170&&s>.16&&v>.07)gr++;
-  const blu=h>=175&&h<=275&&s>.2&&v>.17;const refl=skySat>.25&&v>.25&&(rfDE(lab.subarray(i*3,i*3+3),skyLab)<24||rfDE(lab.subarray(i*3,i*3+3),horLab)<24);
+  const blu=h>=175&&h<=275&&s>.2&&v>.17;const refl=!lampNight&&skySat>.25&&v>.25&&(rfDE(lab.subarray(i*3,i*3+3),skyLab)<24||rfDE(lab.subarray(i*3,i*3+3),horLab)<24);
   if(smooth&&(blu||refl)&&!(h>=62&&h<=170&&s>.2))wat++;
   if(s<.22&&v>.07&&v<.7)asp++;
   if(v<.2)dkLow++;}
@@ -2615,11 +2623,6 @@ NC.refFromImage=function(src,o){
  for(let y=Math.round(H*.45);y<H-1;y++)for(let x=1;x<W-1;x++){const i=y*W+x;if(Mg[i]/scale<.6||Mg[i]<.07)continue;const gx=GX[i],gy=GY[i],m=Math.hypot(gx,gy)||1,tx=-gy/m,ty=gx/m,k=tx*ty;const left=x<W/2;
   if(left)eL++;else eR++;if(Math.abs(k)>.25){if(left&&k<0)dgL++;else if(!left&&k>0)dgR++;}}
  const conv=(eL>8&&eR>8)?Math.min(dgL/eL,dgR/eR):0;
- // огни: маленькие яркие пятна на тёмном
- let lights=0,lightArea=0,lr=0,lg=0,lb=0;{const th=.58,mk=new Uint8Array(N);if(Lmed<.32)for(let i=0;i<N;i++)if(Y[i]>=th&&Y[i]>Lmed+.3)mk[i]=1;
-  const seen=new Uint8Array(N),stk=[];for(let i0=0;i0<N;i0++){if(!mk[i0]||seen[i0])continue;let area=0,sr=0,sg=0,sb=0;stk.length=0;stk.push(i0);seen[i0]=1;
-   while(stk.length){const i=stk.pop();area++;sr+=R[i];sg+=G[i];sb+=B[i];const x=i%W,y=(i/W)|0;for(const j of[x>0?i-1:-1,x<W-1?i+1:-1,y>0?i-W:-1,y<H-1?i+W:-1])if(j>=0&&mk[j]&&!seen[j]){seen[j]=1;stk.push(j);}}
-   if(area<=N*.012){lights++;lightArea+=area;lr+=sr;lg+=sg;lb+=sb;}}}
  const dark=clamp((.5-Lmed)/.4,0,1),lampOn=lights>=2&&Lmed<.42;
  let nat=0;for(let i=0;i<N;i++){const h=HU[i];if(h>=40&&h<=170&&SA[i]>.12&&VA[i]>.08)nat++;}nat/=N;
  // тип локации: взвешенные признаки → вероятности
@@ -2646,7 +2649,8 @@ NC.refFromImage=function(src,o){
  const horDiff=Math.hypot(horC[0]-topC[0],horC[1]-topC[1],horC[2]-topC[2])/255;
  const fog=clamp(.55*clamp((.62-con)/.4,0,1)+.3*clamp((.2-sat)/.2,0,1)+.35*clamp((.18-horDiff)/.18,0,1)*(Lm>.28?1:0)+.15*(Lm>.35?1:0)-.15,0,1);
  let tod;
- if(Lmed<.17&&topL<.2&&!(horWarm>.2&&horL>.4))tod='night';
+ if(lampNight)tod='night';
+ else if(Lmed<.17&&topL<.2&&!(horWarm>.2&&horL>.4))tod='night';
  else if(horWarm>.14&&horL>.3)tod=topL<.3&&topBlue<35?'dusk':(topL<.36&&horWarm>.32?'dusk':'sun');
  else if(Lm<.42&&topBlue>8)tod='blue';
  else if(Lm<.2)tod='night';
@@ -2750,7 +2754,7 @@ function atmoTop(o){
 
 /* ---------- кадр клипа ---------- */
 NC.frame=function(P,t){
- t=clamp(t,0,P.L);if(P.mode==='atmo')return atmoFrame(P,t); HBL=blendAt(P,t);const S0=sync(P,t);HK=S0.k||0;
+ t=clamp(t,0,P.L);if(P.mode==='live')return NC.live.frame(P,t);if(P.mode==='atmo')return atmoFrame(P,t); HBL=blendAt(P,t);const S0=sync(P,t);HK=S0.k||0;
  const act=actAt(P,t);P._cutAge=(act&&t>=P.PI&&act.a>0)?t-act.a:undefined;
  let base;
  if(t<P.PI&&P.photo){photoFrame(P,t,t);base=WK;}
@@ -2764,8 +2768,9 @@ NC.frame=function(P,t){
  const fi=1-sstep(0,.25,t),fo=sstep(P.L-.3,P.L,t);const fd=Math.max(fi,fo*.9);if(fd>0){fx.fillStyle='rgba(2,2,4,'+fd+')';fx.fillRect(0,0,FW,FH);}
  return F;
 };
-NC.metrics=function(P,t){if(P.mode==='atmo'){const sh=P.shots.filter(x=>t>=x.a).length-1;return {k:envHits(P.kick,t,.09,.3),s:envHits(P.snare,t,.09,.3),b:bassGate(P.b808,t),dark:0,sil:0,act:sh,hook:t>=P.hookT&&t<P.hookT+4};}const S=sync(P,t),A=atmos(P,t);return {k:S.k,s:S.s,b:S.b,dark:A.dark,sil:A.sil,act:P.acts.indexOf(actAt(P,t)),hook:actAt(P,t).hook};};
+NC.metrics=function(P,t){if(P.mode==='live')return NC.live.metrics(P,t);if(P.mode==='atmo'){const sh=P.shots.filter(x=>t>=x.a).length-1;return {k:envHits(P.kick,t,.09,.3),s:envHits(P.snare,t,.09,.3),b:bassGate(P.b808,t),dark:0,sil:0,act:sh,hook:t>=P.hookT&&t<P.hookT+4};}const S=sync(P,t),A=atmos(P,t);return {k:S.k,s:S.s,b:S.b,dark:A.dark,sil:A.sil,act:P.acts.indexOf(actAt(P,t)),hook:actAt(P,t).hook};};
 NC.canvas=F;
+NC._h={F,FW,FH,FPS,pickWindow,envHits,bassGate,hash,rng,clamp,sstep}; // для livephoto.js (v52)
 NC.route=(P)=>{const A=P.atmo;if(!A.mesh)NC.frame(P,.5);return a3route(P);};NC.near=(P,x,z)=>a3near(a3route(P).O,x,z);
 NC.matStat=(P)=>{const A=P.atmo;if(!A.mesh)NC.frame(P,.5);const a=A.mesh.main,h={};for(let i=0;i+29<a.length;i+=30){const ys=[a[i+1],a[i+11],a[i+21]];if(Math.max(...ys)<.6||Math.min(...ys)>1.9)continue;const m=a[i+9],w=Math.max(Math.abs(a[i]-a[i+10]),Math.abs(a[i]-a[i+20]),Math.abs(a[i+2]-a[i+12]),Math.abs(a[i+2]-a[i+22]));const k=m+(w<.2?'s':w<1?'m':'L');h[k]=(h[k]||0)+1;}return h;};
 NC.cam=(P,t)=>{if(P.mode!=='atmo')return null;const A=P.atmo;if(!A.mesh)NC.frame(P,.5);return a3cam(P,A.shots[0],t,A.ww,A.hh,A.fov,A.fov*A.ww/A.hh);};

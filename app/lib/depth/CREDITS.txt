@@ -1,0 +1,8 @@
+Depth Anything V2 Small (Apache-2.0) — модель оценки глубины для «Живого фото».
+Авторы: Lihe Yang, Bingyi Kang, Zilong Huang, Zhen Zhao, Xiaogang Xu, Jiashi Feng, Hengshuang Zhao
+  (https://github.com/DepthAnything/Depth-Anything-V2; https://huggingface.co/depth-anything/Depth-Anything-V2-Small, license: apache-2.0).
+ONNX-конверсия: onnx-community/depth-anything-v2-small (license: apache-2.0), файл onnx/model_quantized.onnx
+  (uint8, 27 258 801 байт, sha256 fcf51f1b230362b28690bb9d1809bf0431f29cad20534e3f589bd7285547f20d) -> dav2s_u8.onnx без изменений.
+Только Small: Base/Large/Giant — CC-BY-NC, не используются. Текст лицензии — LICENSE (Apache License 2.0).
+Среда выполнения: ONNX Runtime Web (MIT, Microsoft), грузится с jsDelivr (npm onnxruntime-web).
+Fetch: .github/workflows/depthfetch.yml (проверяет лицензию карточки и sha256).
