@@ -134,12 +134,12 @@ function analyze(lv, o) {
 /* ---------- ректификация плоскости из фото ---------- */
 function rectify(A, PL, kind, fix, o) { // kind: floor|ceil|wall; fix: y (floor/ceil) или x' (wall)
   const th = A.theta, ct = Math.cos(th), st = Math.sin(th), sd = Math.sin(A.delta), cd = Math.cos(A.delta);
-  const U = o.U, v0 = o.v0, v1 = o.v1; let tsz = Math.max(.05, U / 1000, (v1 - v0) / 480); const Wt = Math.ceil(U / tsz), Ht = Math.ceil((v1 - v0) / tsz);
+  const U = o.U, v0 = o.v0, v1 = o.v1; let tsz = o.tsz || Math.max(.05, U / 1000, (v1 - v0) / 480); const Wt = Math.ceil(U / tsz), Ht = Math.ceil((v1 - v0) / tsz);
   const col = new Float32Array(Wt * Ht * 4), wt = new Float32Array(Wt * Ht), ZCm = A.ZC, gw = A.gw, gh = A.gh, tmp = [0, 0, 0], lm = PL.lm; let nval = 0;
   const zAt = (pxx, pyy) => { const x = clamp(pxx / FW * gw - .5, 0, gw - 1), y = clamp(pyy / FH * gh - .5, 0, gh - 1), x0 = x | 0, y0 = y | 0, x1 = Math.min(gw - 1, x0 + 1), y1 = Math.min(gh - 1, y0 + 1), tx = x - x0, ty = y - y0, a = ZCm; return (a[y0 * gw + x0] * (1 - tx) + a[y0 * gw + x1] * tx) * (1 - ty) + (a[y1 * gw + x0] * (1 - tx) + a[y1 * gw + x1] * tx) * ty; };
   const skyAt = (pxx, pyy) => A.sky[clamp(Math.round(pyy / FH * gh - .5), 0, gh - 1) * gw + clamp(Math.round(pxx / FW * gw - .5), 0, gw - 1)];
-  const nrm = kind === 'wall' ? [1, 0, 0] : [0, 1, 0];
-  for (let j = 0; j < Ht; j++) { const v = v0 + (j + .5) * tsz; for (let i = 0; i < Wt; i++) { const u = (i + .5) * tsz; let xq, y, zq;
+  const u0 = o.u0 || 0, nrm = kind === 'wall' ? [1, 0, 0] : [0, 1, 0];
+  for (let j = 0; j < Ht; j++) { const v = v0 + (j + .5) * tsz; for (let i = 0; i < Wt; i++) { const u = u0 + (i + .5) * tsz; let xq, y, zq;
       if (kind === 'wall') { xq = fix; y = v; zq = u; } else { xq = v; y = fix; zq = u; }
       const x = xq * ct + zq * st, z = -xq * st + zq * ct, pcx = x, pcy = y - HCAM, pcz = z, xc = pcx, yc = pcy * cd + pcz * sd, zc = -pcy * sd + pcz * cd;
       if (zc < .25) continue; const ppx = CX + FOC * xc / zc, ppy = CY - FOC * yc / zc; if (ppx < 1 || ppx > FW - 2 || ppy < 1 || ppy > FH - 2) continue;
@@ -150,9 +150,27 @@ function rectify(A, PL, kind, fix, o) { // kind: floor|ceil|wall; fix: y (floor/
   // колонки: доля валидных
   const cv = new Float32Array(Wt); for (let i = 0; i < Wt; i++) { let s = 0; for (let j = 0; j < Ht; j++) s += wt[j * Wt + i]; cv[i] = s / Ht; }
   const vmask = Float32Array.from(wt), c0 = Float32Array.from(col);
-  return { kind, fix, U: Wt * tsz, v0, v1: v0 + Ht * tsz, tsz, Wt, Ht, col, wt, cv, vmask, c0, nval, frac: nval / (Wt * Ht) };
+  return { kind, fix, u0, U: Wt * tsz, v0, v1: v0 + Ht * tsz, tsz, Wt, Ht, col, wt, cv, vmask, c0, nval, frac: nval / (Wt * Ht) };
 }
+const SHARP = { on: true, fpMax: .035, tmin: .003, maxT: 1.3e6, maxC: .5e6, maxW: .8e6, dim: 3072, nearPen: .1, det: 1, fogP: .5, fogK: 1.3, acMax: .3, detL: 2.2, pmMax: 3.2, detRamp: 2.2, mir: 1, us: .5, rad: 1 };
+function sharpenTex(Pl, amt, rad) { // мягкая нерезкая маска по яркости (тайл фото растянут до ~1-2 текселей на пиксель фото)
+  const W = Pl.Wt, H = Pl.Ht, d = Pl.data, n = W * H, Y = new Float32Array(n); for (let i = 0; i < n; i++) Y[i] = .2126 * d[i * 4] + .7152 * d[i * 4 + 1] + .0722 * d[i * 4 + 2];
+  const B = blur1(Y, W, H, Math.max(1, Math.round(rad))); for (let i = 0; i < n; i++) { const m = Math.min(1, .25 + Y[i] / 64), dl = (Y[i] - B[i]) * amt * m, c = Math.max(-18, Math.min(18, dl)); for (let k = 0; k < 3; k++) d[i * 4 + k] = clamp(Math.round(d[i * 4 + k] + c), 0, 255); } }
+function mirrorFill(Pl) { // пол/потолок: в колонке (фиксированный z) видна лишь полоса по x; снаружи — зеркало полосы (сохраняет зерно, вместо горизонтальных мазков pull-push)
+  const W = Pl.Wt, H = Pl.Ht, col = Pl.col, wt = Pl.wt, minL = Math.max(8, Math.round(.5 / Pl.tsz));
+  for (let i = 0; i < W; i++) { let bs = -1, bl = 0, rs = -1, last = -9; for (let j = 0; j <= H; j++) { const ok = j < H && wt[j * W + i] > 0; if (ok) { if (rs < 0) rs = j; last = j; } else if (rs >= 0 && (j >= H || j - last > 3)) { if (last - rs + 1 > bl) { bl = last - rs + 1; bs = rs; } rs = -1; } }
+    if (bl < minL || bl >= H) continue; const ja = bs, jb = bs + bl - 1, L = bl, per = 2 * L;
+    for (let j = 0; j < H; j++) { if (j >= ja && j <= jb) continue; let m = (j < ja ? ja - 1 - j : j - jb - 1) % per; if (m >= L) m = per - 1 - m; const js = j < ja ? ja + m : jb - m, k = j * W + i, q = js * W + i; if (wt[q] <= 0) continue; col[k * 4] = col[q * 4]; col[k * 4 + 1] = col[q * 4 + 1]; col[k * 4 + 2] = col[q * 4 + 2]; col[k * 4 + 3] = col[q * 4 + 3]; wt[k] = 1; } } }
+function buildDetail(Pl, firstU) { // высокочастотная «фактура» (зерно) из самой плотной части тайла пола/потолка: относительный контраст, зеркальный тайл вдоль u
+  const tsz = Pl.tsz, da = Math.max(Pl.u0 + .2, firstU + .15), i0 = Math.round((da - Pl.u0) / tsz), Wd = Math.min(Math.round(SHARP.detL / tsz), Pl.Wt - i0), H = Pl.Ht; if (Wd < 40) return;
+  const Y = new Float32Array(Wd * H); for (let j = 0; j < H; j++) for (let i = 0; i < Wd; i++) { const k = (j * Pl.Wt + i0 + i) * 4; Y[j * Wd + i] = .2126 * Pl.data[k] + .7152 * Pl.data[k + 1] + .0722 * Pl.data[k + 2]; }
+  const B = blur1(Y, Wd, H, Math.max(3, Math.round(.045 / tsz))), d = new Uint8Array(Wd * H * 4);
+  for (let i = 0; i < Wd * H; i++) { const rel = clamp((Y[i] - B[i]) / (B[i] + 8), -.6, .6), v = clamp(Math.round(128 + rel * 212), 0, 255); d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = v; d[i * 4 + 3] = 255; }
+  let ac = 0; { const lagMax = 60, nS = 40; for (let q = 0; q < nS; q++) { const i = Math.floor((q + .5) * Wd / nS); let m = 0, nn = 0; const col = []; for (let j = 0; j < H; j++) { const k = j * Wd + i; if (B[k] > 1) { col.push((Y[k] - B[k]) / (B[k] + 8)); } } if (col.length < 400) continue; let v0 = 0; for (const x of col) v0 += x * x; if (v0 < 1e-6) continue; for (let lag = 6; lag <= lagMax; lag++) { let c = 0; for (let j = 0; j + lag < col.length; j++) c += col[j] * col[j + lag]; m = Math.max(m, c / v0); } ac += m; nn++; } ac = ac / Math.max(1, nS); }
+  Pl.detAc = ac; if (ac > SHARP.acMax) return;
+  Pl.det = { W: Wd, H, data: d, a: Pl.u0 + i0 * tsz, L: Wd * tsz, r0: Math.max(da + SHARP.detL, firstU + SHARP.detRamp) }; }
 function finishTex(Pl) { // заливка и в Uint8
+  if (SHARP.on && SHARP.mir && Pl.kind !== 'wall') mirrorFill(Pl);
   pullPush(Pl.col, Pl.wt, Pl.Wt, Pl.Ht); const n = Pl.Wt * Pl.Ht, u8 = new Uint8Array(n * 4); for (let i = 0; i < n * 4; i++) u8[i] = clamp(Math.round(Pl.col[i] * 255), 0, 255); Pl.data = u8; }
 function findPeriod(Pl) { // период вдоль u по автокорреляции профилей колонок (8 полос по v)
   const NBd = 8, step = 2, nc = Math.floor(Pl.Wt / step), tsz = Pl.tsz * step; const f = [], ok = [];
@@ -165,10 +183,12 @@ function findPeriod(Pl) { // период вдоль u по автокоррел
   if (bestC > .4 && lagBest >= 0) return { periodic: true, p: (lagBest + lmin) * tsz, corr: bestC };
   return { periodic: false, p: 0, corr: bestC };
 }
-function moduleOf(Pl, per) { // окно модуля [uA, uA+pm] с лучшим покрытием
-  const cv = Pl.cv, tsz = Pl.tsz; let iv = 0; for (let i = Pl.Wt - 1; i >= 0; i--) if (cv[i] >= .2) { iv = i + 1; break; } const uvis = iv * tsz; Pl.uvis = Math.max(.5, uvis - .3);
-  let pm = per.periodic ? per.p : Math.min(5, Math.max(1.2, .45 * uvis)); pm = Math.min(pm, Math.max(.8, uvis * .8)); const wn = Math.round(pm / tsz); let bestA = 0, bestS = -1e9;
-  for (let a = Math.round(1.2 / tsz); a + wn <= iv - Math.round(.3 / tsz); a += 2) { let s = 0; for (let i = a; i < a + wn; i += 2) s += cv[i]; s = s / (wn / 2) - .012 * a * tsz; if (s > bestS) { bestS = s; bestA = a; } }
+function moduleOf(Pl, per, ucap) { // окно модуля [uA, uA+pm] с лучшим покрытием
+  const cv = Pl.cv, tsz = Pl.tsz; let iv = 0; for (let i = Pl.Wt - 1; i >= 0; i--) if (cv[i] >= .2) { iv = i + 1; break; }
+  let i0 = 0; for (let i = 0; i < iv; i++) if (cv[i] >= .2) { i0 = i; break; } Pl.firstU = i0 * tsz;
+  if (ucap) iv = Math.min(iv, Math.max(Math.round(2.5 / tsz), Math.floor(Math.max(ucap, Pl.firstU + 6.5) / tsz))); const uvis = iv * tsz; Pl.uvis = Math.max(.5, uvis - .3);
+  let pm = per.periodic ? per.p : Math.min(5, Math.max(1.2, .45 * uvis)); pm = Math.min(pm, Math.max(.8, (ucap ? uvis - Pl.firstU : uvis) * .8)); if (ucap && Pl.kind !== 'wall') pm = Math.min(pm, SHARP.pmMax); const wn = Math.round(pm / tsz); let bestA = 0, bestS = -1e9;
+  for (let a = Math.round((ucap ? Math.max(1.2, Pl.firstU) : 1.2) / tsz); a + wn <= iv - Math.round(.3 / tsz); a += 2) { let s = 0; for (let i = a; i < a + wn; i += 2) s += cv[i]; s = s / (wn / 2) - (ucap ? SHARP.nearPen : .012) * (a * tsz - (ucap ? Pl.firstU : 0)); if (s > bestS) { bestS = s; bestA = a; } }
   if (bestS === -1e9) bestA = Math.max(0, Math.round((uvis - pm) / 2 / tsz)); Pl.uA = bestA * tsz; Pl.pm = pm; Pl.periodic = per.periodic; Pl.corr = per.corr; Pl.modCov = bestS;
 }
 
@@ -179,12 +199,19 @@ function build(lv, o) {
   const xl = A.walls.L ? A.walls.L.x : null, xr = A.walls.R ? A.walls.R.x : null;
   // пол
   const fv0 = xl != null ? xl - .6 : (xr != null ? Math.min(-8, xr - 16) : -8), fv1 = xr != null ? xr + .6 : (xl != null ? Math.max(8, xl + 16) : 8), Uf = 36;
-  const mk = (kind, fix, v0, v1, U, name) => { const Pl = rectify(A, PL, kind, fix, { U, v0, v1 }); Pl.name = name; if (Pl.frac < .02 || Pl.nval < 200) return null; const per = findPeriod(Pl); moduleOf(Pl, per); finishTex(Pl); return Pl; };
+  const mk = (kind, fix, v0, v1, U, name) => { const Pc = rectify(A, PL, kind, fix, { U, v0, v1 }); Pc.name = name; if (Pc.frac < .02 || Pc.nval < 200) return null; const per = findPeriod(Pc);
+    // плотность текселей: фото вдоль z разрешает z^2/(FOC*h) на пиксель -> дальше SHARP.fpMax прямая текстура фото только мылит; берём модуль из ближней (плотной) части и тайлим
+    const hh = kind === 'wall' ? Math.max(.8, Math.abs(fix)) : Math.max(.5, Math.abs(fix - HCAM)), ucap = SHARP.on ? Math.max(4.5, Math.sqrt(SHARP.fpMax * FOC * hh)) : 0;
+    moduleOf(Pc, per, ucap);
+    if (!SHARP.on) { finishTex(Pc); return Pc; }
+    const us = Math.max(0, Math.floor((Pc.firstU - .3) * 10) / 10), Uf2 = Math.min(U, Pc.uvis + 1.2) - us, area = Uf2 * (v1 - v0), tszF = Math.max(SHARP.tmin, Math.sqrt(area / (kind === 'wall' ? SHARP.maxW : kind === 'ceil' ? SHARP.maxC : SHARP.maxT)), Math.max(Uf2, v1 - v0) / SHARP.dim);
+    const Pl = rectify(A, PL, kind, fix, { U: Uf2, v0, v1, tsz: tszF, u0: us }); Pl.name = name; Pl.uvis = Math.min(Pc.uvis, us + Pl.U - .9); Pl.uA = Pc.uA; Pl.pm = Math.min(Pc.pm, Pl.uvis * .8); Pl.periodic = Pc.periodic; Pl.corr = Pc.corr; Pl.modCov = Pc.modCov; Pl.nval = Math.max(Pl.nval, Pc.nval);
+    finishTex(Pl); if (SHARP.us > 0) sharpenTex(Pl, SHARP.us, SHARP.rad); if (SHARP.det > 0 && kind === 'floor') buildDetail(Pl, Pc.firstU); return Pl; };
   const fl = mk('floor', 0, fv0, fv1, Uf, 'floor'); if (fl) planes.push(fl);
   if (A.ceilH != null) { const c = mk('ceil', A.ceilH, fv0, fv1, Uf, 'ceil'); if (c) planes.push(c); }
   const wallTop = (w) => A.ceilH != null ? A.ceilH : Math.max(3.2, Math.min(12, w.top + .4));
   for (const s of ['L', 'R']) { const w = A.walls[s]; if (!w) continue; const Hh = wallTop(w), Pl = mk('wall', w.x, 0, Hh, Uf, 'wall' + s); if (Pl) { Pl.side = s; Pl.top = Hh; planes.push(Pl); } else { delete A.walls[s]; } }
-  info.planes = planes.map((p) => ({ n: p.name, area: +(p.U * (p.v1 - p.v0) * p.frac).toFixed(1), frac: +p.frac.toFixed(2), uvis: +p.uvis.toFixed(1), per: p.periodic ? +p.pm.toFixed(2) : 0, corr: +(p.corr || 0).toFixed(2), tex: p.Wt + 'x' + p.Ht }));
+  info.planes = planes.map((p) => ({ n: p.name, area: +(p.U * (p.v1 - p.v0) * p.frac).toFixed(1), frac: +p.frac.toFixed(2), uvis: +p.uvis.toFixed(1), per: p.periodic ? +p.pm.toFixed(2) : 0, corr: +(p.corr || 0).toFixed(2), det: p.det ? 1 : 0, dac: +((p.detAc || 0)).toFixed(2), tex: p.Wt + 'x' + p.Ht }));
   info.degPlanes = planes.filter((p) => !(p.U > 1 && p.v1 - p.v0 > .5 && isFinite(p.pm) && p.pm > 0.3 && p.nval > 200)).length;
   // остаток -> буферы
   const gw = A.gw, gh = A.gh, gx = gw - 1, gy = gh - 1, N = A.N, Pz = A.Pz, vpos = new Float32Array(N * 5), vok = new Uint8Array(N), idx = [], q = A.qm;
@@ -197,11 +224,15 @@ function build(lv, o) {
   info.resTris = nt; info.degTris = deg;
   const ia = new Uint32Array(idx);
   // фон «на бесконечности»: размытое фото
-  const W = { A, info, planes, pos: vpos, idx: ia, Pz, theta: th, delta: A.delta, lv, PL, walls: A.walls, ceilH: A.ceilH, obs: Float32Array.from(obsRes), id: lv.id, tone: lv.tone, fogD: clamp(1.5 * pct(A.ZC, .9), 14, 42) };
+  const W = { A, info, planes, pos: vpos, idx: ia, Pz, theta: th, delta: A.delta, lv, PL, walls: A.walls, ceilH: A.ceilH, obs: Float32Array.from(obsRes), id: lv.id, tone: lv.tone, fogD: clamp(1.5 * pct(A.ZC, .9) * (SHARP.on ? SHARP.fogK : 1), 14, 60) };
   // базовая поза камеры (выровненные координаты)
   W.cam0 = poseFrom(-th, -A.delta, 0); W.cam0.pos = [0, HCAM, 0];
   // цвет тумана: среднее по полосе горизонта плейта
-  { const p = lv.plate, yh = clamp(Math.round(A.yh / FH * p.h), 4, p.h - 5); let r = 0, g = 0, b = 0, n = 0; for (let y = yh - 4; y <= yh + 4; y++) for (let x = 0; x < p.w; x++) { const k = (y * p.w + x) * 4; r += p.data[k]; g += p.data[k + 1]; b += p.data[k + 2]; n++; } W.fog = [r / n / 255 * .95, g / n / 255 * .95, b / n / 255 * .95]; }
+  { const p = lv.plate, yh = clamp(Math.round(A.yh / FH * p.h), 4, p.h - 5); let r = 0, g = 0, b = 0, n = 0; const px = [];
+    for (let y = yh - 4; y <= yh + 4; y++) for (let x = 0; x < p.w; x++) { const k = (y * p.w + x) * 4; r += p.data[k]; g += p.data[k + 1]; b += p.data[k + 2]; n++; px.push([.2126 * p.data[k] + .7152 * p.data[k + 1] + .0722 * p.data[k + 2], k]); }
+    let fr = r / n, fg = g / n, fb = b / n;
+    if (SHARP.on && SHARP.fogP > 0) { px.sort((u, v) => u[0] - v[0]); const m = Math.max(1, Math.floor(px.length * SHARP.fogP)); let r2 = 0, g2 = 0, b2 = 0; for (let i = 0; i < m; i++) { const k = px[i][1]; r2 += p.data[k]; g2 += p.data[k + 1]; b2 += p.data[k + 2]; } fr = Math.min(fr, r2 / m); fg = Math.min(fg, g2 / m); fb = Math.min(fb, b2 / m); }
+    W.fog = [fr / 255 * .95, fg / 255 * .95, fb / 255 * .95]; }
   planPath(W);
   W.ms = Math.round(performance.now() - T0); info.buildMs = W.ms; info.analyzeMs = A.info.ms; return W;
 }
@@ -252,19 +283,20 @@ precision highp float; in vec2 vUV; in vec3 vW; uniform sampler2D uTex; uniform 
 ${TONE}
 void main(){ vec3 c=texture(uTex,vUV).rgb; vec3 g=texture(uGlow,vUV).rgb; c+=g*uL.y; c*=uBr; o=vec4(finish(c,vW,vUV),1.); }`;
 const FS_PL = `#version 300 es
-precision highp float; in vec2 vUV; in vec3 vW; uniform sampler2D uPT; uniform vec4 uA; uniform vec4 uB; uniform vec3 uK; uniform int uMode; out vec4 o;
+precision highp float; in vec2 vUV; in vec3 vW; uniform sampler2D uPT; uniform vec4 uA; uniform vec4 uB; uniform vec3 uK; uniform int uMode; uniform sampler2D uDT; uniform vec4 uD; out vec4 o;
 ${TONE}
 float hsh(float n){ return fract(sin(n*91.345+uK.y*17.13)*43758.5453); }
 float pp(float x,float L){ float m=mod(x,2.*L); return m<L?m:2.*L-m; }
-vec4 tf(float u,float v,vec2 gu,vec2 gv){ return textureGrad(uPT,vec2(u/uB.z,(v-uB.x)/(uB.y-uB.x)),gu,gv); }
+vec4 tf(float u,float v,vec2 gu,vec2 gv){ return textureGrad(uPT,vec2((u-uB.w)/uB.z,(v-uB.x)/(uB.y-uB.x)),gu,gv); }
 void main(){ float u=vW.z, v=(uMode==0)?vW.x:vW.y; float ct=uK.z; // uK.z = cos(0) ; координаты уже выровнены
  vec2 gu=vec2(dFdx(u)/uB.z,dFdy(u)/uB.z); vec2 gvv=vec2(dFdx(v)/(uB.y-uB.x),dFdy(v)/(uB.y-uB.x));
  float vm=uB.x+pp(v-uB.x,uB.y-uB.x); vec2 dsx=vec2(dFdx(u)/uB.z,dFdx(v)/(uB.y-uB.x)), dsy=vec2(dFdy(u)/uB.z,dFdy(v)/(uB.y-uB.x));
- float uvis=uA.y; float band=.8; float w=smoothstep(uvis-band,uvis+band,u);
- float uc=clamp(u,.001,uvis+band-.002); vec4 d1=textureGrad(uPT,vec2(uc/uB.z,(vm-uB.x)/(uB.y-uB.x)),dsx,dsy);
+ float uvis=uA.y; float band=.8; float w=smoothstep(uvis-band,uvis+band,u); if(uB.w>0.) w=max(w,1.-smoothstep(uB.w+.15,uB.w+.15+band,u));
+ float uc=clamp(u,uB.w+.001,uvis+band-.002); vec4 d1=textureGrad(uPT,vec2((uc-uB.w)/uB.z,(vm-uB.x)/(uB.y-uB.x)),dsx,dsy);
  vec4 col=d1; float br=1.;
  if(w>0.){ float n=floor((u-uA.z)/uA.w); float ph=u-uA.z-n*uA.w; if(uK.x<.5 && mod(n,2.)!=0.) ph=uA.w-ph; float um=uA.z+ph;
-  vec4 d2=textureGrad(uPT,vec2(um/uB.z,(vm-uB.x)/(uB.y-uB.x)),dsx,dsy); col=mix(d1,d2,w); br=1.+.07*(hsh(n)-.5)*2.*w; }
+  vec4 d2=textureGrad(uPT,vec2((um-uB.w)/uB.z,(vm-uB.x)/(uB.y-uB.x)),dsx,dsy); col=mix(d1,d2,w); br=1.+.07*(hsh(n)-.5)*2.*w; }
+ if(uD.y>0.){ float wd=max(smoothstep(uD.z,uD.z+2.2,u),w); if(wd>0.){ float ud=pp(u-uD.x,uD.y)/uD.y; vec2 gx=vec2(dFdx(u)/uD.y,dFdx(v)/(uB.y-uB.x)), gy=vec2(dFdy(u)/uD.y,dFdy(v)/(uB.y-uB.x)); float dt=textureGrad(uDT,vec2(ud,(vm-uB.x)/(uB.y-uB.x)),gx,gy).r; col.rgb*=clamp(1.+(dt-.5)*1.2*wd*uD.w,.55,1.6); } }
  vec3 c=col.rgb*br; c+=col.rgb*col.a*uL.y*1.6; o=vec4(finish(c,vW,gl_FragCoord.xy/vec2(${FW}.,${FH}.)),1.); }`;
 const VS_SKY = `#version 300 es
 out vec2 vN; void main(){ vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2); vN=p*2.-1.; gl_Position=vec4(vN,1.,1.); }`;
@@ -280,7 +312,7 @@ function mkProg(gl, vs, fs, names) { const p = gl.createProgram(); gl.attachShad
 function buildGL() {
   const cv = document.createElement('canvas'); cv.width = FW; cv.height = FH; const gl = cv.getContext('webgl2', { antialias: true, alpha: false, preserveDrawingBuffer: true }); if (!gl) return null;
   const com = ['uCam', 'uR', 'uU', 'uF', 'uT', 'uC', 'uL', 'uFogC', 'uFog'];
-  const res = mkProg(gl, VS, FS_RES, com.concat(['uTex', 'uGlow', 'uBr'])), pl = mkProg(gl, VS, FS_PL, com.concat(['uPT', 'uA', 'uB', 'uK', 'uMode'])), sky = mkProg(gl, VS_SKY, FS_SKY, ['uR', 'uU', 'uF', 'uR0', 'uU0', 'uF0', 'uT', 'uTex', 'uPF', 'uC', 'uL']);
+  const res = mkProg(gl, VS, FS_RES, com.concat(['uTex', 'uGlow', 'uBr'])), pl = mkProg(gl, VS, FS_PL, com.concat(['uPT', 'uA', 'uB', 'uK', 'uMode', 'uDT', 'uD'])), sky = mkProg(gl, VS_SKY, FS_SKY, ['uR', 'uU', 'uF', 'uR0', 'uU0', 'uF0', 'uT', 'uTex', 'uPF', 'uC', 'uL']);
   return { cv, gl, res, pl, sky, key: null, emptyVao: gl.createVertexArray() };
 }
 function texFrom(gl, w, h, data, src, wrap, mip) { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, 0); if (src) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src); else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, data);
@@ -288,12 +320,12 @@ function texFrom(gl, w, h, data, src, wrap, mip) { const t = gl.createTexture();
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, wrap); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, wrap); return t; }
 function upload(W) {
   const gl = G.gl; if (G.key === W.id) return; G.key = W.id;
-  for (const k of ['tPhoto', 'tGlow', 'tPlate', 'tNo']) if (G[k]) gl.deleteTexture(G[k]); (G.ptex || []).forEach((t) => gl.deleteTexture(t));
+  for (const k of ['tPhoto', 'tGlow', 'tPlate', 'tNo']) if (G[k]) gl.deleteTexture(G[k]); (G.ptex || []).forEach((t) => gl.deleteTexture(t)); (G.dtex || []).forEach((t) => t && gl.deleteTexture(t));
   if (!G.vao) { G.vao = gl.createVertexArray(); G.vb = gl.createBuffer(); G.ib = gl.createBuffer(); G.qvao = gl.createVertexArray(); G.qb = gl.createBuffer(); }
   gl.bindVertexArray(G.vao); gl.bindBuffer(gl.ARRAY_BUFFER, G.vb); gl.bufferData(gl.ARRAY_BUFFER, W.pos, gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 20, 0); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 20, 12);
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, G.ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, W.idx, gl.STATIC_DRAW); G.nIdx = W.idx.length;
   const lv = W.lv; G.tPhoto = texFrom(gl, 0, 0, null, lv.crop, gl.CLAMP_TO_EDGE, false); G.tGlow = texFrom(gl, lv.lights.w, lv.lights.h, lv.lights.data, null, gl.CLAMP_TO_EDGE, false); G.tPlate = texFrom(gl, lv.plate.w, lv.plate.h, lv.plate.data, null, gl.CLAMP_TO_EDGE, false); G.tNo = texFrom(gl, 1, 1, new Uint8Array([0, 0, 0, 255]), null, gl.CLAMP_TO_EDGE, false);
-  G.ptex = W.planes.map((p) => texFrom(gl, p.Wt, p.Ht, p.data, null, gl.CLAMP_TO_EDGE, true));
+  G.ptex = W.planes.map((p) => texFrom(gl, p.Wt, p.Ht, p.data, null, gl.CLAMP_TO_EDGE, true)); G.dtex = W.planes.map((p) => p.det ? texFrom(gl, p.det.W, p.det.H, p.det.data, null, gl.CLAMP_TO_EDGE, true) : null);
   gl.bindVertexArray(G.qvao); gl.bindBuffer(gl.ARRAY_BUFFER, G.qb); gl.bufferData(gl.ARRAY_BUFFER, 4 * 5 * 4, gl.DYNAMIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 20, 0); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 20, 12);
 }
 function setCam(gl, U, S) { gl.uniform3f(U.uCam, S.pos[0], S.pos[1], S.pos[2]); gl.uniform3fv(U.uR, S.R); gl.uniform3fv(U.uU, S.U); gl.uniform3fv(U.uF, S.F); gl.uniform2f(U.uT, TXP, TY); }
@@ -324,7 +356,7 @@ function plan(o) {
   const P = NC.live.plan(Object.assign({}, o, { mode: 'live' })); const hyb = o.pmode !== 'world' && o.hybrid !== false && o.mode !== 'pw-world';
   const key = 'pw:' + lv.id; let W = lv._pw; if (!W) W = lv._pw = build(lv, o); if (!W) throw new Error('мир не построен');
   const R = rng(hash(P.baseSeed + '@pw')), T0 = hyb ? Math.min(2.6, P.L * .25) : 0, T = hyb ? Math.min(1.0, P.L * .1) : 0;
-  P.mode = 'pw'; P.pw = { W, hyb, T0, T, tw: hyb ? T0 : .5, ph: [R() * 6.28, R() * 6.28, R() * 6.28, R() * 6.28, R() * 6.28], stepHz: P.stepHz, R, dm: null };
+  P.mode = 'pw'; P.noFade0 = true; P.pw = { W, hyb, T0, T, tw: hyb ? T0 : .5, ph: [R() * 6.28, R() * 6.28, R() * 6.28, R() * 6.28, R() * 6.28], stepHz: P.stepHz, R, dm: null };
   P.sig = 'pw|' + lv.id; P.info.mode = 'pw'; P.info.world = hyb ? 'Фото → проход' : 'Мир по фото'; P.info.style = 'pw'; P.info.pw = { calib: W.info.calib, planes: W.info.planes.map((p) => p.n), pz: W.Pz, ms: W.ms, tris: W.info.resTris };
   P.p2w = null; return P;
 }
@@ -345,8 +377,8 @@ function renderWorld(P, t, again) {
     W.planes.forEach((p, k) => { let v; const EXT = 60;
       if (p.kind === 'floor' || p.kind === 'ceil') { const y = p.kind === 'floor' ? 0 : p.fix; v = [-EXT, y, zc0, 0, 0, EXT, y, zc0, 0, 0, -EXT, y, zc1, 0, 0, EXT, y, zc1, 0, 0]; }
       else { const x = p.fix; v = [x, 0, zc0, 0, 0, x, p.top, zc0, 0, 0, x, 0, zc1, 0, 0, x, p.top, zc1, 0, 0]; }
-      gl.bufferSubData(gl.ARRAY_BUFFER, 0, new Float32Array(v)); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, G.ptex[k]); gl.uniform1i(s.U.uPT, 0);
-      gl.uniform4f(s.U.uA, 0, p.uvis, p.uA, p.pm); gl.uniform4f(s.U.uB, p.v0, p.v1, p.U, 0); gl.uniform3f(s.U.uK, p.periodic ? 1 : 0, (hash(W.id) % 997) / 7, 1); gl.uniform1i(s.U.uMode, p.kind === 'wall' ? 1 : 0); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }); }
+      gl.bufferSubData(gl.ARRAY_BUFFER, 0, new Float32Array(v)); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, G.ptex[k]); gl.uniform1i(s.U.uPT, 0); { const dd = p.det, dt = G.dtex[k]; if (dd && dt) { gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, dt); gl.uniform1i(s.U.uDT, 2); gl.uniform4f(s.U.uD, dd.a, dd.L, dd.r0, 1); gl.activeTexture(gl.TEXTURE0); } else gl.uniform4f(s.U.uD, 0, 0, 0, 0); } { const dd = p.det, dt = G.dtex[k]; if (dd && dt) { gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, dt); gl.uniform1i(s.U.uDT, 2); gl.uniform4f(s.U.uD, dd.a, dd.L, dd.r0, 1); gl.activeTexture(gl.TEXTURE0); } else { gl.uniform4f(s.U.uD, 0, 0, 0, 0); } }
+      gl.uniform4f(s.U.uA, 0, p.uvis, p.uA, p.pm); gl.uniform4f(s.U.uB, p.v0, p.v1, p.U, p.u0 || 0); gl.uniform3f(s.U.uK, p.periodic ? 1 : 0, (hash(W.id) % 997) / 7, 1); gl.uniform1i(s.U.uMode, p.kind === 'wall' ? 1 : 0); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }); }
   // 3) остаток (копии вдоль z)
   { const s = G.res; gl.useProgram(s.p); setCam(gl, s.U, S0); setTone(gl, s.U, W, st); gl.bindVertexArray(G.vao); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, G.tPhoto); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, G.tGlow); gl.uniform1i(s.U.uTex, 0); gl.uniform1i(s.U.uGlow, 1);
     const k0 = Math.max(0, Math.floor((S0.pos[2] - 2) / W.Pz)), k1 = Math.floor((S0.pos[2] + W.fogD * 2.2) / W.Pz);
@@ -364,7 +396,7 @@ function frame(P, t) {
     for (let i = 0, n = FW * FH; i < n; i++) { const ts = Pw.T0 + .55 * T * dm[i], q = clamp((t - ts) / (.45 * T), 0, 1), al = q * q * (3 - 2 * q), j = i * 4, ia = 1 - al; b[j] = a[j] * ia + b[j] * al; b[j + 1] = a[j + 1] * ia + b[j + 1] * al; b[j + 2] = a[j + 2] * ia + b[j + 2] * al; }
     fx.putImageData(F0, 0, 0); return F; }
   renderWorld(P, t);
-  const fd = Math.max(Pw.hyb ? 0 : 1 - sstep(0, .35, t), sstep(P.L - .4, P.L, t)); if (fd > 0) { fx.fillStyle = 'rgba(2,2,4,' + fd + ')'; fx.fillRect(0, 0, FW, FH); }
+  const fd = Math.max(sstep(P.L - .4, P.L, t), 0); if (fd > 0) { fx.fillStyle = 'rgba(2,2,4,' + fd + ')'; fx.fillRect(0, 0, FW, FH); }
   return F;
 }
 const metrics = (P, t) => ({ k: envHits(P.kick, t, .09, .3), s: envHits(P.snare, t, .09, .3), b: bassGate(P.b808, t), dark: 0, sil: 0, act: 0, hook: t >= P.hookT && t < P.hookT + 4 });
@@ -375,5 +407,5 @@ function pathHits(P, r) { r = r || .35; const W = P.pw.W; let hits = 0, mn = 99,
 function dump(W) { // отладка: ректифицированные текстуры -> dataURL
   const out = {}; for (const p of W.planes) { const c = document.createElement('canvas'); c.width = p.Wt; c.height = p.Ht; const g = c.getContext('2d'), im = g.createImageData(p.Wt, p.Ht); for (let j = 0; j < p.Ht; j++) for (let i = 0; i < p.Wt; i++) { const a = (j * p.Wt + i) * 4, b = ((p.Ht - 1 - j) * p.Wt + i) * 4; im.data[b] = p.data[a]; im.data[b + 1] = p.data[a + 1]; im.data[b + 2] = p.data[a + 2]; im.data[b + 3] = 255; } g.putImageData(im, 0, 0); out[p.name] = c.toDataURL('image/png'); }
   return out; }
-NC.pw = { plan, frame, metrics, build, analyze, poseAt, pathHits, dump, depthMap, renderWorld, poseFrom, FOC, TXP, ready: (lv) => !!(lv && lv.raw) };
+NC.pw = { SHARP, _d: { rectify, photoLevels, analyze }, plan, frame, metrics, build, analyze, poseAt, pathHits, dump, depthMap, renderWorld, poseFrom, FOC, TXP, ready: (lv) => !!(lv && lv.raw) };
 })();

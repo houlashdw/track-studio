@@ -220,7 +220,7 @@ function frame(P, t) {
     gl.uniform4f(GLX.U.uL, S.expo, S.glow, .55, 1); gl.drawElements(gl.TRIANGLES, GLX.nIdx - GLX.nPl, gl.UNSIGNED_INT, 0);
     fx.drawImage(GLX.cv, 0, 0, FW, FH);
   }
-  const fd = Math.max(1 - sstep(0, .35, t), sstep(P.L - .4, P.L, t)); if (fd > 0) { fx.fillStyle = 'rgba(2,2,4,' + fd + ')'; fx.fillRect(0, 0, FW, FH); }
+  const fd = Math.max(P.noFade0 ? 0 : 1 - sstep(0, .35, t), sstep(P.L - .4, P.L, t)); if (fd > 0) { fx.fillStyle = 'rgba(2,2,4,' + fd + ')'; fx.fillRect(0, 0, FW, FH); }
   return F;
 }
 const metrics = (P, t) => ({ k: envHits(P.kick, t, .09, .3), s: envHits(P.snare, t, .09, .3), b: bassGate(P.b808, t), dark: 0, sil: 0, act: 0, hook: t >= P.hookT && t < P.hookT + 4 });

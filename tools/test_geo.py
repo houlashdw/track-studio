@@ -95,6 +95,17 @@ def main():
                 for j, d in enumerate(arr): open(os.path.join(fd, f'{k + j:04d}.jpg'), 'wb').write(base64.b64decode(d.split(',')[1]))
             print(f'   рендер {NF} кадров: {time.time() - t0:.0f} с', flush=True)
             fr = [np.asarray(Image.open(os.path.join(fd, f'{i:04d}.jpg')).convert('RGB')) for i in range(NF)]
+            # резкость (v58.1): дисперсия лапласиана кадров прохода (6 и 10 с) против фото; плотность текселей пола/стен (пикселей экрана на тексель, 3 и 8 м)
+            lap = lambda a_: float(cv2.Laplacian(cv2.cvtColor(a_, cv2.COLOR_RGB2GRAY).astype(np.float32), cv2.CV_32F, ksize=3).var())
+            lp0 = lap(cr); lw = [lap(fr[i]) for i in (180, 300) if i < NF]; rsh = float(np.mean(lw)) / lp0 if lw else 1
+            mg = pg.evaluate("()=>{const NC=window.NightCutTS,W=window.__P.pw.W,F=NC.pw.FOC;return W.planes.filter(p=>p.kind==='floor'||p.kind==='wall').map(p=>({k:p.kind,tsz:p.tsz,mb:(p.Wt*p.Ht*4*1.33+(p.det?p.det.W*p.det.H*4*1.33:0))/1e6,F}))}")
+            mem = sum(m['mb'] for m in mg); fl = [m for m in mg if m['k'] == 'floor']; magv = (3.0 / fl[0]['F'] and fl[0]['tsz'] / (3.0 / fl[0]['F'])) if fl else 0
+            row_sharp = {'lap_photo': round(lp0), 'lap_walk': round(float(np.mean(lw))), 'ratio': round(rsh, 2), 'floor_px_per_texel_3m': round(magv, 1), 'tex_MB_floor_walls': round(mem, 1)}
+            print('    резкость:', row_sharp, flush=True)
+            check(f'{nm}: резкость прохода (лаплас 6/10 с) >= 0.25 от фото', rsh >= .25, round(rsh, 2))
+            check(f'{nm}: пол <= 6 px экрана на тексель на 3 м', magv <= 6, round(magv, 1))
+            check(f'{nm}: текстуры пола/стен <= 64 МБ', mem <= 64, round(mem, 1))
+            row['sharp'] = row_sharp
             Lm = np.array([cv2.cvtColor(cv2.resize(f, (90, 160), interpolation=cv2.INTER_AREA), cv2.COLOR_RGB2GRAY).mean() for f in fr])
             iend = min(NF - 1, int((info['L'] - 1.0) * 30)); i0 = int(info['T0'] * 30) - 3
             dl = np.abs(np.diff(Lm)) / np.maximum(Lm[:-1], 6); dd = np.array([np.abs(fr[i + 1].astype(np.int16) - fr[i].astype(np.int16)).mean() for i in range(NF - 1)])
