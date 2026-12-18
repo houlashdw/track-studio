@@ -1,14 +1,16 @@
 name: split
-# demucs htdemucs (vocals/no_vocals) для присланного трека: вход — ветка split-in (шифр in-key), выход — ветка split-out (шифр out_pub)
+# demucs (vocals/no_vocals) для присланного трека: вход — ветка split-in (шифр in-key, tgz с song.* или gem.flac), выход — ветка split-out (шифр out_pub)
 on:
   workflow_dispatch:
+    inputs:
+      model: { description: 'модель demucs: htdemucs_ft (точнее, медленнее) или htdemucs', default: 'htdemucs_ft' }
 permissions:
   contents: write
 concurrency: { group: split, cancel-in-progress: false }
 jobs:
   r:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -21,11 +23,13 @@ jobs:
           git fetch -q origin split-in && mkdir -p /tmp/sin /tmp/sp && git archive origin/split-in | tar -x -C /tmp/sin
           P=$(openssl pkeyutl -decrypt -inkey /tmp/in.pem -pkeyopt rsa_padding_mode:oaep -in /tmp/sin/rm_in.key)
           openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in /tmp/sin/rm_in.enc -pass "pass:$P" | tar -xz -C /tmp/sp
-          rm -f /tmp/in.pem; rm -rf /tmp/sin; ffmpeg -v error -y -i /tmp/sp/gem.flac /tmp/sp/gem.wav; ls -la /tmp/sp
+          rm -f /tmp/in.pem; rm -rf /tmp/sin
+          F=$(ls /tmp/sp/song.* /tmp/sp/gem.flac 2>/dev/null | head -1); ffmpeg -v error -y -i "$F" /tmp/sp/in.wav; ls -la /tmp/sp
       - name: Demucs
         run: |
           pip install -q torch torchaudio --index-url https://download.pytorch.org/whl/cpu && pip install -q demucs soundfile
-          mkdir -p /tmp/so; python3 tools/replicate/split.py /tmp/sp/gem.wav /tmp/so 2>&1 | tail -5
+          mkdir -p /tmp/so; date +%s > /tmp/t0; python3 tools/replicate/split.py /tmp/sp/in.wav /tmp/so "${{ inputs.model }}" 2>&1 | tail -5
+          echo "{\"model\":\"${{ inputs.model }}\",\"sec\":$(( $(date +%s) - $(cat /tmp/t0) ))}" > /tmp/so/split_time.json
       - name: Шифрование и выдача
         if: always()
         run: |

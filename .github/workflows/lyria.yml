@@ -8,6 +8,7 @@ on:
       prompts: { description: 'промпты через | (не больше 2)', default: '' }
       n: { description: 'повторов (всё равно не больше 2 песен)', default: '1' }
       lyr: { description: 'промпт+текст одной песни, зашифрованный tools/enc_lyr.py (ключ in-key)', default: '' }
+      split: { description: '1 = ещё и стемы demucs htdemucs_ft (<имя>_vocals.mp3, <имя>_no_vocals.mp3), +10-20 мин', default: '0' }
       allow_paid: { description: '1 = разрешить платную google/lyria-3-pro-preview (одна модель, ≤2 песни)', default: '0' }
 permissions:
   contents: write
@@ -15,7 +16,7 @@ concurrency: { group: lyria, cancel-in-progress: false }
 jobs:
   r:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - name: Свой промпт (расшифровка ключом из тома)
@@ -43,6 +44,14 @@ jobs:
           if [ -z "$PROMPTS" ]; then PROMPTS="Dark trap, 140 BPM, F minor, heavy 808 bass, female vocal, English lyrics, moody hook, full song with verse and chorus|Тёмный трэп, 140 BPM, фа минор, тяжёлый 808, женский вокал, русский текст, мрачный хук, куплет и припев"; fi
           PF=(); [ -s /tmp/lyr.txt ] && PF=(--prompt-file /tmp/lyr.txt)
           python3 tools/lyria_gen.py --out /tmp/ly --backend "$BACKEND" --prompts "$PROMPTS" "${PF[@]}" --models "$MODELS" --n "$N" 2>&1 | tee /tmp/ly/run.log
+      - name: Стемы (demucs htdemucs_ft, если split=1)
+        if: inputs.split == '1'
+        run: |
+          sudo apt-get -qq install -y ffmpeg >/dev/null 2>&1 || true
+          pip install -q torch torchaudio --index-url https://download.pytorch.org/whl/cpu && pip install -q demucs soundfile
+          for f in /tmp/ly/*.mp3; do [ -f "$f" ] || continue; b=$(basename "$f" .mp3); mkdir -p /tmp/lys/$b
+            python3 tools/replicate/split.py "$f" /tmp/lys/$b htdemucs_ft 2>&1 | tail -2
+            for s in vocals no_vocals; do [ -f /tmp/lys/$b/$s.mp3 ] && mv /tmp/lys/$b/$s.mp3 /tmp/ly/${b}_$s.mp3; done; done
       - name: Шифрование и выдача
         if: always()
         run: |

@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""song.mp3 -> vocals.mp3 (+ no_vocals) через demucs htdemucs --two-stems=vocals. python3 split.py <song.mp3> <out>"""
+"""song.mp3 -> vocals.mp3 (+ no_vocals) через demucs --two-stems=vocals. python3 split.py <song.mp3> <out> [модель=htdemucs]  (htdemucs_ft — точнее, ~4x медленнее)"""
 import sys, os, subprocess, glob, shutil
 s, o = sys.argv[1], sys.argv[2]
-r = subprocess.run([sys.executable, '-m', 'demucs', '-n', 'htdemucs', '--two-stems=vocals', '--mp3', '-d', 'cpu', '-o', o + '/dm', s])
+model = sys.argv[3] if len(sys.argv) > 3 else 'htdemucs'
+r = subprocess.run([sys.executable, '-m', 'demucs', '-n', model, '--two-stems=vocals', '--mp3', '--mp3-bitrate', '320', '-d', 'cpu', '-o', o + '/dm', s])
 if r.returncode: sys.exit('demucs failed')
 for src, dst in (('vocals.mp3', 'vocals.mp3'), ('no_vocals.mp3', 'no_vocals.mp3')):
     f = glob.glob(o + '/dm/*/*/' + src)
