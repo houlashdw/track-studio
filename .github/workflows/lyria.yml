@@ -7,6 +7,7 @@ on:
       model: { description: 'модели через запятую по порядку (пусто = pro-preview,3.5,clip)', default: '' }
       prompts: { description: 'промпты через | (не больше 2)', default: '' }
       n: { description: 'повторов (всё равно не больше 2 песен)', default: '1' }
+      allow_paid: { description: '1 = разрешить платную google/lyria-3-pro-preview (одна модель, ≤2 песни)', default: '0' }
 permissions:
   contents: write
 concurrency: { group: lyria, cancel-in-progress: false }
@@ -24,6 +25,7 @@ jobs:
           MODELS: '${{ inputs.model }}'
           PROMPTS: '${{ inputs.prompts }}'
           N: '${{ inputs.n }}'
+          ALLOW_PAID: '${{ inputs.allow_paid }}'
         run: |
           [ -n "$GEMINI_API_KEY" ] && echo "::add-mask::$GEMINI_API_KEY"
           [ -n "$OPENROUTER_API_KEY" ] && echo "::add-mask::$OPENROUTER_API_KEY"

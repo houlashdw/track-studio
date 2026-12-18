@@ -17,6 +17,7 @@ def scrub(s):
 OR_URL = "https://openrouter.ai/api/v1/chat/completions"
 OR_KEY = os.environ.get("OPENROUTER_API_KEY", "")
 OR_DEFAULT = "google/lyria-3-pro-preview:free"
+PAID_OK = {"google/lyria-3-pro-preview"}  # платно, $0.08/песня; только по явному ALLOW_PAID=1
 
 def scrub(s, _s=scrub):
     s = _s(s)
@@ -63,8 +64,11 @@ def sniff(b):
 
 def run_or(a, prompts, models):
     rep = {"backend": "openrouter", "songs": []}
+    paid_ok = os.environ.get("ALLOW_PAID") == "1"
     for m in models:
-        if not m.endswith(":free"): sys.exit("только :free модели: " + m)
+        if m.endswith(":free"): continue
+        if paid_ok and m in PAID_OK and len(models) == 1: continue
+        sys.exit("только :free модели (платная — только ALLOW_PAID=1 и одна модель из %s): %s" % (sorted(PAID_OK), m))
     for i, p in enumerate(prompts):
         s = {"i": i, "prompt_len": len(p), "attempts": [], "ok": False}
         for m in models:
