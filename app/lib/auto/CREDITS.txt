@@ -1,0 +1,12 @@
+app/lib/auto/ — автопополняемый банк (tools/bank/grow.py, workflow bankgrow.yml). Формат: моно OGG 44,1 кГц, срез тишины, фейды, нормализация пика.
+Берутся ТОЛЬКО источники с лицензией, разрешающей коммерческое использование и распространение: CC0 1.0 (кредит не обязателен, указан для прозрачности) и CC BY (кредит обязателен).
+
+== CC0 1.0 (кредит не требуется) ==
+- vcsl: Versilian Community Sample Library (VCSL); автор: Versilian Studios LLC (Sam Gossner et al.); CC0; https://github.com/sgossner/VCSL (c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e); звуков: 293.
+- kry_drums: Karoryfer Big Rusty Drums; автор: Karoryfer Samples (Rytmenpinne / Karoryfer Lecolds); CC0; https://github.com/sfzinstruments/karoryfer.big-rusty-drums (f07ce00df34a46b6b08375be56fe116cf15782bc); звуков: 14.
+- kry_swagbass: Karoryfer Swagbass; автор: Karoryfer Samples (Rytmenpinne / Karoryfer Lecolds); CC0; https://github.com/sfzinstruments/karoryfer.swagbass (9d10fcae71af1975988ddecd5af1c95d372c7355); звуков: 7.
+- kry_pastabass: Karoryfer Pastabass; автор: Karoryfer Samples (Rytmenpinne / Karoryfer Lecolds); CC0; https://github.com/sfzinstruments/karoryfer.pastabass (90135cd026db5d4fa0fe538240b4203f085f5244); звуков: 14.
+- kry_fashionbass: Karoryfer Fashionbass; автор: Karoryfer Samples (Rytmenpinne / Karoryfer Lecolds); CC0; https://github.com/sfzinstruments/karoryfer.fashionbass (0703973b300a6bacb837602be9b588ab64732a72); звуков: 7.
+- kry_meatbass: Karoryfer Meatbass (double bass); автор: Karoryfer Samples (Rytmenpinne / Karoryfer Lecolds); CC0; https://github.com/sfzinstruments/karoryfer.meatbass (ac9e859564bda286ab5ec672d00ff1aa2fef2895); звуков: 13.
+- kry_guitars: Karoryfer Black and Green Guitars; автор: Karoryfer Samples (Rytmenpinne / Karoryfer Lecolds); CC0; https://github.com/sfzinstruments/karoryfer.black-and-green-guitars (b3b3249d37dc977a1a297bd2dc053e6d9b6b805c); звуков: 13.
+- chip: Track Studio chip generator (tools/bank/chipgen.py); автор: Track Studio (собственный код, CC0); CC0; https://github.com/houlashdw/track-studio/blob/main/tools/bank/chipgen.py (tools/bank/chipgen.py); звуков: 39.
