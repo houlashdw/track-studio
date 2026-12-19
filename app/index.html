@@ -7,7 +7,7 @@ body.simple [data-tab="fx"], body.simple [data-tab="teach"], body.simple #lyrWra
 </style></head><body>
 <title>Трек Студия</title>
 <!-- TS-OTA -->
-<meta name="ts-version" content="64">
+<meta name="ts-version" content="65">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
@@ -12203,6 +12203,7 @@ shine,сияние,glow,свечение,laser,лазер,prism,призма,cry
     return out.sort((a, b) => a.t - b.t);
   }
   /* ---------- v35: «живой голос» — банк записанных слов (Vosk TTS ru f2, Apache-2.0; app/lib/vw, 6000 слов + 210 слогов), слова встают на слоги txtPlan ---------- */
+  const VGP_GYM1 = {"fst": 1.124, "fgap": 0.367, "fge": 0.622, "rvlo": 0.583, "rvhi": 2.636, "flatd": -0.006, "limk": 1.163, "vdk": 1.449, "reg": 58.027, "fsk": 0.974, "cons": 1.086, "hp": 143.1, "mud": -2.054, "pk3": 4.808, "hs": 1.346, "dess": 0.544, "lpf": 8072.2, "cr": 1.926, "dwet": 1.523, "rsk": 1.527, "dsk": 1.43, "lv": -2.684, "dipk": 1.008, "tgt": 2.541, "vg": 0.888};   /* пресет voxgym (усреднение 4 независимых CMA-ES, held-out +0,026 по критикам; на слух не проверен); включается opts.vgp:'gym1', по умолчанию голос прежний */
   let VGP = null; const vgp = (k, d) => (VGP && VGP[k] != null ? VGP[k] : d);   /* v59 voxgym: опциональные переопределения параметров голоса opts.vgp (без них — как раньше) */
   const VW = { idx: null, t: 0, pcm: new Map(), stat: null };
   const vwKey = (w) => String(w || '').toLowerCase().replace(/[́']/g, '');
@@ -12819,7 +12820,7 @@ shine,сияние,glow,свечение,laser,лазер,prism,призма,cry
     if (UBX && UBX.used) { const tmx = performance.now(); try { ubMix(UBX, S, E, mL, mR, dL, dR, snd); UBX.mixMs = Math.round(performance.now() - tmx); } catch (e) { UBX.err = String(e && e.message || e); } }
     const duM = duckCurve(N, kicks, S.fx.duck, .13, .012), duB = duckCurve(N, kicks, .75, .06, .018), duP = duckCurve(N, kicks, clampv(S.fx.duck + .22, .3, .75), .2, .015);   /* пэд приседает глубже (сайдчейн) */
     for (let i = 0; i < N; i++) { mL[i] = mL[i] * duM[i] + pL[i] * duP[i]; mR[i] = mR[i] * duM[i] + pR[i] * duP[i]; bs[i] *= duB[i]; }
-    VGP = opts.vgp && typeof opts.vgp === 'object' ? opts.vgp : null; const voxOn = opts.vox != null ? !!opts.vox : !!P.vox, chopOn = opts.chop != null ? !!opts.chop : !!P.chop; let vx = null, VP = null, vst = null;
+    VGP = opts.vgp === 'gym1' ? VGP_GYM1 : opts.vgp && typeof opts.vgp === 'object' ? opts.vgp : null; const voxOn = opts.vox != null ? !!opts.vox : !!P.vox, chopOn = opts.chop != null ? !!opts.chop : !!P.chop; let vx = null, VP = null, vst = null;
     if (voxOn || chopOn) {   /* v10: вокалоид-голос; параметры хранятся в spec.vox (повтор seed N) */
       prog(.66, 'Голос…'); await tick(); VP = S.spec && S.spec.vox ? S.spec.vox : voxParams(S);
       { let w0 = opts.vstyle != null ? String(opts.vstyle) : (P.vst || VP.vst || 'none'); if (w0 === 'auto') w0 = vstPick(S); if (!VST[w0]) w0 = null;   /* v32: голосовой стиль (auto — по сиду и геному; «none» — без стиля) */
