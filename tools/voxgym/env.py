@@ -75,15 +75,23 @@ class Env:
         threading.Thread(target=self.srv.serve_forever, daemon=True).start()
         port = self.srv.server_port; self.pw = _pw()
         self.b = self.pw.chromium.launch(executable_path=chrome or os.environ.get('CHROME', '/usr/bin/google-chrome'), args=['--no-sandbox'])
-        ctx = self.b.new_context(); ctx.add_init_script(f"window.TS_LIB_BASE='http://127.0.0.1:{port}/lib/'")
-        self.pg = ctx.new_page(); self.errs = []; self.pg.on('pageerror', lambda e: self.errs.append(str(e)[:200]))
-        self.pg.goto(f'http://127.0.0.1:{port}/index.html'); self.pg.wait_for_function('!!window.TSL', timeout=60000)
-        self.n = 0
+        self.port = port; self.errs = []; self.n = 0; self._open()
+    def _open(self):
+        try: self.ctx.close()
+        except Exception: pass
+        self.ctx = self.b.new_context(); self.ctx.add_init_script(f"window.TS_LIB_BASE='http://127.0.0.1:{self.port}/lib/'")
+        self.pg = self.ctx.new_page(); self.pg.on('pageerror', lambda e: self.errs.append(str(e)[:200]))
+        self.pg.goto(f'http://127.0.0.1:{self.port}/index.html'); self.pg.wait_for_function('!!window.TSL', timeout=60000)
     def episode(self, profile, seed, text, lang, theta=None, vstyle=None, win=28.0):
         """-> dict: mix (2,n) float32, vx, mx (моно), sr, t0 (начало окна в треке), notes, info, wall (с)"""
         pr = PROFILES.get(profile, profile) + ' vocaloid'
         t = time.time()
-        r = self.pg.evaluate(JS, [pr, int(seed), text, lang == 'ru', theta or None, vstyle, win])
+        if self.n and self.n % 6 == 0: self._open()   # страницу пересоздаём: иначе кэши движка растут и Chrome падает по памяти
+        for tr in range(3):
+            try: r = self.pg.evaluate(JS, [pr, int(seed), text, lang == 'ru', theta or None, vstyle, win]); break
+            except Exception as e:
+                if tr == 2: raise
+                time.sleep(2); self._open()
         L, R = f32(r['L']), f32(r['R'])
         out = {'mix': np.stack([L, R]), 'vx': f32(r['vx']) if r['vx'] else None, 'mx': f32(r['mx']) if r['mx'] else None, 'sr': r['sr'], 't0': r['t0'],
                'notes': r['notes'], 'info': r['info'], 'secs': r['secs'], 'wall': time.time() - t, 'js_ms': r['ms'], 'lang': lang, 'profile': profile, 'seed': seed}

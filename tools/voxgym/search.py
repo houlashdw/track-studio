@@ -40,10 +40,23 @@ def main():
     import cma, env
     ctx = mp.get_context('spawn'); P = ctx.Pool(a.workers, _init, (a.win,))
     train = pool_cases('train'); rnd = random.Random(1000 + a.island); logf = open(os.path.join(a.out, 'episodes.jsonl'), 'a'); t_start = time.time(); neps = 0
+    cache = {}; lp = os.path.join(a.out, 'episodes.jsonl')
+    if os.path.exists(lp):   # возобновление: уже посчитанные эпизоды берём из журнала (движок и критики детерминированы, CMA с тем же seed воспроизводит тех же кандидатов)
+        for l in open(lp):
+            try: d = json.loads(l); cache[d['tag']] = d
+            except Exception: pass
     def run(tasks):
-        nonlocal neps; r = P.map(_run, tasks, chunksize=1); neps += len(r)
-        for t, e in zip(tasks, r): logf.write(json.dumps({'tag': t.get('tag'), 'case': e['case'], 'critics': e['critics'], 'reward': e['reward'], 'theta': t['theta'], 't_sim': e['t_sim'], 't_crit': e['t_crit']}) + '\n')
-        logf.flush(); return r
+        nonlocal neps
+        todo = [t for t in tasks if not (t.get('tag') in cache and ('nw' in cache[t['tag']] or not t['tag'].startswith('base_')))]; got = {}
+        if todo:
+            for t, e in zip(todo, P.map(_run, todo, chunksize=1)):
+                got[t['tag']] = e; neps += 1
+                logf.write(json.dumps({'tag': t.get('tag'), 'case': e['case'], 'critics': e['critics'], 'reward': e['reward'], 'nw': e['nw'], 'theta': t['theta'], 't_sim': e['t_sim'], 't_crit': e['t_crit']}) + '\n'); logf.flush()
+        r = []
+        for t in tasks:
+            if t['tag'] in got: r.append(got[t['tag']])
+            else: d = cache[t['tag']]; r.append({'case': d['case'], 'critics': d['critics'], 'reward': d['reward'], 'nw': d.get('nw', 0), 't_sim': d['t_sim'], 't_crit': d['t_crit']})
+        return r
     # baseline по всему обучающему пулу (детерминированно, один раз)
     t = time.time(); bl = run([{'theta': None, 'case': c, 'model': a.model, 'full': False, 'tag': 'base_' + c['id']} for c in train]); base = {c['id']: e for c, e in zip(train, bl)}
     print(f'baseline train: {len(bl)} эп. за {time.time() - t:.0f} с; reward ср. {np.mean([e["reward"] for e in bl]):.3f}', flush=True)
@@ -62,9 +75,9 @@ def main():
         if fits[bi] > best['fit'] - 1e9 and (best['fit'] == -1e9 or fits[bi] > best['fit']): best = {'fit': float(fits[bi]), 'u': [float(v) for v in X[bi]], 'gen': g}
         hist.append({'gen': g, 'cases': [c['id'] for c in cases], 'fit_best': float(max(fits)), 'fit_mean': float(np.mean(fits)), 'fit_med': float(np.median(fits)), 'critics_best': per[bi], 'sec': time.time() - t, 'episodes': neps})
         print(f'gen {g}: лучший прирост {max(fits):+.4f}, средний {np.mean(fits):+.4f}, эп. {neps}, {time.time() - t:.0f} с', flush=True)
-        json.dump({'best': best, 'theta': env.theta_from_unit(best['u']), 'hist': hist, 'episodes': neps, 'keys': env.KEYS, 'sec': time.time() - t_start, 'args': vars(a)}, open(os.path.join(a.out, 'search.json'), 'w'), ensure_ascii=False, indent=1)
+        json.dump({'best': best, 'theta': env.theta_from_unit(best['u']), 'hist': hist, 'episodes': len(set(json.loads(l)['tag'] for l in open(lp))), 'keys': env.KEYS, 'sec': time.time() - t_start, 'args': vars(a)}, open(os.path.join(a.out, 'search.json'), 'w'), ensure_ascii=False, indent=1)
         if a.budget_min and (time.time() - t_start) / 60 > a.budget_min: print('бюджет времени исчерпан', flush=True); break
     # также «центр» распределения как кандидат
-    json.dump({'best': best, 'theta': env.theta_from_unit(best['u']), 'theta_mean': env.theta_from_unit(es.mean), 'u_mean': [float(v) for v in es.mean], 'hist': hist, 'episodes': neps, 'keys': env.KEYS, 'sec': time.time() - t_start, 'args': vars(a)}, open(os.path.join(a.out, 'search.json'), 'w'), ensure_ascii=False, indent=1)
+    json.dump({'best': best, 'theta': env.theta_from_unit(best['u']), 'theta_mean': env.theta_from_unit(es.mean), 'u_mean': [float(v) for v in es.mean], 'hist': hist, 'episodes': len(set(json.loads(l)['tag'] for l in open(lp))), 'keys': env.KEYS, 'sec': time.time() - t_start, 'args': vars(a)}, open(os.path.join(a.out, 'search.json'), 'w'), ensure_ascii=False, indent=1)
     P.close(); P.join()
 if __name__ == '__main__': main()

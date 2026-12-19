@@ -101,7 +101,7 @@ def drum_onsets(mx, sr):
         S = np.abs(librosa.stft(bpf(x, s2, *b), n_fft=1024, hop_length=hop)) ** 2; f = np.maximum(0, np.diff(np.log1p(S * 1e3), axis=1)).sum(0); return np.concatenate([[0], f])
     lo = env((35, 150)); a = env((200, 450)); b = env((2500, 7000)); sn = a * b
     def peaks(e, pct, md):
-        thr = np.percentile(e, pct); p = librosa.util.peak_pick(e, pre_max=6, post_max=6, pre_avg=12, post_avg=12, delta=thr * .1, wait=int(md * s2 / hop)); p = [i for i in p if e[i] > thr]; return np.array(p) * hop / s2
+        e = np.asarray(e, dtype=np.float64); thr = float(np.percentile(e, pct)); p = librosa.util.peak_pick(e, pre_max=6, post_max=6, pre_avg=12, post_avg=12, delta=float(thr * .1), wait=int(md * s2 / hop)); p = [i for i in p if e[i] > thr]; return np.array(p, dtype=np.float64) * hop / s2
     return peaks(lo, 90, .12), peaks(sn, 91, .2)
 def rhythm(ep):
     sr = ep['sr']; vx = rs(ep['vx'], sr, 22050); hop = 128
