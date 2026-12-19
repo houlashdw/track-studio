@@ -10,8 +10,8 @@ from . import common as C
 from . import textproc as T
 from . import acoustics as A
 
-OPENSLR = ['https://openslr.trmal.net/resources/141/', 'https://openslr.elda.org/resources/141/',
-           'https://us.openslr.org/resources/141/', 'https://openslr.org/resources/141/']
+OPENSLR = ['https://openslr.elda.org/resources/141/', 'https://openslr.org/resources/141/',
+           'https://openslr.trmal.net/resources/141/', 'https://us.openslr.org/resources/141/']   # порядок по скорости с Colab (elda ~11 МБ/с, trmal ~2)
 CMU_URL = 'https://raw.githubusercontent.com/cmusphinx/cmudict/master/cmudict.dict'
 CMU_LIC = 'https://raw.githubusercontent.com/cmusphinx/cmudict/master/LICENSE'
 PACK_TAR = 'pack_v1.tar'
@@ -290,7 +290,11 @@ def build_pack(cfg, en_tar, ru_archive, work=None):
     ad = os.path.join(out, 'audio')
     os.makedirs(ad, exist_ok=True)
     er, eu = prep_en(cfg, en_tar, work, ad)
-    rr, ru_ = prep_ru(cfg, ru_archive, work, ad)
+    if ru_archive:
+        rr, ru_ = prep_ru(cfg, ru_archive, work, ad)
+    else:   # режим «только английский»: без Mozilla Data Collective / ключа MDC
+        C.log('русский корпус пропущен (ru_archive=None) — пак только en')
+        rr, ru_ = [], []
     return finish_pack(cfg, out, rr + er, ru_ + eu)
 
 

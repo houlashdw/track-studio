@@ -11,6 +11,8 @@ def run(cfg):
     from . import train as TR
     from . import export as EX
     t0 = time.time()
+    from . import prep as PR
+    T.load_cmudict(PR.ensure_cmudict())
     dev = 'cuda' if torch.cuda.is_available() else 'cpu'
     rnd = np.random.RandomState(0)
     n_spk = 4

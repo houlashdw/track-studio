@@ -211,7 +211,13 @@ def make_presets(E, speakers, seed=1234):
         return list(rnd.choice(pool, k, replace=False))
 
     out = []
-    for name, lang, g in (('ru_f', 'ru', 'female'), ('ru_m', 'ru', 'male'), ('en_f', 'en', 'female')):
+    have = {s['lang'] for s in speakers}
+    plan = [('ru_f', 'ru', 'female'), ('ru_m', 'ru', 'male'), ('en_f', 'en', 'female')]
+    if 'ru' not in have:   # только английский: три разные смеси
+        plan = [('en_f', 'en', 'female'), ('en_m', 'en', 'male'), ('en_f2', 'en', 'female')]
+    for name, lang, g in plan:
+        if lang not in have:
+            continue
         ids = pick(lang, g, 4)
         w = rnd.dirichlet([2.0] * 4)
         w = np.clip(w, 0.1, 0.4)
@@ -320,6 +326,8 @@ def selfcheck(tts, E, speakers, presets, axes, meta=None, renorm=True, n_copy=12
     items2, tags2 = [], []
     for lang in ('ru', 'en'):
         ids = [i for i, s in enumerate(speakers) if s['lang'] == lang]
+        if not ids:
+            continue
         for i in rnd.choice(ids, 3, replace=False):
             t = TEST[lang][0]
             items2.append((tts.say(t, lang, E[i]), t, lang))
@@ -418,7 +426,8 @@ def build_export(cfg, meta, ckpt_path=None, out_name=None, do_check=True, quant=
     vfinal = vp16
     rep = {'step': step, 'sizes_mb': {}}
     # проверка: ONNX-Matcha против torch при температуре 0 (детерминированно)
-    ids = T.encode(TEST['ru'][0], 'ru')
+    _l0 = 'ru' if any(s['lang'] == 'ru' for s in speakers) else 'en'
+    ids = T.encode(TEST[_l0][0], _l0)
     x = torch.tensor([T.intersperse(ids)])
     with torch.no_grad():
         o = model.synthesise(x, torch.tensor([x.shape[1]]), cfg['n_steps_export'], 0.0, torch.tensor([0]), 1.0)
