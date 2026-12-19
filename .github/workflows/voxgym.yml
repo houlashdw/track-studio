@@ -65,7 +65,7 @@ jobs:
         run: |
           export ASR_MODELS=$HOME/asr_models; export CHROME=$(which google-chrome || which chromium || true)
           ls -R /tmp/vg | head -30
-          python3 tools/voxgym/final.py --search $(ls /tmp/vg/*/search.json) --out /tmp/vgout --workers 2 --model small --samples 2>&1 | grep -v "sherpa-onnx/csrc" | tail -20
+          python3 tools/voxgym/final.py --search $(ls /tmp/vg/*/search.json) --out /tmp/vgout --workers 1 --model small --samples --top 2 --ens 2>&1 | grep -v "sherpa-onnx/csrc" | tail -20
       - name: Шифр и выгрузка
         if: always()
         run: |
