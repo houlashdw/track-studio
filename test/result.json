@@ -1,0 +1,201 @@
+{
+ "steps": [
+  {
+   "name": "env",
+   "value": {
+    "href": "https://appassets.androidplatform.net/index.html",
+    "secure": true,
+    "caches": "object",
+    "idb": "object",
+    "ua": "Mozilla/5.0 (Linux; Android 15; sdk_gphone64_x86_64 Build/AE3A.240806.043; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/124.0.6367.219 Mobile Safari/537.36 TrackStudioApp/1",
+    "bridge": "object",
+    "platform": "android 35",
+    "sw": false,
+    "title": "Трек Студия",
+    "analyze": "function",
+    "installHidden": true,
+    "inApp": true,
+    "w": 320,
+    "h": 592,
+    "dpr": 1
+   },
+   "t": 0.1
+  },
+  {
+   "name": "understood",
+   "value": "Понял: Хардстайл · 150 bpm · пение ~3,3 слога/с в такт",
+   "t": 1.1
+  },
+  {
+   "name": "beat_started",
+   "value": 1,
+   "t": 4.1
+  },
+  {
+   "name": "beat",
+   "value": {
+    "seconds": null,
+    "status": "",
+    "dur": null
+   },
+   "t": 906.5
+  },
+  {
+   "name": "save_link",
+   "value": "Сохранено: Загрузки/TrackStudio/ci-test.txt",
+   "t": 909.1
+  },
+  {
+   "name": "save_wav",
+   "value": "нет кнопки",
+   "t": 909.1
+  },
+  {
+   "name": "downloads_after_beat",
+   "value": "total 8\n-rwxrwx--- 1 u0_a202 media_rw 16 2026-12-19 12:19 ci-test.txt\n",
+   "t": 909.1
+  },
+  {
+   "name": "ds_install",
+   "value": {
+    "status": "{\"state\":\"ready\",\"progress\":1,\"loaded\":true,\"pitch\":\"installed\",\"renri\":\"none\",\"rprogress\":0,\"ru\":\"none\",\"ruprogress\":0,\"sil\":\"none\",\"pprogress\":1}",
+    "seconds": 40
+   },
+   "t": 949.1
+  },
+  {
+   "name": "voice_ds_started",
+   "value": {
+    "attempt": 1,
+    "after_s": 3.0,
+    "snap": {
+     "status": "",
+     "busy": true,
+     "ready": "",
+     "line": "Аниме · милая · энергичная",
+     "kv2": {
+      "mode": "",
+      "sing": false,
+      "busy": false,
+      "q": 0,
+      "genMs": 0
+     },
+     "mem": 179
+    }
+   },
+   "t": 952.2
+  }
+ ],
+ "console": [
+  "0 log error: Failed to load resource: the server responded with a status of 404 (Not Found) https://appassets.androidplatform.net/favicon.ico",
+  "36 log warning: [.WebGL-0x688043cc700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "36 log warning: [.WebGL-0x688043cc700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "36 log warning: [.WebGL-0x688043cc700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "36 log warning: [.WebGL-0x688043cc700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "36 log warning: [.WebGL-0x688043cc700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "36 log warning: [.WebGL-0x688043cc700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "36 log warning: [.WebGL-0x688043cc700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "36 log warning: [.WebGL-0x688043cc700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "36 log warning: [.WebGL-0x688043cc700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "36 log warning: [.WebGL-0x688043cc700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "36 log warning: [.WebGL-0x688043cc700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "36 log warning: [.WebGL-0x688043cc700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "36 log warning: [.WebGL-0x688043cc700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "36 log warning: [.WebGL-0x688043cc700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "36 log warning: [.WebGL-0x688043cc700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "36 log warning: [.WebGL-0x688043cc700]RENDER WARNING: Render count or primcount is 0. https://appassets.androidplatform.net/index.html",
+  "36 log warning: [.WebGL-0x688043cc700]RENDER WARNING: Render count or primcount is 0. https://appassets.androidplatform.net/index.html",
+  "36 log warning: [.WebGL-0x688043cc700]RENDER WARNING: Render count or primcount is 0. https://appassets.androidplatform.net/index.html",
+  "41 log warning: [.WebGL-0x688043cc700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "41 log warning: [.WebGL-0x688043cc700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "41 log warning: [.WebGL-0x688043cc700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "41 log warning: [.WebGL-0x688043cc700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "41 log warning: [.WebGL-0x688043cc700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "41 log warning: [.WebGL-0x688043cc700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "41 log warning: [.WebGL-0x688043cc700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "41 log warning: [.WebGL-0x688043cc700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "41 log warning: [.WebGL-0x688043cc700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "41 log warning: [.WebGL-0x688043cc700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "41 log warning: [.WebGL-0x688043cc700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "41 log warning: [.WebGL-0x688043cc700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "41 log warning: [.WebGL-0x688043cc700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "41 log warning: [.WebGL-0x688043cc700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "41 log warning: [.WebGL-0x688043cc700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "41 log warning: [.WebGL-0x688043cc700]RENDER WARNING: Render count or primcount is 0. https://appassets.androidplatform.net/index.html",
+  "41 log warning: [.WebGL-0x688043cc700]RENDER WARNING: Render count or primcount is 0. https://appassets.androidplatform.net/index.html",
+  "41 log warning: [.WebGL-0x688043cc700]RENDER WARNING: Render count or primcount is 0. https://appassets.androidplatform.net/index.html",
+  "41 log warning: [.WebGL-0x688043cc700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "41 log warning: [.WebGL-0x688043cc700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "41 log warning: [.WebGL-0x688043cc700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "41 log warning: [.WebGL-0x688043cc700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "41 log warning: [.WebGL-0x688043cc700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "41 log warning: [.WebGL-0x688043cc700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "41 log warning: [.WebGL-0x688043cc700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "41 log warning: [.WebGL-0x688043cc700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "41 log warning: [.WebGL-0x688043cc700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "41 log warning: [.WebGL-0x688043cc700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "41 log warning: [.WebGL-0x688043cc700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "41 log warning: [.WebGL-0x688043cc700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "41 log warning: [.WebGL-0x688043cc700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "41 log warning: [.WebGL-0x688043cc700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "41 log warning: [.WebGL-0x688043cc700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "41 log warning: [.WebGL-0x688043cc700]RENDER WARNING: Render count or primcount is 0. https://appassets.androidplatform.net/index.html",
+  "41 log warning: [.WebGL-0x688043cc700]RENDER WARNING: Render count or primcount is 0. https://appassets.androidplatform.net/index.html",
+  "41 log warning: [.WebGL-0x688043cc700]RENDER WARNING: Render count or primcount is 0. https://appassets.androidplatform.net/index.html",
+  "41 log warning: [.WebGL-0x688043cc700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "41 log warning: [.WebGL-0x688043cc700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "41 log warning: [.WebGL-0x688043cc700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "41 log warning: [.WebGL-0x688043cc700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "41 log warning: [.WebGL-0x688043cc700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "41 log warning: [.WebGL-0x688043cc700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "41 log warning: [.WebGL-0x688043cc700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "41 log warning: [.WebGL-0x688043cc700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "41 log warning: [.WebGL-0x688043cc700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "41 log warning: [.WebGL-0x688043cc700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "41 log warning: [.WebGL-0x688043cc700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "41 log warning: [.WebGL-0x688043cc700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "41 log warning: [.WebGL-0x688043cc700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "41 log warning: [.WebGL-0x688043cc700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "41 log warning: [.WebGL-0x688043cc700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "41 log warning: [.WebGL-0x688043cc700]RENDER WARNING: Render count or primcount is 0. https://appassets.androidplatform.net/index.html",
+  "41 log warning: [.WebGL-0x688043cc700]RENDER WARNING: Render count or primcount is 0. https://appassets.androidplatform.net/index.html",
+  "41 log warning: [.WebGL-0x688043cc700]RENDER WARNING: Render count or primcount is 0. https://appassets.androidplatform.net/index.html",
+  "41 log warning: [.WebGL-0x688043cc700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "41 log warning: [.WebGL-0x688043cc700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "41 log warning: [.WebGL-0x688043cc700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "41 log warning: [.WebGL-0x688043cc700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "41 log warning: [.WebGL-0x688043cc700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "41 log warning: [.WebGL-0x688043cc700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "41 log warning: [.WebGL-0x688043cc700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "41 log warning: [.WebGL-0x688043cc700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "41 log warning: [.WebGL-0x688043cc700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "41 log warning: [.WebGL-0x688043cc700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "41 log warning: [.WebGL-0x688043cc700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "41 log warning: [.WebGL-0x688043cc700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "41 log warning: [.WebGL-0x688043cc700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "41 log warning: [.WebGL-0x688043cc700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "41 log warning: [.WebGL-0x688043cc700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "41 log warning: [.WebGL-0x688043cc700]RENDER WARNING: Render count or primcount is 0. https://appassets.androidplatform.net/index.html",
+  "41 log warning: [.WebGL-0x688043cc700]RENDER WARNING: Render count or primcount is 0. https://appassets.androidplatform.net/index.html",
+  "41 log warning: [.WebGL-0x688043cc700]RENDER WARNING: Render count or primcount is 0. https://appassets.androidplatform.net/index.html"
+ ],
+ "voice_ds_snaps": [
+  [
+   3,
+   {
+    "status": "",
+    "busy": true,
+    "ready": "",
+    "line": "Аниме · милая · энергичная",
+    "kv2": {
+     "mode": "",
+     "sing": false,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 179
+   }
+  ]
+ ]
+}
