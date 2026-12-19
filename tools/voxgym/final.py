@@ -10,9 +10,9 @@ def main():
     for p in a.search:
         S = json.load(open(p)); cands[os.path.basename(os.path.dirname(os.path.abspath(p)))] = S['theta_mean' if a.use == 'mean' and 'theta_mean' in S else 'theta']
     # лучший по обучению среди островов определяется снаружи; тут оцениваем все кандидаты
-    ho = search.pool_cases('held'); ctx = mp.get_context('spawn'); P = ctx.Pool(a.workers, search._init, (a.win,)); res = {}
+    ho = search.pool_cases('held'); P = search.Runner(a.workers, a.win); res = {}
     def run(name, th):
-        tasks = [{'theta': th, 'case': c, 'model': a.model, 'full': True, 'tag': f'{name}_{c["id"]}', 'keep': os.path.join(a.out, 'wav') if a.samples else None} for c in ho]; return P.map(search._run, tasks, chunksize=1)
+        tasks = [{'theta': th, 'case': c, 'model': a.model, 'full': True, 'tag': f'{name}_{c["id"]}', 'keep': os.path.join(a.out, 'wav') if a.samples else None} for c in ho]; return P.map(tasks)
     t = time.time(); res['baseline'] = run('baseline', None)
     for n, th in cands.items(): res[n] = run(n, th)
     out = {n: {'mean': search.mean_critics(r), 'cases': {e['case']: {'critics': e['critics'], 'reward': e['reward'], 'raw_intel': e['raw']['intel'], 'raw_mix': e['raw']['mix'], 'raw_rhythm': e['raw']['rhythm'], 'raw_pitch': e['raw']['pitch'], 'raw_nat': e['raw']['natural'], 'mos': e['raw']['mos']} for e in r}} for n, r in res.items()}
@@ -21,5 +21,5 @@ def main():
     b = out['baseline']['mean']
     for n in res:
         m = out[n]['mean']; print(n, ' '.join(f'{k}={m[k]:.3f}' + ('' if n == 'baseline' else f'({m[k] - b[k]:+.3f})') for k in m), flush=True)
-    P.close(); P.join()
+    P.close()
 if __name__ == '__main__': main()

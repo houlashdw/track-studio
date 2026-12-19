@@ -30,6 +30,32 @@ def _run(task):
         sf.write(os.path.join(task['keep'], task['tag'] + '_voice.wav'), ep['vx'], ep['sr'])
     ev['raw'] = json.loads(json.dumps(ev['raw'], default=lambda o: float(o)))
     return ev
+class Runner:
+    """пул процессов, переживающий падение воркера (OOM): неготовые задачи пересчитываются на новом пуле"""
+    def __init__(self, workers, win, tmo=420): self.w, self.win, self.tmo = workers, win, tmo; self.ex = None; self._new()
+    def _new(self):
+        import concurrent.futures as cf
+        if self.ex is not None:
+            for p in list(getattr(self.ex, '_processes', {}).values()):
+                try: p.kill()
+                except Exception: pass
+            self.ex.shutdown(wait=False, cancel_futures=True)
+        self.ex = cf.ProcessPoolExecutor(self.w, mp_context=mp.get_context('spawn'), initializer=_init, initargs=(self.win,))
+    def map(self, tasks):
+        res = [None] * len(tasks)
+        for rnd_ in range(4):
+            idx = [i for i, r in enumerate(res) if r is None]
+            if not idx: break
+            fs = {i: self.ex.submit(_run, tasks[i]) for i in idx}; bad = False
+            for i, f in fs.items():
+                try: res[i] = f.result(timeout=self.tmo)
+                except Exception as e:
+                    print('эпизод', tasks[i].get('tag'), 'не вышел:', type(e).__name__, str(e)[:80], flush=True); bad = True
+                    if 'Timeout' in type(e).__name__ or 'Broken' in type(e).__name__: break
+            if bad or any(r is None for r in res): self._new()
+        if any(r is None for r in res): raise RuntimeError('эпизоды не посчитались')
+        return res
+    def close(self): self._new(); self.ex.shutdown(wait=False, cancel_futures=True)
 def mean_critics(evs):
     ks = list(evs[0]['critics']); d = {k: float(np.mean([e['critics'][k] for e in evs])) for k in ks}; d['reward'] = float(np.mean([e['reward'] for e in evs])); return d
 def main():
@@ -38,7 +64,7 @@ def main():
     ap.add_argument('--sigma', type=float, default=.22); ap.add_argument('--lam', type=float, default=.03); ap.add_argument('--budget-min', type=float, default=0.)
     a = ap.parse_args(); os.makedirs(a.out, exist_ok=True)
     import cma, env
-    ctx = mp.get_context('spawn'); P = ctx.Pool(a.workers, _init, (a.win,))
+    P = Runner(a.workers, a.win)
     train = pool_cases('train'); rnd = random.Random(1000 + a.island); logf = open(os.path.join(a.out, 'episodes.jsonl'), 'a'); t_start = time.time(); neps = 0
     cache = {}; lp = os.path.join(a.out, 'episodes.jsonl')
     if os.path.exists(lp):   # возобновление: уже посчитанные эпизоды берём из журнала (движок и критики детерминированы, CMA с тем же seed воспроизводит тех же кандидатов)
@@ -49,7 +75,7 @@ def main():
         nonlocal neps
         todo = [t for t in tasks if not (t.get('tag') in cache and ('nw' in cache[t['tag']] or not t['tag'].startswith('base_')))]; got = {}
         if todo:
-            for t, e in zip(todo, P.map(_run, todo, chunksize=1)):
+            for t, e in zip(todo, P.map(todo)):
                 got[t['tag']] = e; neps += 1
                 logf.write(json.dumps({'tag': t.get('tag'), 'case': e['case'], 'critics': e['critics'], 'reward': e['reward'], 'nw': e['nw'], 'theta': t['theta'], 't_sim': e['t_sim'], 't_crit': e['t_crit']}) + '\n'); logf.flush()
         r = []
@@ -79,5 +105,5 @@ def main():
         if a.budget_min and (time.time() - t_start) / 60 > a.budget_min: print('бюджет времени исчерпан', flush=True); break
     # также «центр» распределения как кандидат
     json.dump({'best': best, 'theta': env.theta_from_unit(best['u']), 'theta_mean': env.theta_from_unit(es.mean), 'u_mean': [float(v) for v in es.mean], 'hist': hist, 'episodes': len(set(json.loads(l)['tag'] for l in open(lp))), 'keys': env.KEYS, 'sec': time.time() - t_start, 'args': vars(a)}, open(os.path.join(a.out, 'search.json'), 'w'), ensure_ascii=False, indent=1)
-    P.close(); P.join()
+    P.close()
 if __name__ == '__main__': main()
