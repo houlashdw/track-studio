@@ -1,0 +1,78 @@
+name: voxgym
+# вокс-джим: автоподбор параметров нашего голосового движка (CMA-ES) против панели критиков. Бесплатные CPU-минуты.
+# Матрица `jobs` островов: каждый остров — независимый CMA-ES (gens x pop x k эпизодов, 2 воркера), в конце aggregate выбирает остров по обучающему приросту,
+# считает held-out (другие сиды/тексты) baseline vs лучшее θ и шифрует результат открытым ключом в ветку voxgym-out.
+on:
+  workflow_dispatch:
+    inputs:
+      gens: { description: 'поколений на остров', default: '6' }
+      pop:  { description: 'размер популяции', default: '8' }
+      k:    { description: 'случаев на кандидата', default: '3' }
+      jobs: { description: 'число островов (<=8)', default: '4' }
+      budget: { description: 'бюджет минут на остров', default: '70' }
+permissions:
+  contents: write
+concurrency: { group: voxgym, cancel-in-progress: false }
+jobs:
+  island:
+    runs-on: ubuntu-latest
+    timeout-minutes: 110
+    strategy:
+      fail-fast: false
+      matrix:
+        island: [0, 1, 2, 3, 4, 5, 6, 7]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.11' }
+      - name: Зависимости
+        if: ${{ matrix.island < fromJSON(inputs.jobs) }}
+        run: |
+          sudo apt-get -qq update && sudo apt-get -qq install -y ffmpeg >/dev/null
+          bash tools/voxgym/setup_ci.sh
+          python3 -m playwright install chromium >/dev/null 2>&1 || true
+          which google-chrome || true
+      - name: Поиск (остров ${{ matrix.island }})
+        if: ${{ matrix.island < fromJSON(inputs.jobs) }}
+        run: |
+          export ASR_MODELS=$HOME/asr_models; export CHROME=$(which google-chrome || which chromium || true)
+          mkdir -p /tmp/vg/island${{ matrix.island }}
+          python3 tools/voxgym/search.py --out /tmp/vg/island${{ matrix.island }} --gens ${{ inputs.gens }} --pop ${{ inputs.pop }} --k ${{ inputs.k }} --island ${{ matrix.island }} --workers 2 --budget-min ${{ inputs.budget }} 2>&1 | grep -v "sherpa-onnx/csrc" | tail -40
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() && matrix.island < fromJSON(inputs.jobs) }}
+        with:
+          name: island${{ matrix.island }}
+          path: |
+            /tmp/vg/island${{ matrix.island }}/search.json
+            /tmp/vg/island${{ matrix.island }}/episodes.jsonl
+  aggregate:
+    needs: island
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.11' }
+      - uses: actions/download-artifact@v4
+        with: { path: /tmp/vg }
+      - name: Зависимости
+        run: |
+          sudo apt-get -qq update && sudo apt-get -qq install -y ffmpeg >/dev/null
+          bash tools/voxgym/setup_ci.sh
+          python3 -m playwright install chromium >/dev/null 2>&1 || true
+      - name: held-out
+        run: |
+          export ASR_MODELS=$HOME/asr_models; export CHROME=$(which google-chrome || which chromium || true)
+          ls -R /tmp/vg | head -30
+          python3 tools/voxgym/final.py --search $(ls /tmp/vg/*/search.json) --out /tmp/vgout --workers 2 --model small --samples 2>&1 | grep -v "sherpa-onnx/csrc" | tail -20
+      - name: Шифр и выгрузка
+        if: always()
+        run: |
+          mkdir -p /tmp/up; cp /tmp/vgout/final.json /tmp/up/ 2>/dev/null || true
+          for d in /tmp/vg/island*; do [ -f $d/search.json ] && cp $d/search.json /tmp/up/$(basename $d)_search.json; done
+          cp /tmp/vgout/wav/*.wav /tmp/up/ 2>/dev/null || true
+          for f in /tmp/up/*.wav; do [ -f "$f" ] && ffmpeg -loglevel error -y -i "$f" -b:a 160k "${f%.wav}.mp3" && rm "$f"; done
+          bash tools/enc_out.sh /tmp/up o
+          cd o && git init -q -b voxgym-out && git config user.name gha && git config user.email gha@users.noreply.github.com
+          git add -A && git commit -q -m vg && git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" voxgym-out
