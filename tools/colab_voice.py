@@ -6,6 +6,7 @@
   pull    [-s tsv]            скачать свежий чекпойнт (модель+оптимизатор+шаг) в /home/claude/voice_ckpt/ (заменяет прежний)
   resume  [-s tsv]            новая сессия (colab new --gpu T4) -> код + чекпойнт -> пак -> обучение дальше
   export  [-s tsv]            экспорт на рантайме (ONNX+int8, axes.json, образцы, Whisper) и скачивание в /home/claude/voice_export/
+  keepalive [-s tsv]          держать ядро «занятым» (иначе Colab гасит простаивающую сессию, обучение теряется) — запускать в фоне
   stop    [-s tsv]            остановить сессию
 Ключи/токены не нужны (английский режим: Common Voice/MDC не используется). Данные и чекпойнты на диске рантайма (TSV_ROOT=/content/ts_voice).
 """
@@ -185,6 +186,21 @@ def cmd_export(a):
     return 0
 
 
+def cmd_keepalive(a):
+    """Colab гасит сессию, если ядро простаивает (nohup-процесс активностью не считается): каждые N с тривиальный exec.
+    Запускать в фоне на всё время обучения: python3 tools/colab_voice.py keepalive &"""
+    while True:
+        with tempfile.NamedTemporaryFile('w', suffix='.py', delete=False) as f:
+            f.write('import time\nprint("alive", time.strftime("%H:%M:%S"))\n')
+        r = colab('exec', '-s', a.s, '-f', f.name, '--timeout', '60')
+        os.unlink(f.name)
+        if 'alive' not in (r.stdout + r.stderr):
+            print(time.strftime('%H:%M:%S'), 'сессия не отвечает:', (r.stdout + r.stderr)[-150:], flush=True)
+            if not alive(a.s):
+                return 1
+        time.sleep(a.every)
+
+
 def cmd_stop(a):
     r = colab('stop', '-s', a.s)
     print((r.stdout + r.stderr)[-200:])
@@ -193,9 +209,10 @@ def cmd_stop(a):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument('cmd', choices=['status', 'start', 'pull', 'resume', 'export', 'stop'])
+    ap.add_argument('cmd', choices=['status', 'start', 'pull', 'resume', 'export', 'stop', 'keepalive'])
     ap.add_argument('-s', default='tsv')
     ap.add_argument('--minutes', type=int, default=230, help='длина сессии обучения')
+    ap.add_argument('--every', type=int, default=150, help='keepalive: период, с')
     ap.add_argument('--steps', type=int, default=None)
     ap.add_argument('--speakers', type=int, default=None)
     a = ap.parse_args()

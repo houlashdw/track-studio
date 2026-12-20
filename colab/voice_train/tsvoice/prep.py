@@ -360,7 +360,18 @@ def decode_pack(cfg):
 
 
 def _dec(p):
-    x = A.decode_ffmpeg(p)
+    x = None
+    try:   # быстрее, чем процесс ffmpeg на каждый клип (15 тыс. клипов: ~25 мин -> ~3 мин)
+        import soundfile as sf
+        x, sr_ = sf.read(p, dtype='float32', always_2d=False)
+        if x.ndim > 1:
+            x = x.mean(1)
+        if sr_ != A.SR:
+            x = None
+    except Exception:
+        x = None
+    if x is None:
+        x = A.decode_ffmpeg(p)
     if x is None:
         x = np.zeros(A.SR, np.float32)
     return (np.clip(x, -1, 1) * 32767).astype('<i2')
