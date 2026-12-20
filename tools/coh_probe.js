@@ -1,4 +1,4 @@
-async ([pr, seeds, hist]) => {
+async ([pr, seeds, hist, genre]) => {
   const T = TSL; await T.libInit(); await T.smpInit(); const out = [], H = window.__H || (window.__H = []);
   const NOTE = { L: 60, C: 67, A: 67, P: 55, B: 38, S: 62 }, DUR = { L: .45, C: .4, A: .25, P: 1.2, B: .6, S: .3 }, SR = T.SR || 44100;
   const rootOf = (n) => String(n).split('~')[0];
@@ -25,8 +25,8 @@ async ([pr, seeds, hist]) => {
     const ks = new Set(), walk = (n, g) => { const p = T.PRE[n]; if (!p) return; if (p.eng === 'stack') { const mx = Math.max.apply(null, p.L.map((l) => l.g)) || 1; for (const l of p.L) walk(l.n, g * l.g / mx); } else { if (g >= .3) for (const k of LKIND(n, p)) ks.add(k); if (p.mix) walk(p.mix.n, g * .5); } }; walk(nm, 1);
     const pt = T.PRE[nm] ? T.PRE[nm].tag : ''; if (pt === 'mallet') ks.add('mallet'); if (pt === 'air') ks.add('air'); if (pt === 'organ' && (rl === 'L' || rl === 'C')) ks.add('organ'); return [...ks]; };
   for (const seed of seeds) {
-    const t0 = performance.now(), P = T.parsePrompt(pr), S = T.plan(P, seed, { pool: [], hist: hist ? H : [] }); const E = T.compose(S); T.assign(E, S); if (hist && S.fp) T.histPush(H, S.fp);
-    const roles = { L: [...new Set(S.sv)], C: [S.counter], A: [S.arp], P: [S.pad], S: [S.stab], B: [S.bassL], Lb: [S.leadB] }, rec = { seed, pr, kinds: [], fam: {}, toys: [], toyName: false, toyAud: false, toyDrum: false, desc: {} };
+    const t0 = performance.now(), P = T.parsePrompt(pr); let GR = null; if (genre) { GR = T.genPick(seed, hist ? H : [], genre); T.genApply(P, GR); } const S = T.plan(P, seed, { pool: [], hist: hist ? H : [] }); const E = T.compose(S); T.assign(E, S); const md20 = hist && H.length && S.fp ? Math.min.apply(null, H.slice(-20).map((h) => T.fpDist(S.fp, h))) : null; if (GR && S.fp) { S.fp.gn = GR.id; if (GR.hy) S.fp.hy = GR.name; } if (hist && S.fp) T.histPush(H, S.fp);
+    const roles = { L: [...new Set(S.sv)], C: [S.counter], A: [S.arp], P: [S.pad], S: [S.stab], B: [S.bassL], Lb: [S.leadB] }, rec = { seed, pr, gn: GR ? GR.id : null, hy: GR && GR.hy ? GR.name : null, world: S.genome && S.genome.W ? S.genome.W.id : null, md20, tr: S.tr, bpm: S.bpm, fpk: S.fp ? S.fp.ct : null, kinds: [], fam: {}, toys: [], toyName: false, toyAud: false, toyDrum: false, desc: {} };
     const evs = []; for (const [r, ns] of Object.entries(roles)) for (const nm of ns) if (nm) { evs.push({ ty: nm, m: NOTE[r === 'Lb' ? 'L' : r] }); evs.push({ ty: nm, m: NOTE[r === 'Lb' ? 'L' : r] + 12 }); }
     try { await T.libLoad(S, { inst: evs, bl: [] }); } catch (e) { rec.err = String(e).slice(0, 80); }
     for (const [r, ns] of Object.entries(roles)) { const rr = r === 'Lb' ? 'L' : r; for (const nm of ns) { if (!nm || !T.PRE[nm]) continue; if (r !== 'Lb') rec.fam[r] = rec.fam[r] || T.PRE[nm].tag; if (r === 'L') { /* несколько секций: все */ }

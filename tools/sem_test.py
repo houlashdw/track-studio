@@ -169,7 +169,7 @@ if not QUICK:
             if '2 раза быстрее' in pr: chk(g['bpm'] > 150, f"  «2 раза быстрее»: темп {g['bpm']}")
         b.close()
     with sync_playwright() as p:   # UI-поток: кнопка «Промпт для ИИ» копирует текст, без запросов к серверу
-        b = p.chromium.launch(executable_path=os.environ.get('CHROME', '/usr/bin/google-chrome'), args=['--no-sandbox']); ctx = b.new_context(permissions=['clipboard-read', 'clipboard-write']); ctx.add_init_script(f"window.TS_LIB_BASE='{lib0}';localStorage.setItem('ts_cloud','1')"); pg = ctx.new_page(); rq = []; pg.on('request', lambda r: rq.append(r.url) if 'modal.run' in r.url else None); pg.on('pageerror', lambda e: print('PAGE ERROR', str(e)[:200]))
+        b = p.chromium.launch(executable_path=os.environ.get('CHROME', '/usr/bin/google-chrome'), args=['--no-sandbox']); ctx = b.new_context(permissions=['clipboard-read', 'clipboard-write']); ctx.add_init_script("localStorage.setItem('ts_own','1')"); ctx.add_init_script(f"window.TS_LIB_BASE='{lib0}';localStorage.setItem('ts_cloud','1')"); pg = ctx.new_page(); rq = []; pg.on('request', lambda r: rq.append(r.url) if 'modal.run' in r.url else None); pg.on('pageerror', lambda e: print('PAGE ERROR', str(e)[:200]))
         pg.route('**/*modal.run*', lambda r: r.abort()); pg.goto(url0); pg.wait_for_function('window.TSLM', timeout=30000); pg.wait_for_timeout(500)
         pg.fill('#prompt', 'мрачный трэп про Токио, без баса seed 77'); pg.click('#make'); pg.wait_for_selector('#aiRow:not([hidden])', timeout=120000)
         und = pg.inner_text('#localUnd'); chk('Жанр' in und and 'Темп' in und and 'убрал' in und and 'бас' in und, 'UI: блок «понял» показан, с жанром, темпом и «убрал: бас»', und.replace('\n', ' | '))

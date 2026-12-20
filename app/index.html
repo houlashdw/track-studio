@@ -7,7 +7,7 @@ body.simple [data-tab="fx"], body.simple [data-tab="teach"], body.simple #lyrWra
 </style></head><body>
 <title>Трек Студия</title>
 <!-- TS-OTA -->
-<meta name="ts-version" content="66">
+<meta name="ts-version" content="67">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
@@ -194,7 +194,7 @@ details.inl{margin-top:10px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 /* ===== чистый интерфейс: оставлено только главное, остальное спрятано (код не удалён) ===== */
 body.clean{background-image:none;--acc:#c9f26b;--acc-ink:#12160a;--panel:#161618;--line:#2a2a2e}
-body.clean #createCard>*:not(h2):not(#prompt):not(#lyrWrap):not(#newOpts):not(#make):not(#result){display:none!important}
+body.clean #createCard>*:not(h2):not(#prompt):not(#lyrWrap):not(#newOpts):not(#make):not(#result):not(#gnRow):not(#gnName):not(#gnActs){display:none!important}
 body.clean #player,body.clean #mini,body.clean .tabs,body.clean #engPill,body.clean #installBtn,body.clean #simpleRow,body.clean .top .logo,body.clean .dock{display:none!important}
 body.clean{padding-bottom:calc(32px + env(safe-area-inset-bottom,0px))}
 body.clean h1{font:600 17px var(--f-body);letter-spacing:.02em}
@@ -227,6 +227,14 @@ body.clean #make{margin:0;font:600 16px var(--f-body);border-radius:12px;min-hei
 body:not(.localmode) #dirtLocRow,body:not(.localmode) #voxLocRow,body:not(.localmode) #vstLocRow,body:not(.localmode) #mastLocRow,body:not(.localmode) #timLocRow,body:not(.localmode) #ubRow{display:none}
 #txtLoc{width:100%;box-sizing:border-box;background:var(--bg2,#14161c);color:inherit;border:1px solid var(--line,#333);border-radius:8px;padding:8px;font-size:13px;line-height:1.35;font-family:inherit;resize:vertical;min-height:84px}#voxLocRow[data-vox="off"] #txtLoc,#voxLocRow[data-vox="chop"] #txtLoc{display:none}
 body:not(.localmode) #ownRow{display:none!important}
+/* v60: «Создать» без подсказки — жанр (Авто/Новое/список), «свой запрос» прячет поле ввода по умолчанию */
+body:not(.localmode) #gnRow,body:not(.localmode) #gnActs,body:not(.localmode) #gnName{display:none!important}
+body.localmode:not(.ownq) #prompt,body.localmode:not(.ownq) .aixrow,body.localmode:not(.ownq) #aixBox,body.localmode:not(.ownq) #examples,body.localmode:not(.ownq) #understood{display:none!important}
+body.ownq #gnSelWrap{display:none}
+#gnRow{display:flex;gap:8px;align-items:center;margin:2px 0 6px}#gnSelWrap{flex:1;min-width:0;display:flex;align-items:center;gap:8px}#gnSelWrap label{font:500 11px var(--f-mono);text-transform:uppercase;letter-spacing:.1em;color:var(--mut)}#gnSel{flex:1}
+#gnOwn{flex:none;background:none;border:0;color:var(--mut);text-decoration:underline;font-size:13px;min-height:44px;padding:0 6px}body.ownq #gnOwn{color:var(--acc)}
+#gnName{font-size:13px;color:var(--acc);margin:0 2px 6px;min-height:1.2em;word-break:break-word}
+#gnActs{margin:8px 0}#gnActs button{min-height:50px;font-size:15px}
 body.localmode #langRow,body.localmode #lyrWrap,body.localmode #newOpts .tgl,body.localmode #cloudKey{display:none!important}
 #localInfo{font-size:12px;color:var(--mut);margin:0;word-break:break-word}
 #localUnd{font-size:13px;color:var(--fg);margin:6px 0 2px;padding:8px 10px;border:1px solid var(--line);border-radius:12px;line-height:1.5;white-space:pre-line;word-break:break-word}
@@ -569,6 +577,8 @@ const VOICE_PACK = { rows: 320, ids: ["af_heart", "jf_alpha", "af_sky", "af_jess
   <section class="panel on" data-panel="create">
     <div class="card" id="createCard" aria-labelledby="h-prompt">
       <h2 id="h-prompt">Новый трек</h2>
+      <div id="gnRow"><div id="gnSelWrap"><label for="gnSel">Жанр</label><select id="gnSel" data-testid="genre-select" aria-label="Жанр"></select></div><button type="button" id="gnOwn" data-testid="own-toggle" aria-pressed="false">свой запрос</button></div>
+      <p id="gnName" data-testid="genre-name" aria-live="polite"></p>
       <textarea id="prompt" data-testid="prompt-input" aria-label="Описание трека" placeholder="Описание или стиль: тёмный трэп, 140 bpm"></textarea>
       <div class="aixrow"><p id="understood" class="hint" data-testid="understood" aria-live="polite"></p><button type="button" id="aixBtn" class="ghost ex" data-testid="expand-btn">✨ Расширить</button></div>
       <div id="aixBox" class="aixbox" hidden data-testid="aix-box"></div>
@@ -608,6 +618,7 @@ const VOICE_PACK = { rows: 320, ids: ["af_heart", "jf_alpha", "af_sky", "af_jess
       <div id="result">
         <p class="hint" id="cloudMsg" aria-live="polite"></p>
         <audio id="cloudAudio" controls hidden></audio>
+        <div class="nrow" id="gnActs" hidden><button type="button" class="pri" id="gnSave" data-testid="save-btn" disabled>Скачать</button><button type="button" class="ghost" id="gnMore" data-testid="more-btn">Ещё</button></div>
         <p class="hint" id="localInfo" hidden></p>
         <div id="localUnd" data-testid="local-understood" hidden></div>
         <div class="nrow" id="aiRow" hidden><button type="button" class="ghost" id="aiPromptBtn" data-testid="ai-prompt-btn">Промпт для ИИ</button><span class="sm" id="aiMsg"></span></div>
@@ -9719,12 +9730,12 @@ shine,сияние,glow,свечение,laser,лазер,prism,призма,cry
     for (const id of AES_IDS) { const g = new RegExp(ruw(AES[id].re.source), 'g'); let m; while ((m = g.exec(t))) { if (!m[0]) { g.lastIndex++; continue; } words.push(m[0].trim()); if (!best || m.index < best.i) best = { id, i: m.index }; } }
     return best ? { id: best.id, words } : null;
   }
-  function aesApply(P, id, words) {
-    const a = AES[id]; P.aes = a; P.aesId = id; P.aesWords = words || [];
-    for (const k of Object.keys(a.flags)) { if (P.clean && (k === 'dirty' || k === 'crush' || k === 'fuzz' || k === 'glitchc')) continue; P[k] = true; }
+  function aesApply(P, id, words, obj) {
+    const a = obj || AES[id]; P.aes = a; P.aesId = id; P.aesWords = words || [];
+    for (const k of Object.keys(a.flags || {})) { if (P.clean && (k === 'dirty' || k === 'crush' || k === 'fuzz' || k === 'glitchc')) continue; P[k] = true; }
     if (a.pid) P.pid = a.pid; if (a.genre && !P.genre) P.genre = a.genre;
-    const I = P.inst || (P.inst = {}); for (const r of Object.keys(a.inst)) if (!I[r]) I[r] = a.inst[r]; if (I.B) P.b808 = false;
-    P.instInfo.label = (P.instInfo.label ? P.instInfo.label + '; ' : '') + a.ru + ' → ' + Object.keys(a.inst).join('/'); P.instInfo.words = (P.instInfo.words || []).concat(P.aesWords);
+    const I = P.inst || (P.inst = {}); for (const r of Object.keys(a.inst || {})) if (!I[r]) I[r] = a.inst[r]; if (I.B) P.b808 = false;
+    P.instInfo.label = (P.instInfo.label ? P.instInfo.label + '; ' : '') + a.ru + ' → ' + Object.keys(a.inst || {}).join('/'); P.instInfo.words = (P.instInfo.words || []).concat(P.aesWords);
     if (a.syn) P.aesSyn = a.syn;
   }
   function aesPlan(S, P) {   /* режим 808, ДНК баса (глайды/стаккато), чип: без нарезки */
@@ -9739,6 +9750,90 @@ shine,сияние,glow,свечение,laser,лазер,prism,призма,cry
   function aesVoices(S) {   /* формы волн по ролям (для проверки): имя роли → список осцилляторов слоёв */
     const o = {}; for (const [r, nm] of [['L', S.lead], ['H', S.leadH], ['C', S.counter], ['A', S.arp], ['P', S.pad], ['S', S.stab], ['B', S.bassL]]) { if (!nm) continue; const w = []; let n = 0; for (const lf of leaves(nm)) { const p = PRE[lf.n]; if (p && p.o) { n++; for (const q of p.o) w.push(q.w); } else if (p) w.push(p.eng); } o[r] = { w, layers: leaves(nm).length }; }
     return o;
+  }
+  /* =====================================================================================================
+     v60: ГЕНЕРАТОР ЖАНРОВ — «Создать» без подсказки. Каждый жанр — рецепт (данные) для тех же ручек движка, что и эстетики v56: якорь профиля/вектор осей (ax), темп, лады,
+     ДНК барабанов (dna: кик A/B, снейр, хэт, роллы), swing, режим/глайды 808, цвет шин (dist), события FX, форма, МИР инструментов (world: dark|mid — белые списки v59) и
+     при необходимости закреплённые тембры (inst). «Авто» — случайный жанр из пула (не из последних 4), «Новое» — гибрид 2–3 рецептов с одним миром (от главного родителя) и сгенерированным
+     именем; история жанров и отпечатков — в ts_hist (поле gn). Названия — только жанры, без имён исполнителей. Явная подсказка пользователя идёт старым путём (рецепты не применяются).
+     ===================================================================================================== */
+  const GEN_BASE = {   /* рецепты на основе эстетик v56: мир добавляется, чтобы незакреплённые роли не давали «игрушек» */
+    opium: { ru: 'опиум (rage-синт)', fr: 'Opium', bk: 'rage', world: 'dark', aes: 'opium', w: 1.1 },
+    gore: { ru: 'gore / трэп-метал', fr: 'Gore', bk: 'metal', world: 'dark', aes: 'gore', w: .8 },
+    hyperpop: { ru: 'hyperpop', fr: 'Hyper', bk: 'pop', world: 'mid', aes: 'hyper', w: 1 },
+    drift: { ru: 'drift phonk (ковбелл)', fr: 'Drift', bk: 'phonk', world: 'dark', aes: 'cowbell', w: 1.2 },
+    dariacore: { ru: 'dariacore', fr: 'Daria', bk: 'core', world: 'mid', aes: 'dariacore', w: .8 },
+    cloud: { ru: 'cloud rap', fr: 'Cloud', bk: 'rap', world: 'mid', aes: 'cloud', w: 1 },
+    vapor: { ru: 'vaporwave', fr: 'Vapor', bk: 'wave', world: 'mid', aes: 'vapor', w: .8 },
+    synthwave: { ru: 'synthwave', fr: 'Synth', bk: 'wave', world: 'mid', aes: 'synthwave', w: .9 },
+    chiptune: { ru: 'chiptune (8-bit)', fr: 'Chip', bk: 'tune', world: 'mid', aes: 'pixel', w: .8 } };
+  const GEN_DEF = {
+    brazil: { ru: 'бразильский фонк', fr: 'Brazil', bk: 'phonk', w: 1.5, pid: 'darkphonk', genre: 'phonk', world: 'dark', flags: { dirty: 1, dark: 1, b808: 1 }, bpm: [125, 135], modes: ['minor', 'phrygian', 'harmonic', 'phrygdom'], inst: { L: 'brzL', C: 'cowL' }, b8: 'layer', b8drive: 2.8,
+      bass: { style: 'bounce', glP: .5, rlP: .3 }, dna: { kA: [0, 3, 6, 8, 11, 14], kB: [0, 3, 6, 8, 10, 11, 14], sn: [4, 12], hb: 2, four: 0, off: false, kroll: false, snExtra: .55, percP: .9, ghostP: .35, hatSkip: .18, rollBase: .08 }, swing: .12,
+      dist: { b8: ['fuzz', .5], bd: ['hard', .3], mc: ['tape', .3] }, dirt: .4, ax: { dark: .8, aggr: .8, grit: .85, tempo: .55, dens: .7, swing: .35, warm: .3, glitch: .15, dream: .1 } },
+    memphis: { ru: 'мемфис-фонк', fr: 'Memphis', bk: 'phonk', w: 1, pid: 'darkphonk', genre: 'phonk', world: 'dark', flags: { dirty: 1, dark: 1, b808: 1, lofiw: 1 }, bpm: [128, 144], modes: ['minor', 'phrygian', 'pentmin'], b8: 'sample', bass: { style: 'sub', glP: .2 },
+      dna: { kA: [0, 3, 10], kB: [0, 3, 6, 10], sn: [8], hb: 4, four: 0, off: false, kroll: false, rollBase: .2, rollK: ['t8', 't8', 't16'], hatSkip: .1, ghostP: .15, snExtra: .2 }, swing: .16, dist: { mc: ['cass', .5], bd: ['tape', .3] }, ax: { dark: .85, aggr: .6, grit: .8, warm: .6, tempo: .45, dens: .5, swing: .45, dream: .1 } },
+    darkphonk: { ru: 'dark phonk', fr: 'Dark', bk: 'phonk', w: 1.2, pid: 'darkphonk', genre: 'phonk', world: 'dark', flags: { dirty: 1, dark: 1, b808: 1 }, bpm: [130, 150], modes: ['minor', 'phrygian', 'harmonic'], ax: { dark: .9, aggr: .7, grit: .8, tempo: .6 } },
+    bitcrush: { ru: 'bitcrush', fr: 'Crush', bk: 'beat', w: 1.3, pid: 'plugg', world: 'mid', flags: { crush: 1, bright: 1 }, bpm: [100, 135], modes: ['minor', 'dorian', 'pentmin', 'phrygian'], dist: { bd: ['gcrush', .45], mc: ['crushn', .5], b8: ['crush', .4] }, dirt: .35, ax: { glitch: .7, grit: .6, dens: .55, dream: .35, dark: .35, tempo: .45 } },
+    breakcore: { ru: 'breakcore', fr: 'Break', bk: 'core', w: 1.5, pid: 'dnb', world: 'mid', flags: { brkg: 1, dnb: 1, glitchc: 1, crush: 1, fast: 1 }, bpm: [165, 200], modes: ['minor', 'phrygian', 'harmonic', 'phrygdom'], inst: { P: 'cloP' }, b8: 'synth',
+      dna: { sn: [4, 12], hb: 2, four: .2, rollBase: .45, rollK: ['32', '32', 't16', 't8'], hatSkip: .05, ghostP: .5, snExtra: .6, percP: .8 }, xw: { gate: 2.2, freeze: 1.2, revtail: .8 }, dist: { bd: ['gcrush', .5], mc: ['crushn', .4] }, dirt: .4, ax: { glitch: 1, dens: 1, tempo: .98, aggr: .75, dream: .3, dark: .4, grit: .7 } },
+    jerk: { ru: 'jerk', fr: 'Jerk', bk: 'trap', w: 1.4, pid: 'plugg', world: 'mid', flags: { bright: 1, fast: 1 }, bpm: [145, 160], modes: ['pentmin', 'minor', 'dorian', 'mixolydian'], inst: { L: 'jrkL', C: 'hypC' }, b8: 'layer', b8drive: 1.6, bass: { style: 'bounce', glP: .3, rlP: .15 },
+      dna: { kA: [0, 5, 7, 10], kB: [0, 3, 7, 10, 13], sn: [4, 12], hb: 4, four: 0, off: false, kroll: false, hatSkip: .3, rollBase: .08, ghostP: .2, snExtra: .3, percP: .4 }, swing: .14, ax: { dark: .25, aggr: .55, dream: .35, dens: .3, tempo: .75, swing: .5, grit: .4, space: .4 } },
+    hoodtrap: { ru: 'hood trap (тёмное пианино)', fr: 'Hood', bk: 'trap', w: 1.5, pid: 'cinematic', genre: 'trap', world: 'dark', flags: { dark: 1, b808: 1 }, bpm: [130, 145], modes: ['minor', 'harmonic', 'phrygian'], b8: 'layer', b8drive: 2.1, bass: { style: 'bounce', glP: .35, sus: .5 },
+      dna: { kA: [0, 3, 10, 14], kB: [0, 3, 7, 10, 14], sn: [8], hb: 2, four: 0, off: false, kroll: false, rollBase: .2, hatSkip: .12, ghostP: .15, snExtra: .2 }, dist: { b8: ['tube', .4], bd: ['soft', .2] }, ax: { dark: .85, aggr: .55, dream: .25, dens: .5, tempo: .5, warm: .5, space: .55, grit: .5 } },
+    trap: { ru: 'trap', fr: 'Trap', bk: 'trap', w: 1.2, pid: 'drill', genre: 'trap', world: 'dark', flags: { dark: 1 }, bpm: [130, 152], modes: ['minor', 'phrygian', 'harmonic'], dna: { sn: [8], hb: 2, rollBase: .22 }, ax: { dark: .7, aggr: .65, dens: .55, tempo: .55 } },
+    darktrap: { ru: 'dark trap', fr: 'Dark', bk: 'trap', w: 1.2, pid: 'darkphonk', genre: 'trap', world: 'dark', flags: { dark: 1, b808: 1 }, bpm: [135, 150], modes: ['minor', 'phrygian'], b8: 'layer', dna: { sn: [8], hb: 2, rollBase: .26 }, ax: { dark: .95, aggr: .7, grit: .7, tempo: .55, dream: .1 } },
+    rage: { ru: 'rage', fr: 'Rage', bk: 'trap', w: 1.3, pid: 'rage', genre: 'rage', world: 'dark', flags: { dirty: 1, dark: 1, fast: 1, b808: 1 }, bpm: [140, 162], modes: ['minor', 'phrygian', 'harmonic', 'pentmin'], dist: { b8: ['fuzz', .4] }, ax: { aggr: 1, grit: .9, tempo: .75, dens: .7, dark: .55 } },
+    plugg: { ru: 'plugg', fr: 'Plugg', bk: 'rap', w: 1, pid: 'plugg', genre: 'plugg', world: 'mid', flags: {}, bpm: [135, 160], modes: ['minor', 'dorian', 'pentmaj', 'lydian'], ax: { dream: .55, dens: .45, aggr: .3, tempo: .62, space: .65 } },
+    pluggnb: { ru: 'pluggnb', fr: 'Plugg', bk: 'nb', w: .9, pid: 'plugg', genre: 'plugg', world: 'mid', flags: { soft: 1 }, bpm: [120, 145], modes: ['dorian', 'major', 'lydian', 'minor'], dna: { sn: [8], hb: 4, rollBase: .1 }, swing: .12, ax: { dream: .8, space: .85, aggr: .15, dens: .35, tempo: .38, warm: .6, dark: .25 } },
+    drilluk: { ru: 'UK drill', fr: 'Drill', bk: 'uk', w: 1.2, pid: 'drill', genre: 'drill', world: 'dark', flags: { dark: 1, b808: 1 }, bpm: [138, 146], modes: ['minor', 'phrygian', 'harmonic'], b8: 'sample', bass: { style: 'drill', glP: .92, rlP: .6 },
+      dna: { kA: [0, 6, 10, 13], kB: [0, 6, 9, 13], sn: [8], hb: 2, four: 0, off: false, kroll: false, hatSkip: .15, ghostP: .3, rollBase: .2, pass808: true }, dist: { b8: ['tube', .35] }, ax: { dark: .85, aggr: .65, grit: .55, dens: .5, tempo: .6, swing: .1 } },
+    drillny: { ru: 'NY drill', fr: 'Drill', bk: 'ny', w: 1, pid: 'drill', genre: 'drill', world: 'dark', flags: { dark: 1, b808: 1, fast: 1 }, bpm: [142, 152], modes: ['minor', 'phrygian', 'dorian'], b8: 'layer', bass: { style: 'drill', glP: .7, ocP: .2 },
+      dna: { kA: [0, 3, 6, 10], kB: [0, 3, 6, 10, 14], sn: [8], hb: 4, four: 0, off: false, kroll: false, hatSkip: .1, ghostP: .25, rollBase: .3, rollK: ['t8', 't16', 't8'] }, ax: { dark: .75, aggr: .8, grit: .6, dens: .6, tempo: .65 } },
+    digicore: { ru: 'digicore', fr: 'Digi', bk: 'core', w: 1, pid: 'glitchcore', world: 'mid', flags: { bright: 1, crush: 1, fast: 1 }, bpm: [150, 180], modes: ['major', 'lydian', 'pentmaj', 'mixolydian'], inst: { L: 'hypL', C: 'hypC', A: 'hypA' }, dist: { mc: ['crushn', .35] }, ax: { dream: .65, glitch: .65, tempo: .85, dens: .8, dark: .1, aggr: .5 } },
+    jersey: { ru: 'jersey club', fr: 'Jersey', bk: 'club', w: 1.5, pid: 'plugg', world: 'mid', flags: { bright: 1 }, bpm: [132, 140], modes: ['minor', 'dorian', 'pentmin', 'major'], inst: { L: 'jrkL' }, b8: 'layer', b8drive: 1.4, bass: { style: 'pulse', glP: .1 },
+      dna: { kA: [0, 2, 4, 8, 10, 12], kB: [0, 2, 4, 8, 10, 12, 14], sn: [4, 12], hb: 4, four: 0, off: false, kroll: false, hatSkip: .22, rollBase: .06, ghostP: .3, snExtra: .55, percP: .6 }, swing: .08, ax: { dark: .3, aggr: .6, dream: .3, dens: .55, tempo: .6, swing: .3, grit: .4 } },
+    lofi: { ru: 'lofi', fr: 'Lofi', bk: 'chill', w: 1, pid: 'lofi', genre: 'lofi', world: 'mid', flags: { soft: 1, lofiw: 1 }, bpm: [68, 92], modes: ['dorian', 'minor', 'major', 'pentmaj'], ax: { warm: .9, swing: .8, aggr: .08, dens: .3, tempo: .1 } },
+    wave: { ru: 'wave', fr: 'Wave', bk: 'wave', w: 1, pid: 'hyperpop', world: 'mid', flags: { bright: 1 }, bpm: [135, 155], modes: ['minor', 'dorian', 'lydian'], inst: { L: 'swL', A: 'swA', P: 'swP' }, dna: { sn: [8], hb: 2, rollBase: .12 }, ax: { dream: .75, space: .75, aggr: .4, dens: .5, tempo: .6, dark: .2 } },
+    glitchcore: { ru: 'glitchcore', fr: 'Glitch', bk: 'core', w: 1, pid: 'glitchcore', genre: 'rage', world: 'mid', flags: { glitchc: 1, crush: 1, bright: 1, fast: 1 }, bpm: [150, 175], modes: ['minor', 'harmonic', 'phrygdom', 'lydian'], xw: { gate: 2, freeze: 1.2 }, ax: { glitch: 1, dens: .85, tempo: .85, aggr: .75 } },
+    dnb: { ru: 'drum and bass', fr: 'Drum', bk: 'step', w: 1, pid: 'dnb', world: 'mid', flags: { brkg: 1, dnb: 1 }, bpm: [168, 178], modes: ['minor', 'dorian', 'phrygian'], dna: { sn: [4, 12], hb: 2, ghostP: .3 }, ax: { dens: .85, tempo: .9, aggr: .55, dark: .4, warm: .3 } },
+    jungle: { ru: 'jungle', fr: 'Jungle', bk: 'step', w: 1, pid: 'dnb', world: 'mid', flags: { brkg: 1, dnb: 1 }, bpm: [155, 168], modes: ['minor', 'dorian', 'phrygian', 'melmin'], dna: { sn: [4, 12], hb: 2, ghostP: .55, snExtra: .55, rollBase: .2 }, ax: { dens: .9, tempo: .8, aggr: .6, dark: .45, warm: .35 } },
+    hardstyle: { ru: 'hardstyle', fr: 'Hard', bk: 'style', w: .9, pid: 'jump', world: 'dark', flags: { jump: 1, fast: 1 }, jflav: 'hard', bpm: [145, 155], modes: ['minor', 'phrygian', 'harmonic'] },
+    jumpstyle: { ru: 'jumpstyle', fr: 'Jump', bk: 'style', w: .9, pid: 'jump', world: 'dark', flags: { jump: 1, fast: 1 }, jflav: 'jump', bpm: [141, 150], modes: ['minor', 'phrygian', 'harmonic', 'phrygdom'] },
+    ambient: { ru: 'ambient', fr: 'Ambient', bk: 'drift', w: .7, pid: 'ambient', world: 'mid', flags: { amb: 1, clean: 1 }, bpm: [60, 84], modes: ['major', 'lydian', 'dorian', 'pentmaj'], ax: { dream: 1, space: 1, aggr: 0, dens: .1, tempo: .08 } } };
+  const GEN_KEEP = ['den', 'dist', 'xw', 'bass', 'ax', 'flags', 'syn', 'inst', 'dna'], GEN_R = {}, GEN_IDS = [];
+  for (const id of Object.keys(Object.assign({}, GEN_BASE, GEN_DEF))) {
+    const r = GEN_DEF[id] || GEN_BASE[id], b = r.aes ? AES[r.aes] : null, o = Object.assign({}, b || {}, r); delete o.re;
+    for (const k of GEN_KEEP) if (b && b[k] && r[k]) o[k] = Object.assign({}, b[k], r[k]);
+    if (!o.world && !(o.inst && Object.keys(o.inst).length >= 4)) o.world = 'mid'; o.id = id; GEN_R[id] = o; GEN_IDS.push(id);
+  }
+  function dnaApply(D, o) { for (const k of Object.keys(o)) D[k] = Array.isArray(o[k]) ? o[k].slice() : o[k]; }
+  const genNice = (w) => w.charAt(0).toUpperCase() + w.slice(1);
+  function genHybrid(R, dom, others, H) {   /* гибрид: ПОЛЕ «мир», пины тембров и якорь профиля — от главного родителя (одна эстетика); темп/оси/ДНК/цвет шин — смесь; имя «Перед-Зад» */
+    const rec = JSON.parse(JSON.stringify(dom)), all = [dom].concat(others), wt = [.6].concat(others.map(() => .4 / others.length)), mid = all.reduce((s, r, i) => s + wt[i] * (r.bpm[0] + r.bpm[1]) / 2, 0) * (1 + (R() - .5) * .08), half = (dom.bpm[1] - dom.bpm[0]) / 2 + 4;
+    rec.bpm = [Math.round(mid - half), Math.round(mid + half)];
+    const axK = new Set(); for (const r of all) for (const k of Object.keys(r.ax || {})) axK.add(k); rec.ax = {}; for (const k of axK) { let s = 0, w = 0; all.forEach((r, i) => { if (r.ax && r.ax[k] != null) { s += wt[i] * r.ax[k]; w += wt[i]; } }); rec.ax[k] = clampv(s / w + (R() - .5) * .16, 0, 1); }
+    const ms = []; for (const r of all) for (const m of (r.modes || [])) if (!ms.includes(m)) ms.push(m); rec.modes = ms.slice(0, 6);
+    for (const o of others) { if (o.dna && R() < .6) { rec.dna = Object.assign({}, rec.dna || {}); for (const k of ['sn', 'hb', 'hatSkip', 'rollBase', 'rollK', 'ghostP', 'snExtra', 'percP']) if (o.dna[k] != null && R() < .55) rec.dna[k] = Array.isArray(o.dna[k]) ? o.dna[k].slice() : o.dna[k]; if (o.dna.kA && R() < .35) { rec.dna.kA = o.dna.kA.slice(); rec.dna.kB = (o.dna.kB || o.dna.kA).slice(); } }
+      for (const k of ['dist', 'den', 'xw']) if (o[k] && R() < .5) rec[k] = Object.assign({}, rec[k] || {}, o[k]); if (o.bass && R() < .4) rec.bass = Object.assign({}, rec.bass || {}, o.bass); if (o.swing != null) rec.swing = rec.swing != null ? (rec.swing + o.swing) / 2 : o.swing;
+      rec.flags = Object.assign({}, rec.flags || {}); for (const k of Object.keys(o.flags || {})) if (k !== 'amb' && k !== 'clean' && k !== 'jump' && k !== 'brkg' && k !== 'dnb') rec.flags[k] = 1; if (o.flags && o.flags.brkg && R() < .6) { rec.flags.brkg = 1; rec.flags.dnb = 1; } if (o.dirt) rec.dirt = (rec.dirt || 0) + o.dirt * .5; }
+    if (rec.dna && rec.dna.hb === 8) rec.dna.hb = 4;
+    const used = new Set((H || []).slice(-10).map((h) => h && h.hy).filter(Boolean)); let nm = genNice(dom.fr) + '-' + others[0].bk;
+    if (used.has(nm) && others[1]) nm = genNice(others[1].fr) + '-' + dom.bk; if (used.has(nm)) nm = genNice(dom.fr) + '-' + others[0].bk + '-' + genNice(R() < .5 ? (others[1] || others[0]).fr : 'x').toLowerCase().replace(/^x$/, 'mix');
+    rec.ru = nm; rec.id = 'hy'; delete rec.w; return { id: dom.id, ru: nm, name: nm, hy: others.map((o) => o.id), rec };
+  }
+  function genPick(seed, H, choice) {   /* → GR {id, ru, name, hy, rec}; choice: 'auto' | 'new' | id жанра. Детерминированно от сида и истории */
+    const R = mkR(seed * 40503 + 9176), recent = (H || []).slice(-6).map((h) => h && h.gn).filter(Boolean), avoid = new Set(recent.slice(-4));
+    if (GEN_R[choice]) { const r = GEN_R[choice]; return { id: choice, ru: r.ru, name: r.ru, hy: null, rec: r }; }
+    let cand = GEN_IDS.filter((i) => !avoid.has(i)); if (cand.length < 3) cand = GEN_IDS.slice();
+    const dom = GEN_R[wpick(R, cand.map((i) => [i, GEN_R[i].w || 1]))];
+    if (choice !== 'new') return { id: dom.id, ru: dom.ru, name: dom.ru, hy: null, rec: dom };
+    const comp = GEN_IDS.filter((i) => i !== dom.id && !GEN_R[i].chip && !(GEN_R[i].flags && GEN_R[i].flags.amb) && !GEN_R[i].jflav).map((i) => [GEN_R[i], 1]), o1 = wpick(R, comp), rest = comp.filter((c) => c[0] !== o1), others = [o1]; if (R() < .45) others.push(wpick(R, rest));
+    return genHybrid(R, dom, others, H);
+  }
+  function genApply(P, gr) {
+    const a = gr.rec; aesApply(P, 'g_' + gr.id, [], a); if (a.jflav) P.jflav = a.jflav; if (a.syn) Object.assign(P.syn, a.syn); P.gthr = .36; P.gntry = 12; P.gen = gr;
+    if (a.flags && a.flags.amb) { P.amb = true; P.clean = true; } if (a.flags && a.flags.brkg) P.brkg = true; if (a.flags && a.flags.jump) P.jump = true;
   }
   /* чип-ударные: короткие синтезы по ролям (LFSR-шум, пульс/треугольник, квантование 4–5 бит), вариант — от имени файла палитры */
   function chipDrum(role, f) {
@@ -10156,9 +10251,9 @@ shine,сияние,glow,свечение,laser,лазер,prism,призма,cry
      ===================================================================================================== */
   const DARKW = new Set(['darkphonk', 'drill', 'rage', 'jump', 'cinematic']);
   function worldOf(P, prof, v, bellOK) {
-    if (P.aes) return null;   /* эстетика (pixel/gore/…) задаёт свой мир */
+    if (P.aes && !P.aes.world) return null;   /* эстетика (pixel/gore/…) задаёт свой мир; рецепт жанра (v60) задаёт world: dark|mid */
     let dw = 0; for (const [k, w] of prof.bl) if (DARKW.has(k)) dw += w;
-    const dark = (!P.soft || P.dark) && (!!P.dark || ['trap', 'drill', 'phonk', 'rage', 'jump'].includes(P.genre) || dw >= .5 || (prof.heavy && v[DI.dark] > .45) || v[DI.dark] >= .72 || v[DI.aggr] >= .8);
+    const dark = P.aes ? P.aes.world === 'dark' : (!P.soft || P.dark) && (!!P.dark || ['trap', 'drill', 'phonk', 'rage', 'jump'].includes(P.genre) || dw >= .5 || (prof.heavy && v[DI.dark] > .45) || v[DI.dark] >= .72 || v[DI.aggr] >= .8);
     const jmp = !!P.jump || P.genre === 'jump', br = !!P.brass || jmp;
     if (!dark) { const b = br ? new Set() : new Set(['brass']); return { id: 'mid', dark: false, ban: { L: b, C: b, Lb: b, S: b }, kinds: br ? new Set() : new Set(['horn']), pipe: false }; }   /* обычный мир (lofi/plugg/ambient…): колокола/арфа/флейта родные, но валторна/труба-соло — нет */
     const L = new Set(['air', 'mallet']); if (!br) { L.add('brass'); L.add('organ'); }
@@ -10294,6 +10389,10 @@ shine,сияние,glow,свечение,laser,лазер,prism,призма,cry
     hypP(R) { const b = sbg({ role: 'P', o: [S3('saw', -16, .22), S3('saw', -6, .22), S3('saw', 6, .22), S3('saw', 16, .22), S3('tri', 0, .25)], k0: 2, br: 0, fd: 1, a: .3, sus: 1, dec: 0, rel: .7, maxLen: 7, lf: [.2, .1], ch: [3, .35], fcMax: 3600, wid: 14 }); return { L: [ly(b, 1)], tag: 'hypP', fx: { hp: 130, lp: [3800, .05, .2, 0, 1], tilt: 1.5, ens: [.5, 10, .4, 18], amb: [.3, 1.6] }, snd: 1.5, dly: .8 }; },
     cowL(R) { const b = (g) => sbg({ role: 'L', o: [S3('sq', 0, .5), S3('sq', 0, .5, 1.4983)], k0: 3, br: 2, fd: 14, a: .001, sus: 0, dec: 7.5, rel: .05, maxLen: .6, drv: 1.5 });
       return { L: [ly(b(), 1), ly(b(), .3, 12, 5, .3), ly(sbg({ role: 'L', o: [S3('saw', 0, .5, .5)], k0: 1.8, br: 2, fd: 6, a: .002, sus: .15, dec: 5, rel: .06, maxLen: .6 }), .35)], tag: 'cowL', fx: { hp: 210, sat: 1.5, lp: [4800, 0, 0], eq: [['pk', 800, 1.1, 3], ['pk', 540, 1.2, 2]], amb: [.1, .5], dist: ['tape', .3, .5] }, snd: .6, dly: .9 }; },
+    brzL(R) { const b = () => sbg({ role: 'L', o: [S3('sq', 0, .45), S3('saw', 7, .35), S3('sq', 0, .3, 1.4983)], k0: 3.4, br: 5, fd: 12, a: .001, sus: 0, dec: 9, rel: .04, maxLen: .38, drv: 2 });
+      return { L: [ly(b(), 1), ly(b(), .3, 12, 4, .3, 5), ly(sbg({ role: 'L', o: [S3('sq', 0, .5), S3('sq', 0, .5, 1.4983)], k0: 3, br: 2, fd: 14, a: .001, sus: 0, dec: 7.5, rel: .05, maxLen: .5, drv: 1.5 }), .25)], tag: 'brzL', fx: { hp: 200, sat: 2, lp: [5600, 0, 0], tilt: 1.6, eq: [['pk', 800, 1.1, 2.5]], dist: ['tube', .3, .5], amb: [.08, .4] }, snd: .5, dly: .8 }; },   /* v60: яркий короткий стаб бразильского фонка (пульс + пила + ковбел-пара) */
+    jrkL(R) { const b = sbg({ role: 'L', o: [S3('saw', -8, .35), S3('saw', 8, .35), S3('tri', 0, .3, .5)], k0: 2.8, br: 6, fd: 10, a: .002, sus: .05, dec: 8, rel: .08, maxLen: .5, ch: [2.6, .35], wid: 10 });
+      return { L: [ly(b, 1), ly(b, .3, 12, 3, .35, 5)], tag: 'jrkL', fx: { hp: 180, sat: 1.4, tilt: 2, lp: [6000, 0, 0], ens: [.5, 6, .3, 12], amb: [.1, .5] }, snd: .8, dly: 1.1 }; },   /* v60: плак-синт джерка */
     cloP(R) { const b = sbg({ role: 'P', o: [S3('tri', -8, .35), S3('tri', 8, .35), S3('saw', 0, .12)], k0: 1.6, br: 0, fd: 1, a: .5, sus: 1, dec: 0, rel: 1, maxLen: 8, lf: [.15, .1], ch: [3.2, .35], fcMax: 2400, wid: 14 }); return { L: [ly(b, 1), ly(b, .3, 12, 3, .3)], tag: 'cloP', fx: { hp: 100, lp: [2600, .05, .2, 0, 1], ens: [.4, 10, .4, 18], amb: [.35, 2], phs: [.1, .5, .15] }, snd: 1.7, dly: .9 }; },
     swL(R) { const b = sbg({ role: 'L', o: [S3('saw', -9, .3), S3('saw', 9, .3), S3('sq', 0, .2)], k0: 2.6, br: 4, fd: 5, a: .012, sus: .75, dec: 1.2, rel: .22, maxLen: 2, ch: [2.4, .45], vib: [.003, 5.5, .3], wid: 12 }); return { L: [ly(b, 1), ly(b, .3, 12, 4, .35, 6)], tag: 'swL', fx: { hp: 110, sat: 1.5, tilt: 1.2, lp: [5800, 0, 0], ens: [.6, 6, .35, 14], amb: [.25, 1.2] }, snd: 1.2, dly: 1.1 }; },
     swA(R) { const b = sbg({ role: 'A', o: [S3('saw', -6, .4), S3('saw', 6, .4)], k0: 3, br: 4, fd: 9, a: .002, sus: 0, dec: 9, rel: .05, maxLen: .3, wid: 8 }); return { L: [ly(b, 1), ly(b, .3, 12, 0, .3)], tag: 'swA', fx: { hp: 180, sat: 1.4, tilt: 1.5, lp: [5600, 0, 0], ens: [.5, 6, .3, 12], amb: [.18, .9] }, snd: 1, dly: 1.3 }; },
@@ -10396,7 +10495,7 @@ shine,сияние,glow,свечение,laser,лазер,prism,призма,cry
     G.root = (((Math.floor(RG() * 12) + (P.rootShift || 0)) % 12) + 12) % 12; if (av && av.rt && !P.rootShift && !P.ref) for (let q = 0; q < 12 && av.rt.includes(G.root); q++) G.root = (G.root + 5) % 12;   /* v44: тоника не повторяет последние 3 трека */ const nd = G.scale.length, A = genProg(RG, v, nd); let B = RG() < .2 ? A : genProg(RG, v, nd, A.p[0]); if (!P.amb && RG() < .5) { const B2 = genProg(RG, v, nd, pickR(RG, [B.p[0], B.p[2], B.p[1]])); B2.p[3] = pickR(RG, [B2.p[3], 4 % nd, 6 % nd, B2.p[3]]); B = { p: B.p.concat(B2.p), bor: B.bor.concat(B2.bor.map((x, i) => (i === 0 ? 0 : x))) }; } G.progA = A.p; G.progB = B.p; G.borA = A.bor; G.borB = B.bor;   /* v28: хук — 8 аккордов (антецедент/консеквент) в половине треков */ G.scaleB = (A.bor.some((x) => x) || B.bor.some((x) => x)) ? borrowScale(RG, G.scale) : null;
     const dn = v[DI.dens], gl = v[DI.glitch], dr = v[DI.dream], ag = v[DI.aggr], wm = v[DI.warm], mk = [['walk', 2 + wm], ['arch', 1 + 2 * dr + wm], ['seq', 1 + dn], ['ostinato', .8 + gl + dn + (P.pent ? 8 : 0)], ['leap', .8 + 2 * ag]];
     G.mkind = wpick(RG, mk); G.mkindB = RG() < .5 ? G.mkind : wpick(RG, mk);
-    G.dna = genDNA(RG, v); if (G.jmp) jumpDNA(G.dna, RG); if (sem && sem.drum && RG() < .35 + .55 * Math.min(1, sem.dw + sem.s * .4)) semDrum(G.dna, sem.drum, RG); G.swing = clampv(v[DI.swing] * .34, 0, .34); G.lay = r2(v[DI.swing] * .016 + v[DI.dark] * .003); if (P.den) denApply(G.dna, P.den); if (P.aes && P.aes.den) denApply(G.dna, P.aes.den);
+    G.dna = genDNA(RG, v); if (G.jmp) jumpDNA(G.dna, RG); if (sem && sem.drum && RG() < .35 + .55 * Math.min(1, sem.dw + sem.s * .4)) semDrum(G.dna, sem.drum, RG); G.swing = clampv(v[DI.swing] * .34, 0, .34); G.lay = r2(v[DI.swing] * .016 + v[DI.dark] * .003); if (P.den) denApply(G.dna, P.den); if (P.aes && P.aes.den) denApply(G.dna, P.aes.den); if (P.aes && P.aes.dna) dnaApply(G.dna, P.aes.dna); if (P.aes && P.aes.swing != null) G.swing = P.aes.swing;
     G.heavy = !!P.b808 || !!prof.heavy; G.dens = clampv(.12 + .8 * dn + (P.fast ? .1 : 0) - (P.soft ? .08 : 0) + (RG() - .5) * .1 + (G.jmp ? .1 : 0), .12, 1);
     if (P.nl) G.dens = clampv(G.dens + .14 * P.nl.dens, .12, 1);
     G.fx = genBus(RG, v, prof, P); if (P.amb) { G.dens = .1; Object.assign(G.fx, { rv: Math.max(G.fx.rv, 1.55), fb: .9, dmp: Math.max(G.fx.dmp, .36), lv: Math.max(G.fx.lv, 1.2), duck: .06, dfb: Math.max(G.fx.dfb, .4), dlv: Math.max(G.fx.dlv, .4), dirt: -.15, crush: 0, name: 'амбиент-зал' }); }
@@ -10414,8 +10513,9 @@ shine,сияние,glow,свечение,laser,лазер,prism,призма,cry
   function plan(P, seed, ev) {
     clearMutants(); ev = ev || {}; SYN_AIR = synOn(P, 'air');
     const R = mkR(seed * 7919 + 13), S = { seed, P }, spec = ev.spec, H = ev.hist || histLoad(), tr0 = spec && spec.tr != null ? spec.tr : -1, av = tr0 >= 0 ? (spec.av || null) : histAv(H); let G = null;
-    for (let t = Math.max(0, tr0); t < (tr0 >= 0 ? tr0 + 1 : NTRY); t++) {
-      const g = buildGenome(seed, P, t, av); g.fp = fpOf(g); g.md = tr0 >= 0 ? 1 : histMin(g.fp, H); g.cb = tr0 < 0 && catBad(g.fp, H); const sc = g.md - (g.cb ? .5 : 0); if (!G || sc > G.sc) { G = g; G.sc = sc; } if (g.md >= THR && !g.cb) { G = g; break; }
+    const nTry = P.gntry || NTRY, thr = P.gthr || THR, Hm = P.gthr ? H.slice(-20) : H;   /* v60: в режиме жанров — до 12 попыток, порог дальше, расстояние к последним 20 трекам */
+    for (let t = Math.max(0, tr0); t < (tr0 >= 0 ? tr0 + 1 : nTry); t++) {
+      const g = buildGenome(seed, P, t, av); g.fp = fpOf(g); g.md = tr0 >= 0 ? 1 : histMin(g.fp, Hm); g.cb = tr0 < 0 && catBad(g.fp, H); const sc = g.md - (g.cb ? .5 : 0); if (!G || sc > G.sc) { G = g; G.sc = sc; } if (g.md >= thr && !g.cb) { G = g; break; }
     }
     S.genome = G; S.vec = G.v; S.fp = G.fp; S.tr = G.t; S.prof = G.prof; S.genre = G.prof.g; S.userGenre = !!P.genre; S.pgenre = P.genre || null; S.jmp = G.jmp; S.brkg = G.brkg; S.jflav = G.jflav; S.dna = G.dna;
     S.bpm = P.ref ? P.ref.bpm : Math.round(G.bpm); S.spb = 240 / S.bpm; const sd0 = 60 / S.bpm / 4; S.brkK = Math.max(1, Math.min(3, Math.round(.1818 / sd0))); S.brkRate = .1818 / (S.brkK * sd0); S.brk = G.brkg || (G.v[DI.warm] < .8 && R() < .1 && S.brkRate > .78 && S.brkRate < 1.4);
@@ -10513,7 +10613,7 @@ shine,сияние,glow,свечение,laser,лазер,prism,призма,cry
       ad('verse', u[4], { mel: 'A2', counter: R() < .5 }); ad('hook', u[5], { mel: 'B2', counter: true, arp: 8, big: true }); ad('outro', u[6], { drums: 'none', b808: false, mel: 'F' }); return F2;
     }
     /* длина по темпу: ~60–105 с (быстрее собирается, не надоедает). full — 44 такта, mid — 34, half — 22 */
-    const size = S.bpm >= 106 ? 'full' : S.bpm >= 78 ? 'mid' : 'half', Z = { full: [4, 8, 8, 4, 8, 8, 4], mid: [2, 8, 8, 2, 4, 8, 2], half: [2, 4, 4, 2, 4, 4, 2] }[size], F = [];
+    const size = (S.aes && S.aes.size) || (S.bpm >= 106 ? 'full' : S.bpm >= 78 ? 'mid' : 'half'), Z = { full: [4, 8, 8, 4, 8, 8, 4], mid: [2, 8, 8, 2, 4, 8, 2], half: [2, 4, 4, 2, 4, 4, 2] }[size], F = [];
     const add = (name, bars, o) => F.push(Object.assign({ name, bars, drums: 'full', b808: true, v808: 0, mel: 'A', lead: true, counter: false, arp: 0, pad: false }, o));
     add('intro', Z[0], { drums: R() < .5 ? 'hats' : 'light', b808: R() < .4, pad: true, mel: 'A' });
     add('verse', Z[1], { drums: 'light', v808: 0, mel: 'A', pad: R() < .5 });
@@ -12845,9 +12945,10 @@ shine,сияние,glow,свечение,laser,лазер,prism,призма,cry
   async function generate(prompt, opts) {
     opts = opts || {}; CLEAN_SYN = opts.cleanSyn !== false; try { await semInit(); } catch (e) { } const P = parsePrompt(prompt), prog0 = opts.onProgress || (() => { }), t0 = Date.now(), tm = {}; let tl = t0; const prog = (p, m) => { const n = Date.now(); tm[m] = (tm[m] || 0) + n - tl; tl = n; prog0(p, m); };
     const seed = opts.seed != null ? opts.seed : P.seed != null ? P.seed : freshSeed(); if (opts.rootShift) P.rootShift = opts.rootShift | 0; if (opts.den) P.den = opts.den;   /* серверный режим localbeat: транспонировать бит под голос, остальное детерминировано */
-    const spec = opts.spec || (P.seed != null && !opts.noStore ? specLoad(seed, P) : null);
+    const spec = opts.spec || ((P.seed != null || opts.genre) && !opts.noStore ? specLoad(seed, P) : null);
+    let GR = null; if (spec && spec.gen) GR = spec.gen; else if (opts.genre) { const gc = String(opts.genre); GR = genPick(seed, opts.hist || histLoad(), gc === 'new' ? 'new' : GEN_R[gc] ? gc : 'auto'); } if (GR) genApply(P, GR);   /* v60: жанр из рецепта (Авто/Новое/id); при повторе сида — из spec.gen */
     if (opts.ref || (spec && spec.ref)) { try { const rr0 = opts.ref || refLoad(spec.ref.h); if (rr0) { P.ref = refPrep(rr0, opts.refk != null ? opts.refk : (spec && spec.ref && spec.ref.k != null ? spec.ref.k : null)); P.bpm = P.ref.bpm; if (!opts.noStore && opts.ref) refSave(P.ref, rr0); } } catch (e) { P.ref = null; } }   /* v33: пересборка референса (статы из tools/recreate.py analyze) */
-    await libInit(); await smpInit(); const S = plan(P, seed, { pool: opts.pool, spec }), E = compose(S); assign(E, S); if (P.nl) nlApply(S, E, P); auTagInject(S, E, prompt); prog(.05, 'Беру ударные…'); await tick();
+    await libInit(); await smpInit(); const S = plan(P, seed, { pool: opts.pool, spec }); if (GR) { S.fp.gn = GR.id; if (GR.hy) S.fp.hy = GR.name; if (S.spec) S.spec.gen = GR; } const E = compose(S); assign(E, S); if (P.nl) nlApply(S, E, P); auTagInject(S, E, prompt); prog(.05, 'Беру ударные…'); await tick();
     const EAg = S.ear && S.ear.on ? S.ear : null, kit = await loadKit(S), N = Math.floor((E.dur + 3.2) * SR); if (!kit.k808.length) S.b8 = 'synth'; CURKIT = kit; const ONLY = opts.ub !== false && opts.ubm === 'only'; let UBO = null, UBOfb = null;   /* v31: «Только банк» — нарезка лупов → сэмплер; нет годного банка → откат в «микс» */
     if (ONLY) { try { const o = await ubOnlyPrep(S, E, seed); if (o.fb) UBOfb = o; else UBO = o; } catch (er) { UBOfb = { fb: 'ошибка: ' + String(er && er.message || er).slice(0, 60), segs: 0, zones: 0 }; } }
     if (UBO) { UBO.lvl = Math.pow(10, (UBL[opts.ubl] || 0) / 20); UBO.bx = clampv(.45 * hfkOf(S.prof), .15, .8); await libLoad(S, Object.assign({}, E, { inst: [] })); if (S.bassL) calibName(S.bassL); } else { await libLoad(S, E); calibGen(S, E); } prog(.27, 'Калибровка тембров…');
@@ -12966,6 +13067,7 @@ shine,сияние,glow,свечение,laser,лазер,prism,призма,cry
     const isSmp = (nm) => { if (!nm) return null; const lf = leaves(nm).filter((x) => PRE[x.n].eng === 'lib'); if (!lf.length) return 'synth'; return lf.some((x) => LIB.stat && LIB.stat.inst.indexOf(PRE[x.n].lib) >= 0) ? 'sample' : 'fb'; };   /* v15: что реально играет — сэмпл lib или синтез-замена */
     info.syn = { clean: CLEAN_SYN, on: P.syn, air: SYN_AIR, bell: !!(S.genome && S.genome.bellOK), amb: EAg ? [EAg.amb, EAg.amb2].filter(Boolean) : (S.amb ? ['ambient'] : []), sig: E.sig.length, bed: S.tex && S.tex.bed || null, xfx: (E.fx || []).filter((x) => x.k === 'revtail' || x.k === 'freeze').length };
     info.b8mode = S.b8; info.aes = P.aes ? { id: P.aesId, ru: P.aes.ru, words: P.aesWords, chip: !!P.aes.chip, drums: S.aes && S.aes.chip ? 'chip' : 'samples', b8: S.b8, bpmRange: P.aes.bpm, voices: aesVoices(S), dist: { bd: S.bd, b8: S.b8d, mc: S.mcol }, scale: S.scale.slice(), line: 'звук: ' + P.aes.ru } : null;
+    info.gen = GR ? { id: GR.id, ru: GR.ru, name: GR.name, hybrid: !!GR.hy, parents: GR.hy ? [GR.id].concat(GR.hy) : null, bpmR: GR.rec.bpm, world: S.genome.W ? S.genome.W.id : null, dna: { kA: S.dna.kA.slice(), kB: S.dna.kB.slice(), sn: S.dna.sn.slice(), hb: S.dna.hb }, brk: !!S.brk, brkg: !!S.brkg, swing: S.swing, tr: S.tr, md: +S.genome.md.toFixed(3) } : null; if (GR) info.line = 'жанр: ' + (GR.hy ? 'Новое · ' : '') + GR.name + ' · ' + info.line;
     info.instReq = { src: { lead: isSmp(S.lead), hook: isSmp(S.leadH), counter: isSmp(S.counter), arp: isSmp(S.arp), stab: isSmp(S.stab), bass: isSmp(S.bassL) }, words: P.instInfo.words, roles: P.inst, label: P.instInfo.label, amb: !!P.amb, nodrums: !!P.nodrums, drone: !!S.drone, got: { lead: rootOf(S.lead), hook: rootOf(S.leadH), brk: rootOf(S.leadB), counter: rootOf(S.counter), arp: rootOf(S.arp), pad: rootOf(S.pad), stab: S.stab ? rootOf(S.stab) : null, bass: S.bassL ? rootOf(S.bassL) : null } };
     { const pp = []; if (P.amb) pp.push('амбиент' + (P.nodrums ? ' без ударных' : ' (редкая перкуссия)') + (S.drone ? ' + дрон' : '')); if (pp.length) info.line += ' · ' + pp.join(' · '); }
     info.nl = P.nl ? { no: P.nl.no, more: P.nl.more, less: P.nl.less, dens: P.nl.dens, bpm: P.nl.bpm, bpmMul: P.nl.bpmMul || null, bpmR: P.nl.bpmR, ax: P.nl.ax, found: P.nl.found.map((f) => ({ kind: f.kind, key: f.key, text: f.text })), applied: S.nlNote || [] } : null;   /* v38 */
@@ -13033,7 +13135,7 @@ shine,сияние,glow,свечение,laser,лазер,prism,призма,cry
     const V = { fs: fs || 1.18, tf: 4800, br: .006, vd: 0, vr: 5.5, jit: .0004, sf: .3, bw: 1, oq: .6 }, r = vxNote(V, { t: 0, d: d || 1, m: midi || 50, vel: .9, c: (ctx && ctx.c) || '', cd: ctx && ctx.c ? VCONS[ctx.c].cd : 0, v1: vow, v2: (ctx && ctx.v2) || null, g0: 0, ph0: 0, dc: 0 }, mkR(5)); return { b64: b64f(r.x), n: r.x.length, i0: Math.floor((ctx && ctx.c ? VCONS[ctx.c].cd : 0) * SR) };
   }
   function distTest(type, a, f0) { const n = SR, l = new Float32Array(n); for (let i = 0; i < n; i++) l[i] = .3 * Math.sin(TAU * f0 * i / SR); const r = l.slice(); distMatch(type, a, l, r, 1, 0); return b64f(l); }
-  window.TSL = { AUS, auMatch, auSync, nlParse, nlExplain, nlAiPrompt, VST, vstPick, vstFor: async (prompt, seed) => { await libInit(); await smpInit(); const S = plan(parsePrompt(prompt), seed, { pool: [] }); clearMutants(); return vstPick(S); }, UB, UBT, ubOnlyPrep, ubSegsOf, ubSegment, ubYin, ubInit, ubImport, ubClear, ubPick, ubFit, yowJS, genHook, earPlan, sigRender, ambLayer, earBeds, txG2P, txParse, txtPlan, voxSay, voxTest, voxParams, VOW: VOWL, semParse, semInit, SEM, semTok, bassDNA, bassPat, bassBar, BSTY, crushDesc, mutatePreset, mutObj, crossover, poolGet, poolRate, poolAdd, specLoad, rootOf, distTest, DT, regPreset, auditSetup, auditRender, auditDescribe, smpInit, assign, KITC, DRS, DR2N, DR2ST, dr2On, flatLoop, pickZone, parsePrompt, plan, compose, generate, wavBlob, mp3Blob, lufs, SR, cacheStats, parseInst, PRE, PROFILES, buildGenome, archVec, blendProf, genInst, fpOf, fpDist, histPush, histMin, histLoad, calibName, instBr, isToy, TOYV, ANCH, DIMS, texBed, texRev, texChop, leaves, synthNote, synthSt, ALLP, libInit, libLoad, LIB, vLib, resolveTy, lastInfo: null };
+  window.TSL = { AUS, auMatch, auSync, nlParse, nlExplain, nlAiPrompt, VST, vstPick, vstFor: async (prompt, seed) => { await libInit(); await smpInit(); const S = plan(parsePrompt(prompt), seed, { pool: [] }); clearMutants(); return vstPick(S); }, UB, UBT, ubOnlyPrep, ubSegsOf, ubSegment, ubYin, ubInit, ubImport, ubClear, ubPick, ubFit, yowJS, genHook, earPlan, sigRender, ambLayer, earBeds, txG2P, txParse, txtPlan, voxSay, voxTest, voxParams, VOW: VOWL, semParse, semInit, SEM, semTok, bassDNA, bassPat, bassBar, BSTY, crushDesc, mutatePreset, mutObj, crossover, poolGet, poolRate, poolAdd, specLoad, rootOf, distTest, DT, regPreset, auditSetup, auditRender, auditDescribe, smpInit, assign, KITC, DRS, DR2N, DR2ST, dr2On, flatLoop, pickZone, parsePrompt, plan, compose, generate, GEN_R, GEN_IDS, genPick, genApply, wavBlob, mp3Blob, lufs, SR, cacheStats, parseInst, PRE, PROFILES, buildGenome, archVec, blendProf, genInst, fpOf, fpDist, histPush, histMin, histLoad, calibName, instBr, isToy, TOYV, ANCH, DIMS, texBed, texRev, texChop, leaves, synthNote, synthSt, ALLP, libInit, libLoad, LIB, vLib, resolveTy, lastInfo: null };
 })();
 
 </script>
@@ -13047,21 +13149,21 @@ shine,сияние,glow,свечение,laser,лазер,prism,призма,cry
     document.querySelectorAll('#modeLoc button').forEach((b) => b.classList.toggle('on', b.dataset.v === LM.mode));
     const h = $('#locHint'); if (h) h.hidden = LM.mode !== 'local';
   }
-  async function localMake(prompt, why) {
+  async function localMake(prompt, why, genre) {
     const msg = $('#cloudMsg'), au = $('#cloudAudio'), t0 = Date.now(), tok = ++LM.tok, pre = why ? why + ' ' : '';
     try { stop(); } catch (e) { } try { au.pause(); } catch (e) { }
     setBusy(true); const rr = $('#rateRow'); if (rr) rr.hidden = true; $('#shareBtn').disabled = true; $('#cloudSave').disabled = true; $('#localWav').hidden = true; $('#localInfo').hidden = true; try { $('#localUnd').hidden = true; $('#aiRow').hidden = true; $('#aiBox').hidden = true; } catch (e0) { }
     msg.textContent = pre + 'Собираю локально…';
     try {
       const dv = ls('ts_ldirt', 'norm'), lvx = ls('ts_lvox', 'off'), dw = (dv === 'clean' ? ' clean' : dv === 'hard' ? ' distort dirty crunch' : '') + (lvx === 'voc' || lvx === 'vc' || lvx === 'txt' || lvx === 'live' ? ' vocaloid' : '') + (lvx === 'chop' || lvx === 'vc' ? ' chop' : '');   /* v7: чипы «Грязь» просто добавляют слова к подсказке (норм = по профилю) */
-      const r = await TSL.generate(prompt + dw, { ub: ls('ts_ubm', ls('ts_ub', 'on') === 'off' ? 'off' : 'mix') !== 'off', ubm: ls('ts_ubm', 'mix'), ubl: ls('ts_ubl', 'norm'), txt: (lvx === 'voc' || lvx === 'vc' || lvx === 'txt' || lvx === 'live') ? ls('ts_ltext', '') : '', wb: lvx === 'live', master: ls('ts_lmast', 'norm'), voxTim: ls('ts_ltim', '') || null, vstyle: ls('ts_lvstyle', 'auto'), onProgress: (p, m) => { if (tok === LM.tok) msg.textContent = pre + 'Локально: ' + String(m).replace('…', '') + ' ' + Math.round(p * 100) + '%'; } });
+      const r = await TSL.generate(prompt + dw, { genre: genre || undefined, ub: ls('ts_ubm', ls('ts_ub', 'on') === 'off' ? 'off' : 'mix') !== 'off', ubm: ls('ts_ubm', 'mix'), ubl: ls('ts_ubl', 'norm'), txt: (lvx === 'voc' || lvx === 'vc' || lvx === 'txt' || lvx === 'live') ? ls('ts_ltext', '') : '', wb: lvx === 'live', master: ls('ts_lmast', 'norm'), voxTim: ls('ts_ltim', '') || null, vstyle: ls('ts_lvstyle', 'auto'), onProgress: (p, m) => { if (tok === LM.tok) msg.textContent = pre + 'Локально: ' + String(m).replace('…', '') + ' ' + Math.round(p * 100) + '%'; } });
       if (tok !== LM.tok) return;
       const wav = TSL.wavBlob(r.L, r.R); if (CLOUD.url) URL.revokeObjectURL(CLOUD.url); CLOUD.url = URL.createObjectURL(wav); LM.wav = wav;
       CLOUD.local = true; CLOUD.seed = r.info.seed; CLOUD.genre = r.info.genre; CLOUD.prompt = prompt; CLOUD.own = ''; CLOUD.blob = null; CLOUD.ownTitle = null; CLOUD.fext = null; CLOUD.fmime = null;
       au.src = CLOUD.url; au.hidden = false; const ca = $('#cloudActs'); if (ca) ca.hidden = false;
       { const lb = $('#loopBtn'); au.loop = !!r.info.ear; if (lb) { lb.hidden = !r.info.ear; lb.textContent = 'Повтор: ' + (au.loop ? 'вкл' : 'выкл'); lb.onclick = () => { au.loop = !au.loop; lb.textContent = 'Повтор: ' + (au.loop ? 'вкл' : 'выкл'); }; } }   /* v28: трек зациклен (хвост сложен в начало) — по умолчанию на повторе */
       au.play().catch(() => { });
-      const li = $('#localInfo'); li.textContent = r.info.line + ' · ' + Math.round(r.info.dur) + ' с · ' + (r.info.ms / 1000).toFixed(1) + ' с сборки'; li.hidden = false; window.__lastLocal = r.info; try { undShow(r.info); } catch (e5) { console.error(e5); }
+      const li = $('#localInfo'); li.textContent = r.info.line + ' · ' + Math.round(r.info.dur) + ' с · ' + (r.info.ms / 1000).toFixed(1) + ' с сборки'; li.hidden = false; window.__lastLocal = r.info; try { window.__gnShow && window.__gnShow(r.info); } catch (eg) { } try { undShow(r.info); } catch (e5) { console.error(e5); }
       try { coverFresh(); } catch (e2) { console.error(e2); }
       try { rateShow(); } catch (e6) { }
       setBusy(false); const sec = Math.round((Date.now() - t0) / 1000); msg.textContent = pre + 'Готово за ' + sec + ' с, ' + (r.info.vox ? (r.info.vox.sung ? (r.info.vox.live ? 'с живым голосом' : r.info.vox.txt ? 'с голосом по тексту' : 'с голосом') + (r.info.vox.styleName ? ' · стиль ' + r.info.vox.styleName : '') : 'с нарезкой-выкриками' + (r.info.vox.styleName ? ' · стиль ' + r.info.vox.styleName : '')) : 'только инструментал') + '. Кодирую mp3…';
@@ -13098,7 +13200,8 @@ shine,сияние,glow,свечение,laser,лазер,prism,призма,cry
     const mk = t.closest('#make'); if (!mk) return;
     e.stopImmediatePropagation(); e.preventDefault();
     const prompt = $('#prompt').value.trim();
-    if (LM.mode === 'local') { localMake(prompt); return; }
+    const own = document.body.classList.contains('ownq') && !!prompt;   /* v60: свой запрос — старый путь; иначе жанр из селектора (Авто по умолчанию) */
+    if (LM.mode === 'local') { localMake(own ? prompt : '', undefined, own ? null : ls('ts_genre', 'auto')); return; }
     if (!prompt) { $('#prompt').focus(); setStatus('Напиши, какой трек нужен.', 0, false); return; }
     const msg = $('#cloudMsg'); msg.textContent = 'Проверяю сервер…'; mk.disabled = true; const st = await probeServer(); mk.disabled = false;
     if (st === 'down') { localMake(prompt, 'Сервер недоступен — собираю локально (без голоса).'); return; }
@@ -13125,6 +13228,33 @@ shine,сияние,glow,свечение,laser,лазер,prism,призма,cry
 
 </script>
 <!-- TS-LOCAL-END -->
+<!-- TS-GEN-BEGIN -->
+<script>
+/* v60: UI жанров: «Создать» без текста, «Ещё», выбор жанра (Авто / Новое / список), «свой запрос» */
+(function () {
+  const $ = (q) => document.querySelector(q), ls = (k, d) => { try { return localStorage.getItem(k) || d; } catch (e) { return d; } }, ss = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { } };
+  function init() {
+    const sel = $('#gnSel'); if (!sel || !window.TSL || !TSL.GEN_IDS) return false;
+    const mk = (v, t) => { const o = document.createElement('option'); o.value = v; o.textContent = t; return o; };
+    sel.appendChild(mk('auto', 'Авто — случайный жанр')); sel.appendChild(mk('new', 'Новое — придумать гибрид'));
+    for (const id of TSL.GEN_IDS) sel.appendChild(mk(id, TSL.GEN_R[id].ru));
+    const cur = ls('ts_genre', 'auto'); sel.value = (cur === 'auto' || cur === 'new' || TSL.GEN_R[cur]) ? cur : 'auto'; ss('ts_genre', sel.value);
+    sel.onchange = () => { ss('ts_genre', sel.value); hint(); };
+    const own = $('#gnOwn'), setOwn = (v) => { document.body.classList.toggle('ownq', v); own.setAttribute('aria-pressed', v ? 'true' : 'false'); own.textContent = v ? 'без запроса' : 'свой запрос'; ss('ts_own', v ? '1' : '0'); hint(); };
+    own.onclick = () => setOwn(!document.body.classList.contains('ownq')); setOwn(ls('ts_own', '0') === '1');
+    document.body.classList.add('genui');
+    const mo = new MutationObserver(() => { const m = $('#make'), g = $('#gnMore'), cs = $('#cloudSave'), gs = $('#gnSave'); if (g && m) g.disabled = m.disabled; if (gs && cs) gs.disabled = cs.disabled; });
+    for (const q of ['#make', '#cloudSave']) { const e = $(q); if (e) mo.observe(e, { attributes: true, attributeFilter: ['disabled'] }); }
+    $('#gnMore').onclick = () => { const m = $('#make'); if (!m.disabled) m.click(); };
+    $('#gnSave').onclick = () => { const c = $('#cloudSave'); if (!c.disabled) c.click(); };
+    window.__gnShow = (info) => { const a = $('#gnActs'); if (a) a.hidden = false; const gs = $('#gnSave'); if (gs) gs.disabled = true; const n = $('#gnName'); if (n && info && info.gen) n.textContent = (info.gen.hybrid ? 'Новое: ' : 'Жанр: ') + info.gen.name + (info.gen.hybrid ? ' (' + [info.gen.parents[0]].concat(info.gen.parents.slice(1)).map((x) => TSL.GEN_R[x] ? TSL.GEN_R[x].ru : x).join(' × ') + ')' : ''); else if (n) n.textContent = ''; };
+    function hint() { const n = $('#gnName'); if (!n || (window.__lastLocal && window.__lastLocal.gen && !document.body.classList.contains('ownq'))) return; n.textContent = document.body.classList.contains('ownq') ? '' : (sel.value === 'auto' ? 'Каждый раз случайный жанр.' : sel.value === 'new' ? 'Придумаю новый гибрид жанров.' : ''); }
+    hint(); return true;
+  }
+  if (!init()) { const t0 = Date.now(), iv = setInterval(() => { if (init() || Date.now() - t0 > 20000) clearInterval(iv); }, 200); }
+})();
+</script>
+<!-- TS-GEN-END -->
 <!-- TS-VIZ-BEGIN -->
 <style>
 #vizRow{margin-top:6px}

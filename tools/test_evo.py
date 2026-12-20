@@ -18,7 +18,7 @@ GEN = """async([pr,seed,ns])=>{const r=await TSL.generate(pr,seed?{seed,noStore:
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
     def newpage(init=None, route_modal=True):
-        ctx = b.new_context(); ctx.add_init_script(f"window.TS_LIB_BASE='{LIBURL}'")
+        ctx = b.new_context(); ctx.add_init_script("localStorage.setItem('ts_own','1')"); ctx.add_init_script(f"window.TS_LIB_BASE='{LIBURL}'")
         if init: ctx.add_init_script(init)
         pg = ctx.new_page(); reqs = []; pg.on('request', lambda r: reqs.append(r.url) if 'modal.run' in r.url else None); pg.on('pageerror', lambda e: print('PAGE ERROR', str(e)[:200]))
         if route_modal: pg.route('**/*modal.run*', lambda r: r.abort())

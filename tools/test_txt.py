@@ -52,7 +52,7 @@ def chk(c, m):
 rows = []; SR = 44100; res = {}
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path=os.environ.get('CHROME', '/usr/bin/google-chrome'), args=['--no-sandbox'])
-    ctx = b.new_context(); ctx.add_init_script(f"window.TS_LIB_BASE='{LIBURL}'"); pg = ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)[:200]))
+    ctx = b.new_context(); ctx.add_init_script("localStorage.setItem('ts_own','1')"); ctx.add_init_script(f"window.TS_LIB_BASE='{LIBURL}'"); pg = ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)[:200]))
     pg.goto(url); pg.wait_for_function('!!window.TSL', timeout=30000); pg.evaluate(JS, ['trap', 5, None])
     inst = {}
     for pr in dict.fromkeys(c[0] for c in CASES): inst[pr] = pg.evaluate(JS, [pr, SEED, None])['info']['ms']
