@@ -7,7 +7,7 @@ body.simple [data-tab="fx"], body.simple [data-tab="teach"], body.simple #lyrWra
 </style></head><body>
 <title>Трек Студия</title>
 <!-- TS-OTA -->
-<meta name="ts-version" content="65">
+<meta name="ts-version" content="66">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
@@ -10049,7 +10049,7 @@ shine,сияние,glow,свечение,laser,лазер,prism,призма,cry
   const LIBV2 = { str: ['synStr1', 'synStr2'], brass: ['synBrass1', 'synBrass2'], pad: ['padNage', 'padSweep'] };   /* v39: синт-мультисэмплы dr2/ добавляются в выбор только если загружены (иначе список прежний → тот же поток RNG) */
   const libv = (g) => (dr2On() && LIBV2[g] ? LIBV[g].concat(LIBV2[g]) : LIBV[g]);
   function gLib(R, grp, o) {   /* клон зоны сэмплов lib с небольшим разбросом уровня/атаки/релиза — «тот же инструмент, другая рука» */
-    o = o || {}; const b = PRE[o.name || pickR(R, libv(grp))], p = Object.assign({}, b); p.lv = r2(b.lv * UU(R, .88, 1.12)); if (p.a) p.a = r2(p.a * UU(R, .7, 1.6)); if (p.rel) p.rel = r2(p.rel * UU(R, .8, 1.5)); if (p.tail != null) p.tail = r2(p.tail * (o.tail || UU(R, .8, 1.3))); if (p.snd) p.snd = r2(p.snd * UU(R, .85, 1.15)); if (p.wid) p.wid = Math.round(p.wid * UU(R, .8, 1.25)); if (o.stab) { p.stab = o.stab; p.rel = .1; } delete p.w; delete p.mix; return GV(p);
+    o = o || {}; const b = PRE[o.name || pickR(R, o.ex ? libv(grp).filter((x) => !o.ex.includes(x)) : libv(grp))], p = Object.assign({}, b); p.lv = r2(b.lv * UU(R, .88, 1.12)); if (p.a) p.a = r2(p.a * UU(R, .7, 1.6)); if (p.rel) p.rel = r2(p.rel * UU(R, .8, 1.5)); if (p.tail != null) p.tail = r2(p.tail * (o.tail || UU(R, .8, 1.3))); if (p.snd) p.snd = r2(p.snd * UU(R, .85, 1.15)); if (p.wid) p.wid = Math.round(p.wid * UU(R, .8, 1.25)); if (o.stab) { p.stab = o.stab; p.rel = .1; } delete p.w; delete p.mix; return GV(p);
   }
   function gSub(R, role, o) {   /* вычитательный голос: осцилляторы по весам форм волн, расстройка, фильтр (ограничено: q ≤ 1,1, быстрая огибающая — без «yow»-свипов) */
     o = o || {}; const pad = role === 'P', arp = role === 'A', pl = !!o.pl, no = o.n || (pad ? 3 + (R() < .5 ? 1 : 0) : pl ? 2 : 2 + (R() < .6 ? 1 : 0) + (R() < .25 ? 1 : 0)), spr = o.spr != null ? o.spr : UU(R, 5, 22), wv = o.wv || ['saw', 'saw', 'tri', 'sq', 'sin'];
@@ -10092,14 +10092,16 @@ shine,сияние,glow,свечение,laser,лазер,prism,призма,cry
     const dk = v[DI.dark], ag = v[DI.aggr], st = role === 'S', o = { dark: dk };
     switch (fam) {
       case 'keys': { const m = R() < .55 ? gLib(R, 'keys') : R() < .5 ? gPiano(R) : gFM(R, 'ep'); return [ly(m, 1), ly(R() < .5 ? gFM(R, 'ep') : gSub(R, role, { pl: 1, wv: ['tri', 'saw'], n: 2, dark: dk }), UU(R, .25, .45), 0, 6, -.3)]; }
-      case 'pluck': return [ly(gKarp(R, role === 'A' ? 'A' : 'LC'), 1), ly(gSub(R, role, { pl: 1, wv: ['saw', 'saw', 'tri'], n: 2, dark: dk }), UU(R, .5, .8), 0, 5, .25)].concat(R() < .35 ? [ly(gLib(R, 'pz'), .4, 0, 0, -.3)] : []);
+      case 'pluck': return [ly(gKarp(R, role === 'A' ? 'A' : 'LC'), 1), ly(gSub(R, role, { pl: 1, wv: ['saw', 'saw', 'tri'], n: 2, dark: dk }), UU(R, .5, .8), 0, 5, .25)].concat(R() < .35 && !(c.W && c.W.dark) ? [ly(gLib(R, 'pz'), .4, 0, 0, -.3)] : []);
       case 'jlead': return [ly(gSub(R, role, { wv: ['saw', 'saw', 'saw', 'sq'], n: 5, spr: UU(R, 16, 30), dark: Math.min(dk, .3), drv: r2(UU(R, 2.2, 3.4)), pl: 0 }), 1), ly(gSub(R, role, { wv: ['saw', 'sq'], n: 2, pl: 1, dark: .25, spr: 8 }), UU(R, .3, .5), 12, 0, .2), ly(gSub(R, role, { wv: ['tri', 'sin'], n: 2, pl: 1, dark: .8 }), UU(R, .2, .3), -12)];   /* v32: screech/hoover/supersaw-жёсткий лид: 5 расстроенных пил + квадрат, октава вверх, саб-слой */
       case 'saw': return [ly(gSub(R, role, { wv: ['saw', 'saw', 'saw', 'sq'], n: 3 + (R() < .5 ? 1 : 0) + (R() < .3 ? 1 : 0), spr: UU(R, 9, 24), dark: dk, drv: ag > .5 ? r2(UU(R, 1.4, 2.6)) : 0 }), 1), ly(gSub(R, role, { wv: ['tri', 'sin'], n: 2, pl: 1, dark: .8 }), UU(R, .25, .4), -12)];
-      case 'strings': return [ly(gLib(R, 'str'), 1), ly(gSub(R, role, { wv: ['saw', 'tri'], n: 3, a: 35, sus: .7, dec: 1.2, dark: dk, noVib: 0 }), UU(R, .3, .5), 0, 5, .3)];
+      case 'strings': return [ly(gLib(R, 'str', c.W && c.W.kinds.has('horn') ? { ex: ['hornLead'] } : null), 1), ly(gSub(R, role, { wv: ['saw', 'tri'], n: 3, a: 35, sus: .7, dec: 1.2, dark: dk, noVib: 0 }), UU(R, .3, .5), 0, 5, .3)];
       case 'brass': return [ly(gLib(R, 'brass', st ? { stab: .22 } : null), 1), ly(gSub(R, role, { wv: ['saw'], n: 3, spr: 8, a: 20, sus: .45, dec: 3.5, maxLen: .8, dark: dk }), UU(R, .45, .6))];
       case 'organ': return [ly(gSub(R, role, { wv: ['sin'], n: 4, spr: 0, nf: 1, sus: 1, dec: 0, a: 6, maxLen: 1.2 }), .8), ly(gSub(R, role, { wv: ['saw'], n: 3, spr: 10, dark: dk, drv: 1.5 }), UU(R, .35, .5), 0, -4, .3)];
       case 'kitlead': return [ly(gKit(R, R() < .6 ? '808' : 'perc'), 1), ly(gSub(R, role, { pl: 1, wv: ['saw', 'tri'], n: 2 }), UU(R, .35, .55), 12, 0, 0, 0)];
-      case 'soft': return [ly(gSub(R, role, { wv: ['saw', 'saw', 'tri'], n: 3, spr: UU(R, 12, 22), a: 35, sus: .7, dec: 1.2, dark: dk, noVib: 0 }), 1), ly(gLib(R, 'str'), UU(R, .2, .35), 0, 0, .3)];
+      case 'soft': return [ly(gSub(R, role, { wv: ['saw', 'saw', 'tri'], n: 3, spr: UU(R, 12, 22), a: 35, sus: .7, dec: 1.2, dark: dk, noVib: 0 }), 1), ly(gLib(R, 'str', c.W && c.W.kinds.has('horn') ? { ex: ['hornLead'] } : null), UU(R, .2, .35), 0, 0, .3)];
+      case 'fmep': return [ly(gFM(R, 'ep'), 1), ly(gSub(R, role, { pl: 1, wv: ['tri', 'saw'], n: 2, dark: dk }), UU(R, .35, .55), 0, 5, .25), ly(gSub(R, role, { wv: ['tri', 'sin'], n: 2, pl: 1, dark: .8 }), UU(R, .2, .3), -12)];   /* v59: тёмное FM-электропиано (без колокольной надстройки) */
+      case 'grit': return [ly(gSub(R, role, { wv: ['sq', 'saw', 'saw'], n: 3, spr: UU(R, 6, 14), dark: Math.min(dk, .45), drv: r2(UU(R, 1.5, 2.6)), pl: 1 }), 1), ly(gSub(R, role, { wv: ['tri', 'sin'], n: 2, pl: 1, dark: .8 }), UU(R, .3, .45), -12)];   /* v59: тёмный «зернистый» синт-лид — пилы/квадрат с драйвом, октава вниз */
       case 'air': return [ly(gSub(R, role, { wv: ['sin', 'tri'], n: 2, spr: 4, nz: .05, a: 50, sus: .75, dec: .6, noVib: 1, dark: .4 }), 1), ly(gSub(R, role, { wv: ['saw', 'tri'], n: 2, a: 40, sus: .6, dark: .5, noVib: 1 }), .3, 0, 5)];
       default: { const hm = gLib(R, 'pz', { name: pickR(R, ['marimbaLib', 'xyloLib', 'glockLib']) }); return [ly(hm, 1), ly(gLib(R, 'pz', { name: 'harpLib' }), UU(R, .4, .6), 0, 0, -.3), ly(gClick(R), .14), ly(gSub(R, role, { pl: 1, wv: ['saw', 'tri'], n: 2, dark: dk }), UU(R, .3, .45), 0, 7, .3), ly(gFM(R, 'ep'), UU(R, .12, .2), 12)]; }   /* mallet: сэмпл + арфа + шум-атака + расстроенный слой + частичка FM; не одиночный FM-колокол */
     }
@@ -10109,6 +10111,8 @@ shine,сияние,glow,свечение,laser,лазер,prism,призма,cry
     const dk = v[DI.dark];
     switch (fam) {
       case 'harp': return [ly('arpHarp', 1), ly(gKarp(R, 'A'), UU(R, .25, .4), 0, 3, .25), ly(gSub(R, 'A', { wv: ['tri', 'sin'], n: 2, dark: dk }), UU(R, .2, .3), 12, 0, -.2)];
+      case 'mute': return [ly(gSub(R, 'A', { wv: ['saw', 'sq'], n: 2, pl: 1, dark: Math.min(dk, .4), dec: r2(UU(R, 10, 18)), maxLen: .3 }), 1), ly(gSub(R, 'A', { wv: ['tri', 'sin'], n: 2, pl: 1, dark: .8, dec: 10, maxLen: .3 }), UU(R, .35, .5), -12)];   /* v59: тёмный глухой плак-арп */
+      case 'fmA': return [ly(gFM(R, 'ep'), 1), ly(gSub(R, 'A', { wv: ['tri', 'saw'], n: 2, pl: 1, dark: dk, dec: r2(UU(R, 9, 14)), maxLen: .3 }), UU(R, .3, .45), 0, 4, .2)];   /* v59 */
       case 'pizz': return [ly(gLib(R, 'pz', { name: pickR(R, ['violinPz', 'celloPz']) }), 1), ly(gSub(R, 'A', { wv: ['tri', 'saw'], n: 2, dark: dk }), UU(R, .35, .5), 0, 4, .2)];
       case 'pno': return [ly(gLib(R, 'keys', { name: 'uprightBright' }), 1), ly(gSub(R, 'A', { wv: ['tri', 'saw'], n: 2, dark: dk }), UU(R, .25, .4), 0, 6, -.25)];
       case 'gate': return [ly(gSub(R, 'A', { wv: ['sq', 'saw', 'saw'], n: 3, spr: UU(R, 8, 20), dark: dk, drv: r2(UU(R, 1.2, 2)) }), 1), ly(gSub(R, 'A', { wv: ['tri'], n: 1, dark: dk }), .3, -12)];
@@ -10145,14 +10149,67 @@ shine,сияние,glow,свечение,laser,лазер,prism,призма,cry
   }
   const TOYV = new Set(['bell', 'glass', 'kalimba', 'marimba', 'arpBell', 'arpTick', 'arpSq', 'pluckSq', 'glockLib', 'xyloLib', 'marimbaLib', 'padGlass', 'padVox', 'arpGlock', 'arpXylo', 'flute', 'xyloSpark']);
   const isToy = (nm) => leaves(nm).some((x) => TOYV.has(x.n));
+  /* =====================================================================================================
+     v59: ЭСТЕТИЧЕСКИЙ МИР трека. Причина «дудки в тёмном трэпе»: семейства/доноры выбирались по весам вектора без запретов (валторна/труба в «струнных» и «медных», орган-«труба», арфа/пиццикато/маллеты слоями
+     и арпами, история v44 ДОБАВЛЯЛА арфу/пиццикато в арп при непустой истории). Теперь у трека есть «мир» (тёмный/обычный) из профиля+вектора+слов: белый список семейств по ролям, запрещённые тембры (слои тоже),
+     проверка после сборки (`cohFix`: до 4 пересборок детерминированно по сиду) и яркость инструментов подтягивается к яркости палитры ударных. Явные слова (flute, bell/marimba/glass, brass/organ, инструменты v14, эстетики v56) снимают запрет.
+     ===================================================================================================== */
+  const DARKW = new Set(['darkphonk', 'drill', 'rage', 'jump', 'cinematic']);
+  function worldOf(P, prof, v, bellOK) {
+    if (P.aes) return null;   /* эстетика (pixel/gore/…) задаёт свой мир */
+    let dw = 0; for (const [k, w] of prof.bl) if (DARKW.has(k)) dw += w;
+    const dark = (!P.soft || P.dark) && (!!P.dark || ['trap', 'drill', 'phonk', 'rage', 'jump'].includes(P.genre) || dw >= .5 || (prof.heavy && v[DI.dark] > .45) || v[DI.dark] >= .72 || v[DI.aggr] >= .8);
+    const jmp = !!P.jump || P.genre === 'jump', br = !!P.brass || jmp;
+    if (!dark) { const b = br ? new Set() : new Set(['brass']); return { id: 'mid', dark: false, ban: { L: b, C: b, Lb: b, S: b }, kinds: br ? new Set() : new Set(['horn']), pipe: false }; }   /* обычный мир (lofi/plugg/ambient…): колокола/арфа/флейта родные, но валторна/труба-соло — нет */
+    const L = new Set(['air', 'mallet']); if (!br) { L.add('brass'); L.add('organ'); }
+    const ban = { L, C: L, Lb: L, A: new Set(['air', 'mallet', 'harp', 'pizz']), P: new Set(['air']), S: br ? new Set() : new Set(['brass']), B: new Set(['pizz']) }, kinds = new Set(['flute', 'mallet', 'harp', 'pizz', 'horn']);
+    if (P.flute) { for (const k of Object.keys(ban)) if (ban[k].has('air')) { ban[k] = new Set(ban[k]); ban[k].delete('air'); } kinds.delete('flute'); }
+    if (bellOK) { for (const k of Object.keys(ban)) { ban[k] = new Set(ban[k]); ban[k].delete('mallet'); } kinds.delete('mallet'); kinds.delete('harp'); }
+    if (br) kinds.delete('horn');
+    return { id: 'dark', dark: true, ban, kinds, pipe: !P.flute && !br, ids: [...kinds].join() };
+  }
+  const famBan = (c, role, k) => { const b = c.W && c.W.ban[role === 'Lb' ? 'Lb' : role]; return !!(b && b.has(k)); };
+  function worldFilter(c, role, items) { if (!c.W) return items; const r = items.filter(([k]) => !famBan(c, role, k)); return r.length ? r : [['saw', 1]]; }
+  const wpickW = (c, role, R, items) => wpick(R, worldFilter(c, role, items));
+  function toyLeaf(n, p) {
+    const ks = [], key = (p.lib || '') + '|' + n;
+    if (/flute|whistle|recorder|ocarina/i.test(key)) ks.push('flute'); if (/bell|glock|glass|kalimba|xylo|marimba|arpTick|arpSq|pluckSq/i.test(key) || TOYV.has(n) || TOYV.has(rootOf(n))) ks.push('mallet');
+    if (/harp/i.test(p.lib || n)) ks.push('harp'); if (/Pz|pizz/i.test(key)) ks.push('pizz'); if (/horn|trumpet/i.test(p.lib || n)) ks.push('horn'); return ks;
+  }
+  function toyKinds(nm) {   /* какие «игрушечные» тембры звучат заметно (слой ≥ 30 % от главного, с учётом вложенных) */
+    const ks = new Set(), walk = (n, g) => { const p = PRE[n]; if (!p) return; if (p.eng === 'stack') { const mx = Math.max.apply(null, p.L.map((l) => l.g)) || 1; for (const l of p.L) walk(l.n, g * l.g / mx); } else { if (g >= .3) for (const k of toyLeaf(n, p)) ks.add(k); if (p.mix) walk(p.mix.n, g * .5); } };
+    walk(nm, 1); return ks;
+  }
+  function pipeLike(nm) {   /* «дудка»/труба: главный слой из синусов/треугольников с вибрато и сустейном, без драйва */
+    const p = PRE[nm]; if (!p || p.eng !== 'stack' || !p.L.length) return false; const mx = Math.max.apply(null, p.L.map((l) => l.g)), m = p.L.find((l) => l.g >= mx * .99), q = m && PRE[m.n];
+    return !!(q && q.eng === 'sub' && q.o && q.o.length && q.o.every((o) => o.w === 'sin' || o.w === 'tri') && q.vib && (q.sus || 0) >= .5 && !q.drv);
+  }
+  function worldBad(nm, W, role) {
+    if (!W || !PRE[nm] || PRE[nm].ik) return false; const rl = role === 'Lb' ? 'Lb' : role, b = W.ban[rl];
+    if (b && b.has(PRE[nm].tag)) return true; for (const k of toyKinds(nm)) if (W.kinds.has(k) && !(k === 'horn' && rl[0] === 'P')) return true;   /* валторна-пэд — тёплый фон, не «дудка» */
+    return !!(W.pipe && 'LCAS'.includes(rl[0]) && pipeLike(nm));
+  }
+  function gKindsBad(p, S) {   /* ген из пула (чужой профиль) не должен тянуть запрещённый тембр в тёмный мир */
+    const W = worldOf(S.P, S.genome.prof, S.genome.v, S.genome.bellOK); if (!W) return false; const nm = regPreset(JSON.parse(JSON.stringify(p))); return worldBad(nm, W, 'L');
+  }
+  function cohFix(G, ctx, v, seed) {   /* проверка после сборки: нарушивший мир тембр пересобирается (до 3 раз детерминированным RNG от сида, 4-я — безопасное семейство) */
+    const W = ctx.W, fixed = []; if (!W) return fixed; const safe = { L: 'saw', C: 'saw', A: 'saw', S: 'saw', P: 'saw', B: 'reese', Lb: 'soft' };
+    for (const [key, rl] of [['lead', 'L'], ['counter', 'C'], ['arp', 'A'], ['stab', 'S'], ['pad', 'P'], ['bassL', 'B'], ['leadB', 'Lb'], ['leadH', 'L']]) {
+      const old = G[key]; if (!old || !worldBad(old, W, rl)) continue; let nm = old;
+      for (let k = 0; k < 4 && worldBad(nm, W, rl); k++) nm = genInst(mkR(seed * 977 + rl.charCodeAt(0) * 31 + k * 7 + 3), rl, v, Object.assign({}, ctx, { avoid: [] }), k === 3 ? safe[rl] : null);
+      for (const q of ['lead', 'leadH', 'leadH0']) if (q !== key && G[q] === old) G[q] = nm; G[key] = nm; fixed.push(key);
+    }
+    return fixed;
+  }
+  function palCt(pal) { let s = 0, n = 0; for (const c of ['snare', 'hat', 'perc']) for (const it of ((pal && pal[c]) || []).slice(0, 4)) if (it && it.ct) { s += Math.log2(it.ct); n++; } return n ? Math.pow(2, s / n) : 0; }
   function genInst(R, role, v, c, famPick) {   /* → имя зарегистрированного стек-пресета, собранного из параметров */
     const P = c.P || {}; let fam = famPick, L, tag;
     { const fk = P.inst && P.inst[role === 'Lb' ? 'L' : role]; if (fk) return instForced(R, role, fk, v, c); }   /* v14: названный инструмент играет именно он */
     if (role === 'P' && P.amb) return instForced(R, 'P', 'pad', v, c);
-    if (role === 'A') { const sf = P.sem && P.sem.fam || {}; if (c.jmp && !fam) fam = wpick(R, [['saw', 4], ['pluck', .6]]); fam = fam || wpick(R, [['pluck', (.8 + v[DI.glitch] + v[DI.dens] * .6) * (1 + 5 * (sf.pluck || 0)) * (P.amb ? .25 : 1)], ['saw', (.4 + v[DI.aggr] * 1.6) * (1 + 5 * (sf.saw || 0)) * (P.amb ? .1 : 1)], ['keys', (.4 + v[DI.warm] + v[DI.dream] * .5) * (1 + 5 * (sf.keys || 0))], ['soft', .7 * (1 + 3 * (sf.soft || 0))]].concat(c.av && !P.amb ? [['harp', .5 + .5 * v[DI.dream]], ['pizz', .4 + .4 * v[DI.warm]], ['pno', .4 + .4 * v[DI.warm]], ['gate', P.soft ? 0 : .35 + .6 * v[DI.aggr]]] : []).map(([k, w]) => [k, w * avf(c, 'A', k)])); L = famLayersA(R, fam, v); }
-    else if (role === 'P') { const sf = P.sem && P.sem.fam || {}; fam = fam || wpick(R, [['saw', (1 + v[DI.aggr]) * (1 + 4 * (sf.saw || 0))], ['str', (.4 + v[DI.space] + v[DI.dark] * .5) * (1 + 5 * (sf.strings || 0))], ['air', SYN_AIR ? (.3 + v[DI.dream] * 1.6) * (1 + 4 * (sf.soft || 0) + 3 * (sf.air || 0)) : 0], ['tape', .3 + v[DI.warm] + v[DI.dark] * .6]].concat(c.av ? [['organ', .3 + .5 * v[DI.dark] + .3 * v[DI.warm]], ['fifth', .35 + .5 * v[DI.space]], ['sweep', .3 + .6 * v[DI.aggr]]] : []).map(([k, w]) => [k, w * avf(c, 'P', k)])); L = famLayersP(R, fam, v); }
-    else if (role === 'B') { fam = fam || wpick(R, [['reese', 1.5 + v[DI.aggr]], ['fm', .6], ['pizz', .6 + v[DI.warm]]].concat(dr2On() ? [['sbass', .8 + .5 * v[DI.aggr]]] : [])); L = fam === 'sbass' ? [ly(gLib(R, null, { name: pickR(R, ['synBass1', 'synBass2']) }), 1), ly(gBass(R, 'saw'), .35), ly(gBass(R, 'sub'), .45)] : fam === 'reese' ? [ly(gBass(R, 'reese'), 1), ly(gBass(R, 'sub'), .6)] : fam === 'fm' ? [ly(gFM(R, 'bass'), 1), ly(gBass(R, 'saw'), .5), ly(gBass(R, 'sub'), .4)] : [ly(gLib(R, null, { name: 'bassPizz' }), 1), ly(gBass(R, 'saw'), .4), ly(gBass(R, 'sub'), .3)]; }
-    else { const ws = FAMW(v, c).filter(([k]) => (c.avoid || []).indexOf(k) < 0 || R() < .15); if (c.jmp && !fam) fam = wpick(R, role === 'S' ? [['saw', 3], ['brass', 2]] : [['jlead', 5], ['saw', 1.5], ['brass', .6]]); fam = fam || wpick(R, role === 'S' ? ws.filter(([k]) => /^(brass|keys|saw|pluck|strings)$/.test(k)).map(([k, w]) => [k, w * avf(c, 'S', k)]) : role === 'Lb' ? ws.filter(([k]) => /^(keys|strings|soft|pluck|air|mallet)$/.test(k)) : ws.map(([k, w]) => [k, w * avf(c, role, k)])); L = famLayers(R, fam, role === 'Lb' ? 'L' : role, v, c); }
+    if (role === 'A') { const sf = P.sem && P.sem.fam || {}; if (c.jmp && !fam) fam = wpick(R, [['saw', 4], ['pluck', .6]]); fam = fam || wpickW(c, 'A', R, [['pluck', (.8 + v[DI.glitch] + v[DI.dens] * .6) * (1 + 5 * (sf.pluck || 0)) * (P.amb ? .25 : 1)], ['saw', (.4 + v[DI.aggr] * 1.6) * (1 + 5 * (sf.saw || 0)) * (P.amb ? .1 : 1)], ['keys', (.4 + v[DI.warm] + v[DI.dream] * .5) * (1 + 5 * (sf.keys || 0))], ['soft', .7 * (1 + 3 * (sf.soft || 0))]].concat(c.av && !P.amb ? [['harp', .5 + .5 * v[DI.dream]], ['pizz', .4 + .4 * v[DI.warm]], ['pno', .4 + .4 * v[DI.warm]], ['gate', P.soft ? 0 : .35 + .6 * v[DI.aggr]]] : []).concat(c.W && c.W.dark && !P.amb ? [['mute', .8 + .6 * v[DI.aggr]], ['fmA', .5 + .5 * v[DI.warm]]] : []).map(([k, w]) => [k, w * avf(c, 'A', k)])); L = famLayersA(R, fam, v); }
+    else if (role === 'P') { const sf = P.sem && P.sem.fam || {}; fam = fam || wpickW(c, 'P', R, [['saw', (1 + v[DI.aggr]) * (1 + 4 * (sf.saw || 0))], ['str', (.4 + v[DI.space] + v[DI.dark] * .5) * (1 + 5 * (sf.strings || 0))], ['air', SYN_AIR ? (.3 + v[DI.dream] * 1.6) * (1 + 4 * (sf.soft || 0) + 3 * (sf.air || 0)) : 0], ['tape', .3 + v[DI.warm] + v[DI.dark] * .6]].concat(c.av ? [['organ', .3 + .5 * v[DI.dark] + .3 * v[DI.warm]], ['fifth', .35 + .5 * v[DI.space]], ['sweep', .3 + .6 * v[DI.aggr]]] : []).map(([k, w]) => [k, w * avf(c, 'P', k)])); L = famLayersP(R, fam, v); }
+    else if (role === 'B') { fam = fam || wpickW(c, 'B', R, [['reese', 1.5 + v[DI.aggr]], ['fm', .6], ['pizz', .6 + v[DI.warm]]].concat(dr2On() ? [['sbass', .8 + .5 * v[DI.aggr]]] : [])); L = fam === 'sbass' ? [ly(gLib(R, null, { name: pickR(R, ['synBass1', 'synBass2']) }), 1), ly(gBass(R, 'saw'), .35), ly(gBass(R, 'sub'), .45)] : fam === 'reese' ? [ly(gBass(R, 'reese'), 1), ly(gBass(R, 'sub'), .6)] : fam === 'fm' ? [ly(gFM(R, 'bass'), 1), ly(gBass(R, 'saw'), .5), ly(gBass(R, 'sub'), .4)] : [ly(gLib(R, null, { name: 'bassPizz' }), 1), ly(gBass(R, 'saw'), .4), ly(gBass(R, 'sub'), .3)]; }
+    else { const ws = worldFilter(c, role, FAMW(v, c).filter(([k]) => (c.avoid || []).indexOf(k) < 0 || R() < .15).concat(c.W && c.W.dark && role !== 'S' ? [['fmep', .5 + 1.2 * v[DI.warm] * (1 - v[DI.aggr] * .5)], ['grit', .4 + .9 * v[DI.aggr] + .6 * v[DI.grit]]] : [])); if (c.jmp && !fam) fam = wpick(R, role === 'S' ? [['saw', 3], ['brass', 2]] : [['jlead', 5], ['saw', 1.5], ['brass', .6]]); fam = fam || wpick(R, role === 'S' ? ws.filter(([k]) => /^(brass|keys|saw|pluck|strings)$/.test(k)).map(([k, w]) => [k, w * avf(c, 'S', k)]) : role === 'Lb' ? ws.filter(([k]) => /^(keys|strings|soft|pluck|air|mallet)$/.test(k)) : ws.map(([k, w]) => [k, w * avf(c, role, k)])); L = famLayers(R, fam, role === 'Lb' ? 'L' : role, v, c); }
     const rl = role === 'Lb' ? 'L' : role, nTb = { L: 4, C: 3, A: 3, P: 3, S: 3, B: 3 }[rl], nT = clampv(Math.round(2.2 + .9 * v[DI.space] + .6 * v[DI.aggr] + (R() - .3) * .9), 3, nTb);
     fillLayers(R, L, rl, v, Math.max(L.length, nT)); const fx = genFx(R, rl, v), sp = v[DI.space];
     const p = { role: rl === 'S' ? 'S' : rl, tag: fam, eng: 'stack', lv: 1, L: L.slice(0, 5), fx, gcal: 1, root: 'g' + fam, snd: r2((.75 + .55 * sp) * UU(R, .85, 1.2)), dly: r2(rl === 'A' ? UU(R, .9, 1.4) : UU(R, .5, 1.2)) };
@@ -10260,9 +10317,9 @@ shine,сияние,glow,свечение,laser,лазер,prism,призма,cry
     p.lib0 = null; const nm = regPreset(p); const lf = leaves(nm).find((x) => PRE[x.n].eng === 'lib'); PRE[nm].lib0 = lf ? PRE[lf.n].lib : null; return nm;
   }
   function donorMix(R, nm, role, prof, c, seed) {   /* старый пресет — донор генов: берём его первый слой и часть цепочки, мутируем; сам по себе не звучит */
-    const pool = prof.pool[role === 'Lb' ? 'L' : role] || {}, cand = Object.keys(pool).filter((k) => PRE[k] && PRE[k].eng === 'stack' && !PRE[k].hide && (c.bellOK || !isToy(k)) && (dr2On() || !DR2ST.has(k))); if (!cand.length) return nm;
+    const pool = prof.pool[role === 'Lb' ? 'L' : role] || {}, cand = Object.keys(pool).filter((k) => PRE[k] && PRE[k].eng === 'stack' && !PRE[k].hide && (c.bellOK || !isToy(k)) && !(c.W && worldBad(k, c.W, role)) && (dr2On() || !DR2ST.has(k))); if (!cand.length) return nm;
     const dn = wpick(R, cand.map((k) => [k, pool[k]])), D = PRE[dn], A = JSON.parse(JSON.stringify(PRE[nm])); delete A.mut; delete A.hide;
-    if (D.L.length && A.L.length < 5) { const d0 = D.L[0]; A.L.push(Object.assign({}, d0, { g: r2(.4 + .15 * R()), dc: Math.round(UU(R, -7, 7)), pan: r2(UU(R, -.3, .3)) })); }
+    if (D.L.length && A.L.length < 5 && !(c.W && worldBad(D.L[0].n, c.W, role))) { const d0 = D.L[0]; A.L.push(Object.assign({}, d0, { g: r2(.4 + .15 * R()), dc: Math.round(UU(R, -7, 7)), pan: r2(UU(R, -.3, .3)) })); }
     const fxD = D.fx || {}; for (const k of ['sat', 'tilt', 'ens', 'amb', 'trem']) if (fxD[k] != null && R() < .4) A.fx[k] = JSON.parse(JSON.stringify(fxD[k]));
     A.root = 'g' + (A.tag || 'x') + 'd'; A.donor = dn; return mutatePreset(A, seed, .45, { role: A.role, root: A.root, maxL: 5 });
   }
@@ -10306,7 +10363,7 @@ shine,сияние,glow,свечение,laser,лазер,prism,призма,cry
   }
   function trimName(nm) { const p = cloneP(nm); let k = 1; for (let i = 2; i < p.L.length; i++) if (p.L[i].g < p.L[k].g) k = i; p.L.splice(k, 1); return regPreset(p); }
   function repairGenome(G) {   /* ограничения когерентности: яркость тембров рядом, слои ≤13 (запас на октавный слой хука), плотность ритма, коллизии пэда и 808; нарушивший ген правится на месте */
-    const rep = [], br = (n) => instBr(PRE[n]), main = ['lead', 'counter', 'arp', 'stab'].filter((k) => G[k] && !(PRE[G[k]] && PRE[G[k]].ik)), tgt = 1.4 + 1.2 * (1 - G.v[DI.dark]) + .25 * G.v[DI.aggr];
+    const rep = [], br = (n) => instBr(PRE[n]), main = ['lead', 'counter', 'arp', 'stab'].filter((k) => G[k] && !(PRE[G[k]] && PRE[G[k]].ik)), tgt = 1.4 + 1.2 * (1 - G.v[DI.dark]) + .25 * G.v[DI.aggr] + (G.palBias || 0);   /* v59: яркость инструментов подстраивается под яркость палитры ударных */
     for (let it = 0; it < 3; it++) {
       const bs = main.map((k) => br(G[k])), mean = bs.reduce((a, b) => a + b, 0) / bs.length; let fixed = true;
       main.forEach((k, i) => { if (Math.abs(bs[i] - mean) > .85 || Math.abs(bs[i] - tgt) > 1.7) { const want = clampv((mean + tgt) / 2 + (i % 2 ? .1 : -.1), .9, 2.6); G[k] = retune(G[k], want); rep.push('яркость ' + k); fixed = false; } });
@@ -10324,7 +10381,7 @@ shine,сияние,glow,свечение,laser,лазер,prism,призма,cry
     const RG = mkR(seed * 3571 + 977 + t * 7919), G = { t }, v = archVec(RG, P); if (P.amb) { const an = ANCH.ambient; for (let i = 0; i < 10; i++) v[i] = clampv(.2 * v[i] + .8 * an[i], 0, 1); v[DI.tempo] = .08; v[DI.aggr] = Math.min(v[DI.aggr], .12); v[DI.grit] = Math.min(v[DI.grit], .2); v[DI.dens] = Math.min(v[DI.dens], .2); v[DI.glitch] = Math.min(v[DI.glitch], .15); }
     const prof = blendProf(v, RG, P), top = prof.top, w0 = prof.bl[0][1]; G.v = v; G.prof = prof; G.layerMax = P.nl && P.nl.dens < 0 ? 9 : 13;
     const sem = P.sem && P.sem.n ? P.sem : null; G.sem = sem;
-    G.bellOK = !!(P.bell || P.marimba || P.glass) || (v[DI.dream] > .6 && RG() < .1) || !!(sem && (sem.tags.bell || 0) + (sem.tags.glass || 0) + (sem.tags.marimba || 0) >= .5 && RG() < .35);   /* v8-правила: колокольный характер — только по словам или редким шансом; семантика даёт лишь шанс 35 % */ if (CLEAN_SYN) G.bellOK = !!(P.bell || P.marimba || P.glass);   /* v37: без явных слов — никаких колокольчиков/стекла (случайный шанс и семантика отключены; RNG сохранён) */ if (P.amb && !(P.bell || P.marimba || P.glass)) G.bellOK = false; const ctx = { P, av: av || null, bellOK: G.bellOK, gtrK: P.amb ? 'egtr' : mkR(seed * 61 + 5)() < .62 ? 'agtr' : 'egtr' };
+    G.bellOK = !!(P.bell || P.marimba || P.glass) || (v[DI.dream] > .6 && RG() < .1) || !!(sem && (sem.tags.bell || 0) + (sem.tags.glass || 0) + (sem.tags.marimba || 0) >= .5 && RG() < .35);   /* v8-правила: колокольный характер — только по словам или редким шансом; семантика даёт лишь шанс 35 % */ if (CLEAN_SYN) G.bellOK = !!(P.bell || P.marimba || P.glass);   /* v37: без явных слов — никаких колокольчиков/стекла (случайный шанс и семантика отключены; RNG сохранён) */ if (P.amb && !(P.bell || P.marimba || P.glass)) G.bellOK = false; const ctx = { P, av: av || null, bellOK: G.bellOK, gtrK: P.amb ? 'egtr' : mkR(seed * 61 + 5)() < .62 ? 'agtr' : 'egtr' }; ctx.W = worldOf(P, prof, v, G.bellOK); G.W = ctx.W ? { id: ctx.W.id, dark: ctx.W.dark } : null;   /* v59: эстетический мир */
     G.jmp = !!P.jump || (top === 'jump' && w0 > .5 && RG() < .8); G.brkg = !!P.brkg || (top === 'dnb' && w0 > .55 && RG() < .5); G.jflav = P.jflav || pickR(RG, ['jump', 'jump', 'hard', 'tekk']); const bk0 = P.dnb ? 2 : (RG() < .3 ? 1 : 2);
     if (G.jmp) ctx.jmp = true; G.bpm = clampv(P.bpm || (G.jmp ? ({ hard: 150, tekk: 156, jump: 141 }[G.jflav]) + RG() * 8 : G.brkg ? (bk0 === 1 ? 76 + RG() * 14 : 152 + RG() * 24) : prof.bpm[0] + RG() * (prof.bpm[1] - prof.bpm[0]) + gauss(RG) * 3), 60, 180);
     if (P.amb && !P.bpm) G.bpm = 58 + RG() * 26;   /* амбиент: медленный темп 58–84 */
@@ -10350,7 +10407,8 @@ shine,сияние,glow,свечение,laser,лазер,prism,призма,cry
     if (nb && prof.nb !== top && !P.amb && RG() < .5 && ['C', 'A', 'S'].some((r) => !P.inst[r])) { const fr = ['C', 'A', 'S'].filter((r) => !P.inst[r]), role = pickR(RG, fr), v2 = v.map((x, i) => x * .4 + nb[i] * .6), nmm = genInst(RG, role, v2, ctx); if (role === 'C') G.counter = nmm; else if (role === 'A') G.arp = nmm; else G.stab = nmm; G.accent = role + ':' + PRE[nmm].tag + ' ← ' + PROFILES[prof.nb].ru.split(/[ /]/)[0]; }
     const dm = (nm0, role, p0) => (PRE[nm0] && PRE[nm0].ik) || P.amb || (G.jmp && role !== 'P') ? nm0 : (RG() < p0 ? donorMix(RG, nm0, role, prof, ctx, seed * 13 + role.charCodeAt(0)) : nm0);
     if (!(G.accent || '').startsWith('C')) G.counter = dm(G.counter, 'C', .4); const l0 = G.lead; G.lead = dm(G.lead, 'L', .5); G.leadH = G.leadH === l0 ? G.lead : dm(G.leadH, 'L', .4); if (G.stab && !(G.accent || '').startsWith('S')) G.stab = dm(G.stab, 'S', .4);
-    repairGenome(G); const S0 = { prof, vec: v, seed, jmp: G.jmp }; G.pal = pickPalette(RG, S0, P, prof.g); G.wild = S0.wild; G.av = av || null; return G;
+    const S0 = { prof, vec: v, seed, jmp: G.jmp }; G.pal = pickPalette(RG, S0, P, prof.g); G.wild = S0.wild; G.av = av || null;   /* v59: палитра ударных выбирается ДО ремонта (RG не используется в repairGenome → поток прежний) */
+    const cf = cohFix(G, ctx, v, seed), pc = palCt(G.pal); G.palBias = pc ? clampv(.4 * Math.log2(2800 / pc), -.5, .5) : 0; repairGenome(G); G.coh = { fixed: cf, palCt: Math.round(pc), bias: r2(G.palBias) }; return G;
   }
   /* ---------- план трека: геном → параметры плана. Попытки t=0.. пока геном не отличается от истории (spec.tr фиксирует попытку для повтора seed N) ---------- */
   function plan(P, seed, ev) {
@@ -11325,7 +11383,7 @@ shine,сияние,glow,свечение,laser,лазер,prism,призма,cry
   const specLoad = (seed, P) => { const a = lsGet(SK); if (!Array.isArray(a)) return null; const e = a.find((x) => x[0] === promptKey(seed, P)); return e ? e[1] : null; };
   function specSave(seed, P, spec) { let a = lsGet(SK); if (!Array.isArray(a)) a = []; const k = promptKey(seed, P); a = a.filter((x) => x[0] !== k); a.push([k, spec]); while (a.length > 40) a.shift(); lsSet(SK, a); }
   function breedLead(RB, pool, S, cfg) {   /* с вероятностью от весов «огонь»-генов своего профиля (соседнего — слабее) берём родителей, скрещиваем и мутируем */
-    const pid = S.prof.id, nb = S.prof.nb, eff = (g) => g.w * (g.pid === pid ? 1 : g.pid === nb ? .5 : .2), c = (pool.forEach((g) => restoreV(g.p)), pool).filter((g) => g.w >= .5 && /[LC]/.test(g.p.role || 'L') && g.p.root && PRE[g.p.L[0].n]);
+    const pid = S.prof.id, nb = S.prof.nb, eff = (g) => g.w * (g.pid === pid ? 1 : g.pid === nb ? .5 : .2), c = (pool.forEach((g) => restoreV(g.p)), pool).filter((g) => g.w >= .5 && /[LC]/.test(g.p.role || 'L') && g.p.root && PRE[g.p.L[0].n] && !(S.genome && S.genome.W && gKindsBad(g.p, S)));
     let ex = 0; for (const g of c) ex += Math.max(0, eff(g) - 1); const pb = clampv(.06 + .22 * ex, 0, .75); if (!c.length || !(RB() < pb)) return null;
     const A = wpick(RB, c.map((g) => [g, eff(g) * eff(g) + .01])), rest = c.filter((g) => g !== A), B = rest.length && RB() < .6 ? wpick(RB, rest.map((g) => [g, eff(g) * eff(g) + .01])) : null;
     const base = B ? crossover(A.p, B.p, S.seed) : JSON.parse(JSON.stringify(A.p)), gen = Math.max(A.gen || 1, B ? B.gen || 1 : 1) + 1;
@@ -11590,11 +11648,12 @@ shine,сияние,glow,свечение,laser,лазер,prism,призма,cry
   const AU_GEN = new Set(['kick', 'snare', 'clap', 'hat', 'hihat', 'ohat', 'perc', 'percussion', 'drum', 'drums', 'bass', 'lead', 'fx', '808', 'sound', 'sample', 'hit', 'note', 'synth', 'pad', 'inst', 'metal', 'mallet', 'pluck', 'staccato', 'acoustic snare', 'rock snare', 'rock kick', 'bass drum', 'ride', 'tom', 'cymbal', 'electric guitar', 'bass guitar']);
   const AU_RU = [[/^гитар/, ['guitar']], [/^ковбел/, ['cowbell']], [/^колокол/, ['bell', 'bells']], [/^чип-?тюн|^чиптун/, ['chiptune']], [/^орган/, ['organ']], [/^арф/, ['harp']], [/^клавесин/, ['harpsichord']], [/^саксофон|^сакс$/, ['saxophone', 'sax']], [/^гармошк|^гармоник/, ['harmonica']], [/^окарин/, ['ocarina']], [/^блок-?флейт/, ['recorder']], [/^маримб/, ['marimba']], [/^ксилофон/, ['xylophone']], [/^вибрафон/, ['vibraphone']], [/^калимб/, ['kalimba']], [/^бонго/, ['bongo']], [/^конг/, ['conga']], [/^тамбурин|^бубен/, ['tambourine']], [/^шейкер/, ['shaker']], [/^гонг/, ['gong']], [/^литавр/, ['timpani']], [/^треугольник/, ['triangle']], [/^клавес/, ['claves']], [/^гуиро/, ['guiro']], [/^кахон/, ['cajon']], [/^труб[аыуе]|^медн|^духов/, ['trumpet', 'brass']], [/^наковальн/, ['anvil']], [/^лазер/, ['laser']], [/^монетк/, ['coin']], [/^контрабас/, ['double', 'bass']]];
   const auItem = (s, c) => Object.assign({}, s, { f: 'auto/' + s.f, c, src: 'au_' + s.s, dr: 1, au: 1, g: s.g || 1, tags: s.t || [], rl: s.r });
+  const AU_TOYP = /bell|triang|agogo|wood\s?block|clave|tamb|jingle|glock|xylo|marimba|chime|whistle|cow|cabasa|guiro|bongo|conga|kalimba|flute|ocarina/i;   /* v59: «игрушечная» перкуссия банка играет только по слову-тегу, в палитру ударных не попадает */
   function auBuild(raw) {   /* разбор индекса: ударные роли → палитра (почти-дубли по признакам среди smp/dr/своих → в «только теги»), остальное → au_tag; звук без источника/лицензии CC0|CC-BY(+кредит) пропускаем */
     const items = {}, only = [], by = new Map(), srcm = raw.src || {}; let dup = 0, n = 0; for (const c of DRR) items[c] = [];
     for (const s of raw.sounds || []) {
       if (!s || !s.f || s.ct == null || !s.r) continue; const sm = srcm[s.s]; if (!sm || !/^(CC0|CC-BY)/.test(sm.lic || '') || (sm.lic.startsWith('CC-BY') && !sm.cr)) continue;
-      let it; if (DRR.includes(s.r)) { it = auItem(s, s.r); const base = (KITC.base[s.r] || []).concat(DRS.on && DRS.items ? DRS.items[s.r] : []); if (base.some((q) => drDist(it, q) < .3) || items[s.r].some((q) => drDist(it, q) < .3)) { dup++; it = auItem(s, 'au_tag'); only.push(it); } else items[s.r].push(it); } else { it = auItem(s, 'au_tag'); only.push(it); }
+      let it; if (DRR.includes(s.r) && !AU_TOYP.test((s.t || []).join(' ') + ' ' + (s.o || ''))) { it = auItem(s, s.r); const base = (KITC.base[s.r] || []).concat(DRS.on && DRS.items ? DRS.items[s.r] : []); if (base.some((q) => drDist(it, q) < .3) || items[s.r].some((q) => drDist(it, q) < .3)) { dup++; it = auItem(s, 'au_tag'); only.push(it); } else items[s.r].push(it); } else { it = auItem(s, 'au_tag'); only.push(it); }
       n++; for (const t of s.t || []) { const k = String(t).toLowerCase(); if (AU_GEN.has(k)) continue; if (!by.has(k)) by.set(k, []); by.get(k).push(it); }
     }
     AUS.items = items; AUS.only = only; AUS.byTag = by; AUS.src = srcm; AUS.dup = dup; AUS.n = n;

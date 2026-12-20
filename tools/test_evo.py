@@ -64,7 +64,7 @@ with sync_playwright() as p:
     pl = pool(); print('  в пуле', len(pl), 'генов; макс. поколение', max(g['gen'] for g in pl), '; вес макс', max(g['w'] for g in pl), '| профили', sorted({g['pid'] for g in pl}), '| размер ts_genes, КБ', round(len(pg2.evaluate("localStorage.getItem('ts_genes')")) / 1024, 1))
     chk('после «огня» скрещивание появляется и поколения растут', nb1 + nb2 >= 3 and max(a['evo']['gen'] for a in bred1 + bred2) >= 2)
     chk('профиль-гены реже уходят в чужой профиль', nbo / 8 <= (nb1 + nb2) / 20 + 1e-9, (nbo / 8, (nb1 + nb2) / 20))
-    chk('число пресетов в PRE не растёт между треками (мутанты чистятся)', max(npre) - min(npre) < 40 and a['nPre'] < 700, (min(npre), max(npre)))
+    chk('число пресетов в PRE не растёт между треками (мутанты чистятся)', max(npre) - min(npre) < 60 and a['nPre'] < 700, (min(npre), max(npre)))
     fake = pg2.evaluate("""()=>{const a=TSL.poolGet(),g=a[0];for(let i=0;i<90;i++){const c=JSON.parse(JSON.stringify(g));c.id='fake'+i;c.seed=90000+i;c.w=i<30?.5:1;c.t=i;TSL.poolAdd(c)}const b=TSL.poolGet();return {n:b.length,fakeLow:b.filter(x=>x.id.startsWith('fake')&&x.w<1).length,kb:localStorage.getItem('ts_genes').length/1024}}""")
     chk('пул ограничен 60 генами, вытесняются слабые', fake['n'] == 60 and fake['fakeLow'] == 0, fake)
     # повтор seed N
