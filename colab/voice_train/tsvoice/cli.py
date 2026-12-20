@@ -35,7 +35,9 @@ def main(argv=None):
             return
         work = C.L('prep')
         os.makedirs(work, exist_ok=True)
-        tar = PR.download_libritts(os.path.join(work, 'dl_en'))
+        tar = os.path.join(work, 'dl_en', 'train_clean_100.tar.gz')
+        if not (os.path.exists(tar) and os.path.getsize(tar) > 7.5e9):
+            tar = PR.download_libritts(os.path.join(work, 'dl_en'))
         PR.build_pack(cfg, tar, None, work)
         shutil.rmtree(work, ignore_errors=True)
     elif a.cmd == 'train':

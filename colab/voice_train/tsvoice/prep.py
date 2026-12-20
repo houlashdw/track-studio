@@ -269,17 +269,63 @@ def prep_ru(cfg, archive, work, out_dir):
     return [r for r in recs if r['name'] in keep], [u for u in utts if u['spk'] in keep]
 
 
-def _run(tasks, cfg, cmu, lang):
-    recs, utts = [], []
+def _child(task, conn):
+    try:
+        conn.send(process_speaker(task))
+    except BaseException as e:
+        conn.send(('err', repr(e)[:200]))
+    conn.close()
+
+
+def _run(tasks, cfg, cmu, lang, nproc=2, timeout=600):
+    """Каждый диктор — отдельный процесс (fork): крэш/зависание (segfault в C-библиотеке на одном файле) теряют только этого диктора."""
+    import multiprocessing as mp
+    ctx = mp.get_context('fork')
+    _winit(cfg, cmu)
+    recs, utts, running = [], [], []
     t0 = time.time()
-    with Pool(2, initializer=_winit, initargs=(cfg, cmu)) as pool:
-        for i, (r, u) in enumerate(pool.imap_unordered(process_speaker, tasks, chunksize=1)):
-            if r:
-                recs.append(r)
-                utts += u
-            if (i + 1) % 20 == 0 or i + 1 == len(tasks):
-                C.log('%s: дикторов обработано %d/%d, принято %d, часов %.1f, %.0f с' % (
-                    lang, i + 1, len(tasks), len(recs), sum(x['dur'] for x in utts) / 3600, time.time() - t0))
+    todo = list(tasks)
+    done_n = bad = 0
+
+    def reap(block):
+        nonlocal done_n, bad
+        for item in list(running):
+            pr, conn, t, ts = item
+            res = None
+            if conn.poll(0.2 if block else 0):
+                try:
+                    res = conn.recv()
+                except Exception:
+                    res = ('err', 'recv')
+            elif not pr.is_alive():
+                res = ('err', 'exit %s' % pr.exitcode)
+            elif time.time() - ts > timeout:
+                pr.kill()
+                res = ('err', 'timeout')
+            if res is None:
+                continue
+            pr.join(5)
+            running.remove(item)
+            done_n += 1
+            if res[0] == 'err':
+                bad += 1
+                C.log('%s: диктор %s пропущен (%s)' % (lang, t['spk'], res[1]))
+            elif res[0]:
+                recs.append(res[0])
+                utts.extend(res[1])
+            if done_n % 10 == 0:
+                C.log('%s: дикторов обработано %d/%d, принято %d, сбоев %d, часов %.1f, %.0f с' % (
+                    lang, done_n, len(tasks), len(recs), bad, sum(x['dur'] for x in utts) / 3600, time.time() - t0))
+
+    while todo or running:
+        while todo and len(running) < nproc:
+            t = todo.pop(0)
+            rc, wc = ctx.Pipe(False)
+            pr = ctx.Process(target=_child, args=(t, wc))
+            pr.start()
+            wc.close()
+            running.append((pr, rc, t, time.time()))
+        reap(True)
     return recs, utts
 
 
@@ -299,6 +345,8 @@ def build_pack(cfg, en_tar, ru_archive, work=None):
 
 
 def finish_pack(cfg, out, recs, utts):
+    if not recs:
+        raise RuntimeError('пак пуст (0 дикторов): сырьё не трогаю')
     # gender по f0, если нет метки
     for r in recs:
         if r['gender'] not in ('male', 'female'):
