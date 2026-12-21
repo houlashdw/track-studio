@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """v61: наборы ударных. (A) «Свой кит» (импорт zip/файлов -> IndexedDB, классификация, палитра), (B) синтез ударных под жанр (drumsynth в app/index.html),
 (C) Freesound — отдельный мок-тест в tools/test_bankgrow.py (--fs-mock).
-Запуск: python3 tools/test_kits.py [OUT=/home/claude/kits/out] [--base-ref HEAD] [--quick] [--no-samples]
+Запуск: python3 tools/test_kits.py [OUT=/home/claude/kits/out] [--base-ref origin/main] [--quick] [--no-samples]
 Нужны: playwright, numpy, scipy, soundfile, ffmpeg; Chrome (/usr/bin/google-chrome или $CHROME). Всё временное — в /dev/shm (удаляется)."""
 import sys, os, io, json, re, subprocess, threading, http.server, functools, zipfile, shutil, hashlib, base64, tempfile
 import numpy as np, soundfile as sf
@@ -9,7 +9,7 @@ from scipy import signal as sg
 from playwright.sync_api import sync_playwright
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.join(HERE, '..', 'app')
 A = [a for a in sys.argv[1:] if not a.startswith('--')]; OUT = A[0] if A else '/home/claude/kits/out'; os.makedirs(OUT, exist_ok=True)
-QUICK = '--quick' in sys.argv; NOSMP = '--no-samples' in sys.argv; BREF = (sys.argv[sys.argv.index('--base-ref') + 1] if '--base-ref' in sys.argv else 'HEAD')
+QUICK = '--quick' in sys.argv; NOSMP = '--no-samples' in sys.argv; BREF = (sys.argv[sys.argv.index('--base-ref') + 1] if '--base-ref' in sys.argv else 'origin/main')
 TMP = tempfile.mkdtemp(prefix='kits_', dir='/dev/shm' if os.path.isdir('/dev/shm') else None)
 ok_n = bad_n = 0; REP = {}
 def chk(name, cond, info=''):
