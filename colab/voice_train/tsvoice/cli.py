@@ -49,6 +49,8 @@ def main(argv=None):
     elif a.cmd == 'export':
         from . import prep as PR, export as EX
         TR.install_matcha()
+        from . import textproc as T
+        T.load_cmudict(PR.ensure_cmudict())
         meta = PR.decode_pack(cfg)
         zp, rep = EX.build_export(cfg, meta)
         print('ZIP', zp)
