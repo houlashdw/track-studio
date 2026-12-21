@@ -42,13 +42,13 @@ with sync_playwright() as p:
         pg.wait_for_function("document.querySelector('#gnSel') && document.querySelector('#gnSel').options.length>30", timeout=30000)
         chk(not pg.is_visible('#prompt'), 'поле подсказки видно по умолчанию'); chk(pg.is_visible('#gnSel') and pg.is_visible('#make') and pg.is_visible('#gnOwn'), 'нет селектора/кнопки')
         nopt = pg.evaluate("document.querySelector('#gnSel').options.length"); rep['a_options'] = nopt; chk(nopt >= 33, f'жанров в списке {nopt}-2 < 31')
-        chk(pg.input_value('#gnSel') == 'auto', 'по умолчанию не Авто')
+        chk(pg.input_value('#gnSel') == 'new', 'по умолчанию не Новое (v61)')
         def press(sel='#make'):
             pg.evaluate("()=>{window.__prevLL=window.__lastLocal||0}"); t0 = time.time(); pg.click(sel)
             try: pg.wait_for_function("window.__lastLocal && window.__lastLocal!==window.__prevLL", timeout=90000)
             except Exception: print('TIMEOUT', pg.evaluate("()=>[(document.querySelector('#cloudMsg')||{}).textContent,document.body.className,document.querySelector('#make').disabled]")); raise
             return pg.evaluate("()=>({line:window.__lastLocal.line,gen:window.__lastLocal.gen,seed:window.__lastLocal.seed,name:document.querySelector('#gnName').textContent,acts:!document.querySelector('#gnActs').hidden})"), time.time() - t0
-        r1, t1 = press(); chk(bool(r1['gen']) and r1['gen']['id'], 'нет жанра у первого трека'); chk(r1['acts'], 'нет кнопок Скачать/Ещё'); chk(r1['name'].startswith('Жанр'), 'нет названия жанра в UI: ' + r1['name'])
+        r1, t1 = press(); chk(bool(r1['gen']) and r1['gen']['id'], 'нет жанра у первого трека'); chk(r1['acts'], 'нет кнопок Скачать/Ещё'); chk(r1['name'].startswith(('Жанр', 'Новое')), 'нет названия жанра в UI: ' + r1['name'])
         chk(r1['line'].startswith('жанр: '), 'строка без жанра'); pg.wait_for_function("!document.querySelector('#cloudSave').disabled", timeout=120000); chk(pg.is_enabled('#gnSave'), 'Скачать не включилась')
         r2, t2 = press('#gnMore'); chk(r2['seed'] != r1['seed'] and r2['gen']['id'] != r1['gen']['id'], f'«Ещё» дал тот же трек/жанр {r1["gen"]["id"]} -> {r2["gen"]["id"]}')
         rep['a_press'] = {'t1': round(t1, 1), 't2': round(t2, 1), 'g1': r1['gen']['id'], 'g2': r2['gen']['id']}

@@ -7,7 +7,7 @@ body.simple [data-tab="fx"], body.simple [data-tab="teach"], body.simple #lyrWra
 </style></head><body>
 <title>Трек Студия</title>
 <!-- TS-OTA -->
-<meta name="ts-version" content="67">
+<meta name="ts-version" content="68">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
@@ -9757,50 +9757,51 @@ shine,сияние,glow,свечение,laser,лазер,prism,призма,cry
      при необходимости закреплённые тембры (inst). «Авто» — случайный жанр из пула (не из последних 4), «Новое» — гибрид 2–3 рецептов с одним миром (от главного родителя) и сгенерированным
      именем; история жанров и отпечатков — в ts_hist (поле gn). Названия — только жанры, без имён исполнителей. Явная подсказка пользователя идёт старым путём (рецепты не применяются).
      ===================================================================================================== */
+  /* v61: у каждого рецепта br — целевая яркость микса 0..1 (пресенс 2–5 кГц и воздух 8–16 кГц относительно 60–250 Гц: pres = −11,5 + 5·br дБ, air = −19,5 + 6,5·br дБ); мастер подтягивает баланс к цели (toneFinish). */
   const GEN_BASE = {   /* рецепты на основе эстетик v56: мир добавляется, чтобы незакреплённые роли не давали «игрушек» */
-    opium: { ru: 'опиум (rage-синт)', fr: 'Opium', bk: 'rage', world: 'dark', aes: 'opium', w: 1.1 },
-    gore: { ru: 'gore / трэп-метал', fr: 'Gore', bk: 'metal', world: 'dark', aes: 'gore', w: .8 },
-    hyperpop: { ru: 'hyperpop', fr: 'Hyper', bk: 'pop', world: 'mid', aes: 'hyper', w: 1 },
-    drift: { ru: 'drift phonk (ковбелл)', fr: 'Drift', bk: 'phonk', world: 'dark', aes: 'cowbell', w: 1.2 },
-    dariacore: { ru: 'dariacore', fr: 'Daria', bk: 'core', world: 'mid', aes: 'dariacore', w: .8 },
-    cloud: { ru: 'cloud rap', fr: 'Cloud', bk: 'rap', world: 'mid', aes: 'cloud', w: 1 },
-    vapor: { ru: 'vaporwave', fr: 'Vapor', bk: 'wave', world: 'mid', aes: 'vapor', w: .8 },
-    synthwave: { ru: 'synthwave', fr: 'Synth', bk: 'wave', world: 'mid', aes: 'synthwave', w: .9 },
-    chiptune: { ru: 'chiptune (8-bit)', fr: 'Chip', bk: 'tune', world: 'mid', aes: 'pixel', w: .8 } };
+    opium: { ru: 'опиум (rage-синт)', fr: 'Opium', bk: 'rage', br: .7, world: 'dark', aes: 'opium', w: 1.1 },
+    gore: { ru: 'gore / трэп-метал', fr: 'Gore', bk: 'metal', br: .65, world: 'dark', aes: 'gore', w: .8 },
+    hyperpop: { ru: 'hyperpop', fr: 'Hyper', bk: 'pop', br: .95, world: 'mid', aes: 'hyper', w: 1 },
+    drift: { ru: 'drift phonk (ковбелл)', fr: 'Drift', bk: 'phonk', br: .6, world: 'dark', aes: 'cowbell', w: 1.2 },
+    dariacore: { ru: 'dariacore', fr: 'Daria', bk: 'core', br: .9, world: 'mid', aes: 'dariacore', w: .8 },
+    cloud: { ru: 'cloud rap', fr: 'Cloud', bk: 'rap', br: .55, world: 'mid', aes: 'cloud', w: 1 },
+    vapor: { ru: 'vaporwave', fr: 'Vapor', bk: 'wave', br: .45, world: 'mid', aes: 'vapor', w: .8 },
+    synthwave: { ru: 'synthwave', fr: 'Synth', bk: 'wave', br: .75, world: 'mid', aes: 'synthwave', w: .9 },
+    chiptune: { ru: 'chiptune (8-bit)', fr: 'Chip', bk: 'tune', br: .8, world: 'mid', aes: 'pixel', w: .8 } };
   const GEN_DEF = {
-    brazil: { ru: 'бразильский фонк', fr: 'Brazil', bk: 'phonk', w: 1.5, pid: 'darkphonk', genre: 'phonk', world: 'dark', flags: { dirty: 1, dark: 1, b808: 1 }, bpm: [125, 135], modes: ['minor', 'phrygian', 'harmonic', 'phrygdom'], inst: { L: 'brzL', C: 'cowL' }, b8: 'layer', b8drive: 2.8,
+    brazil: { ru: 'бразильский фонк', fr: 'Brazil', bk: 'phonk', br: .6, w: 1.5, pid: 'darkphonk', genre: 'phonk', world: 'dark', flags: { dirty: 1, dark: 1, b808: 1 }, bpm: [125, 135], modes: ['minor', 'phrygian', 'harmonic', 'phrygdom'], inst: { L: 'brzL', C: 'cowL' }, b8: 'layer', b8drive: 2.8,
       bass: { style: 'bounce', glP: .5, rlP: .3 }, dna: { kA: [0, 3, 6, 8, 11, 14], kB: [0, 3, 6, 8, 10, 11, 14], sn: [4, 12], hb: 2, four: 0, off: false, kroll: false, snExtra: .55, percP: .9, ghostP: .35, hatSkip: .18, rollBase: .08 }, swing: .12,
       dist: { b8: ['fuzz', .5], bd: ['hard', .3], mc: ['tape', .3] }, dirt: .4, ax: { dark: .8, aggr: .8, grit: .85, tempo: .55, dens: .7, swing: .35, warm: .3, glitch: .15, dream: .1 } },
-    memphis: { ru: 'мемфис-фонк', fr: 'Memphis', bk: 'phonk', w: 1, pid: 'darkphonk', genre: 'phonk', world: 'dark', flags: { dirty: 1, dark: 1, b808: 1, lofiw: 1 }, bpm: [128, 144], modes: ['minor', 'phrygian', 'pentmin'], b8: 'sample', bass: { style: 'sub', glP: .2 },
+    memphis: { ru: 'мемфис-фонк', fr: 'Memphis', bk: 'phonk', br: .45, w: 1, pid: 'darkphonk', genre: 'phonk', world: 'dark', flags: { dirty: 1, dark: 1, b808: 1, lofiw: 1 }, bpm: [128, 144], modes: ['minor', 'phrygian', 'pentmin'], b8: 'sample', bass: { style: 'sub', glP: .2 },
       dna: { kA: [0, 3, 10], kB: [0, 3, 6, 10], sn: [8], hb: 4, four: 0, off: false, kroll: false, rollBase: .2, rollK: ['t8', 't8', 't16'], hatSkip: .1, ghostP: .15, snExtra: .2 }, swing: .16, dist: { mc: ['cass', .5], bd: ['tape', .3] }, ax: { dark: .85, aggr: .6, grit: .8, warm: .6, tempo: .45, dens: .5, swing: .45, dream: .1 } },
-    darkphonk: { ru: 'dark phonk', fr: 'Dark', bk: 'phonk', w: 1.2, pid: 'darkphonk', genre: 'phonk', world: 'dark', flags: { dirty: 1, dark: 1, b808: 1 }, bpm: [130, 150], modes: ['minor', 'phrygian', 'harmonic'], ax: { dark: .9, aggr: .7, grit: .8, tempo: .6 } },
-    bitcrush: { ru: 'bitcrush', fr: 'Crush', bk: 'beat', w: 1.3, pid: 'plugg', world: 'mid', flags: { crush: 1, bright: 1 }, bpm: [100, 135], modes: ['minor', 'dorian', 'pentmin', 'phrygian'], dist: { bd: ['gcrush', .45], mc: ['crushn', .5], b8: ['crush', .4] }, dirt: .35, ax: { glitch: .7, grit: .6, dens: .55, dream: .35, dark: .35, tempo: .45 } },
-    breakcore: { ru: 'breakcore', fr: 'Break', bk: 'core', w: 1.5, pid: 'dnb', world: 'mid', flags: { brkg: 1, dnb: 1, glitchc: 1, crush: 1, fast: 1 }, bpm: [165, 200], modes: ['minor', 'phrygian', 'harmonic', 'phrygdom'], inst: { P: 'cloP' }, b8: 'synth',
+    darkphonk: { ru: 'dark phonk', fr: 'Dark', bk: 'phonk', br: .55, w: 1.2, pid: 'darkphonk', genre: 'phonk', world: 'dark', flags: { dirty: 1, dark: 1, b808: 1 }, bpm: [130, 150], modes: ['minor', 'phrygian', 'harmonic'], ax: { dark: .9, aggr: .7, grit: .8, tempo: .6 } },
+    bitcrush: { ru: 'bitcrush', fr: 'Crush', bk: 'beat', br: .75, w: 1.3, pid: 'plugg', world: 'mid', flags: { crush: 1, bright: 1 }, bpm: [100, 135], modes: ['minor', 'dorian', 'pentmin', 'phrygian'], dist: { bd: ['gcrush', .45], mc: ['crushn', .5], b8: ['crush', .4] }, dirt: .35, ax: { glitch: .7, grit: .6, dens: .55, dream: .35, dark: .35, tempo: .45 } },
+    breakcore: { ru: 'breakcore', fr: 'Break', bk: 'core', br: .8, w: 1.5, pid: 'dnb', world: 'mid', flags: { brkg: 1, dnb: 1, glitchc: 1, crush: 1, fast: 1 }, bpm: [165, 200], modes: ['minor', 'phrygian', 'harmonic', 'phrygdom'], inst: { P: 'cloP' }, b8: 'synth',
       dna: { sn: [4, 12], hb: 2, four: .2, rollBase: .45, rollK: ['32', '32', 't16', 't8'], hatSkip: .05, ghostP: .5, snExtra: .6, percP: .8 }, xw: { gate: 2.2, freeze: 1.2, revtail: .8 }, dist: { bd: ['gcrush', .5], mc: ['crushn', .4] }, dirt: .4, ax: { glitch: 1, dens: 1, tempo: .98, aggr: .75, dream: .3, dark: .4, grit: .7 } },
-    jerk: { ru: 'jerk', fr: 'Jerk', bk: 'trap', w: 1.4, pid: 'plugg', world: 'mid', flags: { bright: 1, fast: 1 }, bpm: [145, 160], modes: ['pentmin', 'minor', 'dorian', 'mixolydian'], inst: { L: 'jrkL', C: 'hypC' }, b8: 'layer', b8drive: 1.6, bass: { style: 'bounce', glP: .3, rlP: .15 },
+    jerk: { ru: 'jerk', fr: 'Jerk', bk: 'trap', br: .75, w: 1.4, pid: 'plugg', world: 'mid', flags: { bright: 1, fast: 1 }, bpm: [145, 160], modes: ['pentmin', 'minor', 'dorian', 'mixolydian'], inst: { L: 'jrkL', C: 'hypC' }, b8: 'layer', b8drive: 1.6, bass: { style: 'bounce', glP: .3, rlP: .15 },
       dna: { kA: [0, 5, 7, 10], kB: [0, 3, 7, 10, 13], sn: [4, 12], hb: 4, four: 0, off: false, kroll: false, hatSkip: .3, rollBase: .08, ghostP: .2, snExtra: .3, percP: .4 }, swing: .14, ax: { dark: .25, aggr: .55, dream: .35, dens: .3, tempo: .75, swing: .5, grit: .4, space: .4 } },
-    hoodtrap: { ru: 'hood trap (тёмное пианино)', fr: 'Hood', bk: 'trap', w: 1.5, pid: 'cinematic', genre: 'trap', world: 'dark', flags: { dark: 1, b808: 1 }, bpm: [130, 145], modes: ['minor', 'harmonic', 'phrygian'], b8: 'layer', b8drive: 2.1, bass: { style: 'bounce', glP: .35, sus: .5 },
+    hoodtrap: { ru: 'hood trap (тёмное пианино)', fr: 'Hood', bk: 'trap', br: .5, w: 1.5, pid: 'cinematic', genre: 'trap', world: 'dark', flags: { dark: 1, b808: 1 }, bpm: [130, 145], modes: ['minor', 'harmonic', 'phrygian'], b8: 'layer', b8drive: 2.1, bass: { style: 'bounce', glP: .35, sus: .5 },
       dna: { kA: [0, 3, 10, 14], kB: [0, 3, 7, 10, 14], sn: [8], hb: 2, four: 0, off: false, kroll: false, rollBase: .2, hatSkip: .12, ghostP: .15, snExtra: .2 }, dist: { b8: ['tube', .4], bd: ['soft', .2] }, ax: { dark: .85, aggr: .55, dream: .25, dens: .5, tempo: .5, warm: .5, space: .55, grit: .5 } },
-    trap: { ru: 'trap', fr: 'Trap', bk: 'trap', w: 1.2, pid: 'drill', genre: 'trap', world: 'dark', flags: { dark: 1 }, bpm: [130, 152], modes: ['minor', 'phrygian', 'harmonic'], dna: { sn: [8], hb: 2, rollBase: .22 }, ax: { dark: .7, aggr: .65, dens: .55, tempo: .55 } },
-    darktrap: { ru: 'dark trap', fr: 'Dark', bk: 'trap', w: 1.2, pid: 'darkphonk', genre: 'trap', world: 'dark', flags: { dark: 1, b808: 1 }, bpm: [135, 150], modes: ['minor', 'phrygian'], b8: 'layer', dna: { sn: [8], hb: 2, rollBase: .26 }, ax: { dark: .95, aggr: .7, grit: .7, tempo: .55, dream: .1 } },
-    rage: { ru: 'rage', fr: 'Rage', bk: 'trap', w: 1.3, pid: 'rage', genre: 'rage', world: 'dark', flags: { dirty: 1, dark: 1, fast: 1, b808: 1 }, bpm: [140, 162], modes: ['minor', 'phrygian', 'harmonic', 'pentmin'], dist: { b8: ['fuzz', .4] }, ax: { aggr: 1, grit: .9, tempo: .75, dens: .7, dark: .55 } },
-    plugg: { ru: 'plugg', fr: 'Plugg', bk: 'rap', w: 1, pid: 'plugg', genre: 'plugg', world: 'mid', flags: {}, bpm: [135, 160], modes: ['minor', 'dorian', 'pentmaj', 'lydian'], ax: { dream: .55, dens: .45, aggr: .3, tempo: .62, space: .65 } },
-    pluggnb: { ru: 'pluggnb', fr: 'Plugg', bk: 'nb', w: .9, pid: 'plugg', genre: 'plugg', world: 'mid', flags: { soft: 1 }, bpm: [120, 145], modes: ['dorian', 'major', 'lydian', 'minor'], dna: { sn: [8], hb: 4, rollBase: .1 }, swing: .12, ax: { dream: .8, space: .85, aggr: .15, dens: .35, tempo: .38, warm: .6, dark: .25 } },
-    drilluk: { ru: 'UK drill', fr: 'Drill', bk: 'uk', w: 1.2, pid: 'drill', genre: 'drill', world: 'dark', flags: { dark: 1, b808: 1 }, bpm: [138, 146], modes: ['minor', 'phrygian', 'harmonic'], b8: 'sample', bass: { style: 'drill', glP: .92, rlP: .6 },
+    trap: { ru: 'trap', fr: 'Trap', bk: 'trap', br: .6, w: 1.2, pid: 'drill', genre: 'trap', world: 'dark', flags: { dark: 1 }, bpm: [130, 152], modes: ['minor', 'phrygian', 'harmonic'], dna: { sn: [8], hb: 2, rollBase: .22 }, ax: { dark: .7, aggr: .65, dens: .55, tempo: .55 } },
+    darktrap: { ru: 'dark trap', fr: 'Dark', bk: 'trap', br: .5, w: 1.2, pid: 'darkphonk', genre: 'trap', world: 'dark', flags: { dark: 1, b808: 1 }, bpm: [135, 150], modes: ['minor', 'phrygian'], b8: 'layer', dna: { sn: [8], hb: 2, rollBase: .26 }, ax: { dark: .95, aggr: .7, grit: .7, tempo: .55, dream: .1 } },
+    rage: { ru: 'rage', fr: 'Rage', bk: 'trap', br: .75, w: 1.3, pid: 'rage', genre: 'rage', world: 'dark', flags: { dirty: 1, dark: 1, fast: 1, b808: 1 }, bpm: [140, 162], modes: ['minor', 'phrygian', 'harmonic', 'pentmin'], dist: { b8: ['fuzz', .4] }, ax: { aggr: 1, grit: .9, tempo: .75, dens: .7, dark: .55 } },
+    plugg: { ru: 'plugg', fr: 'Plugg', bk: 'rap', br: .65, w: 1, pid: 'plugg', genre: 'plugg', world: 'mid', flags: {}, bpm: [135, 160], modes: ['minor', 'dorian', 'pentmaj', 'lydian'], ax: { dream: .55, dens: .45, aggr: .3, tempo: .62, space: .65 } },
+    pluggnb: { ru: 'pluggnb', fr: 'Plugg', bk: 'nb', br: .55, w: .9, pid: 'plugg', genre: 'plugg', world: 'mid', flags: { soft: 1 }, bpm: [120, 145], modes: ['dorian', 'major', 'lydian', 'minor'], dna: { sn: [8], hb: 4, rollBase: .1 }, swing: .12, ax: { dream: .8, space: .85, aggr: .15, dens: .35, tempo: .38, warm: .6, dark: .25 } },
+    drilluk: { ru: 'UK drill', fr: 'Drill', bk: 'uk', br: .55, w: 1.2, pid: 'drill', genre: 'drill', world: 'dark', flags: { dark: 1, b808: 1 }, bpm: [138, 146], modes: ['minor', 'phrygian', 'harmonic'], b8: 'sample', bass: { style: 'drill', glP: .92, rlP: .6 },
       dna: { kA: [0, 6, 10, 13], kB: [0, 6, 9, 13], sn: [8], hb: 2, four: 0, off: false, kroll: false, hatSkip: .15, ghostP: .3, rollBase: .2, pass808: true }, dist: { b8: ['tube', .35] }, ax: { dark: .85, aggr: .65, grit: .55, dens: .5, tempo: .6, swing: .1 } },
-    drillny: { ru: 'NY drill', fr: 'Drill', bk: 'ny', w: 1, pid: 'drill', genre: 'drill', world: 'dark', flags: { dark: 1, b808: 1, fast: 1 }, bpm: [142, 152], modes: ['minor', 'phrygian', 'dorian'], b8: 'layer', bass: { style: 'drill', glP: .7, ocP: .2 },
+    drillny: { ru: 'NY drill', fr: 'Drill', bk: 'ny', br: .6, w: 1, pid: 'drill', genre: 'drill', world: 'dark', flags: { dark: 1, b808: 1, fast: 1 }, bpm: [142, 152], modes: ['minor', 'phrygian', 'dorian'], b8: 'layer', bass: { style: 'drill', glP: .7, ocP: .2 },
       dna: { kA: [0, 3, 6, 10], kB: [0, 3, 6, 10, 14], sn: [8], hb: 4, four: 0, off: false, kroll: false, hatSkip: .1, ghostP: .25, rollBase: .3, rollK: ['t8', 't16', 't8'] }, ax: { dark: .75, aggr: .8, grit: .6, dens: .6, tempo: .65 } },
-    digicore: { ru: 'digicore', fr: 'Digi', bk: 'core', w: 1, pid: 'glitchcore', world: 'mid', flags: { bright: 1, crush: 1, fast: 1 }, bpm: [150, 180], modes: ['major', 'lydian', 'pentmaj', 'mixolydian'], inst: { L: 'hypL', C: 'hypC', A: 'hypA' }, dist: { mc: ['crushn', .35] }, ax: { dream: .65, glitch: .65, tempo: .85, dens: .8, dark: .1, aggr: .5 } },
-    jersey: { ru: 'jersey club', fr: 'Jersey', bk: 'club', w: 1.5, pid: 'plugg', world: 'mid', flags: { bright: 1 }, bpm: [132, 140], modes: ['minor', 'dorian', 'pentmin', 'major'], inst: { L: 'jrkL' }, b8: 'layer', b8drive: 1.4, bass: { style: 'pulse', glP: .1 },
+    digicore: { ru: 'digicore', fr: 'Digi', bk: 'core', br: .9, w: 1, pid: 'glitchcore', world: 'mid', flags: { bright: 1, crush: 1, fast: 1 }, bpm: [150, 180], modes: ['major', 'lydian', 'pentmaj', 'mixolydian'], inst: { L: 'hypL', C: 'hypC', A: 'hypA' }, dist: { mc: ['crushn', .35] }, ax: { dream: .65, glitch: .65, tempo: .85, dens: .8, dark: .1, aggr: .5 } },
+    jersey: { ru: 'jersey club', fr: 'Jersey', bk: 'club', br: .8, w: 1.5, pid: 'plugg', world: 'mid', flags: { bright: 1 }, bpm: [132, 140], modes: ['minor', 'dorian', 'pentmin', 'major'], inst: { L: 'jrkL' }, b8: 'layer', b8drive: 1.4, bass: { style: 'pulse', glP: .1 },
       dna: { kA: [0, 2, 4, 8, 10, 12], kB: [0, 2, 4, 8, 10, 12, 14], sn: [4, 12], hb: 4, four: 0, off: false, kroll: false, hatSkip: .22, rollBase: .06, ghostP: .3, snExtra: .55, percP: .6 }, swing: .08, ax: { dark: .3, aggr: .6, dream: .3, dens: .55, tempo: .6, swing: .3, grit: .4 } },
-    lofi: { ru: 'lofi', fr: 'Lofi', bk: 'chill', w: 1, pid: 'lofi', genre: 'lofi', world: 'mid', flags: { soft: 1, lofiw: 1 }, bpm: [68, 92], modes: ['dorian', 'minor', 'major', 'pentmaj'], ax: { warm: .9, swing: .8, aggr: .08, dens: .3, tempo: .1 } },
-    wave: { ru: 'wave', fr: 'Wave', bk: 'wave', w: 1, pid: 'hyperpop', world: 'mid', flags: { bright: 1 }, bpm: [135, 155], modes: ['minor', 'dorian', 'lydian'], inst: { L: 'swL', A: 'swA', P: 'swP' }, dna: { sn: [8], hb: 2, rollBase: .12 }, ax: { dream: .75, space: .75, aggr: .4, dens: .5, tempo: .6, dark: .2 } },
-    glitchcore: { ru: 'glitchcore', fr: 'Glitch', bk: 'core', w: 1, pid: 'glitchcore', genre: 'rage', world: 'mid', flags: { glitchc: 1, crush: 1, bright: 1, fast: 1 }, bpm: [150, 175], modes: ['minor', 'harmonic', 'phrygdom', 'lydian'], xw: { gate: 2, freeze: 1.2 }, ax: { glitch: 1, dens: .85, tempo: .85, aggr: .75 } },
-    dnb: { ru: 'drum and bass', fr: 'Drum', bk: 'step', w: 1, pid: 'dnb', world: 'mid', flags: { brkg: 1, dnb: 1 }, bpm: [168, 178], modes: ['minor', 'dorian', 'phrygian'], dna: { sn: [4, 12], hb: 2, ghostP: .3 }, ax: { dens: .85, tempo: .9, aggr: .55, dark: .4, warm: .3 } },
-    jungle: { ru: 'jungle', fr: 'Jungle', bk: 'step', w: 1, pid: 'dnb', world: 'mid', flags: { brkg: 1, dnb: 1 }, bpm: [155, 168], modes: ['minor', 'dorian', 'phrygian', 'melmin'], dna: { sn: [4, 12], hb: 2, ghostP: .55, snExtra: .55, rollBase: .2 }, ax: { dens: .9, tempo: .8, aggr: .6, dark: .45, warm: .35 } },
-    hardstyle: { ru: 'hardstyle', fr: 'Hard', bk: 'style', w: .9, pid: 'jump', world: 'dark', flags: { jump: 1, fast: 1 }, jflav: 'hard', bpm: [145, 155], modes: ['minor', 'phrygian', 'harmonic'] },
-    jumpstyle: { ru: 'jumpstyle', fr: 'Jump', bk: 'style', w: .9, pid: 'jump', world: 'dark', flags: { jump: 1, fast: 1 }, jflav: 'jump', bpm: [141, 150], modes: ['minor', 'phrygian', 'harmonic', 'phrygdom'] },
-    ambient: { ru: 'ambient', fr: 'Ambient', bk: 'drift', w: .7, pid: 'ambient', world: 'mid', flags: { amb: 1, clean: 1 }, bpm: [60, 84], modes: ['major', 'lydian', 'dorian', 'pentmaj'], ax: { dream: 1, space: 1, aggr: 0, dens: .1, tempo: .08 } } };
+    lofi: { ru: 'lofi', fr: 'Lofi', bk: 'chill', br: .35, w: 1, pid: 'lofi', genre: 'lofi', world: 'mid', flags: { soft: 1, lofiw: 1 }, bpm: [68, 92], modes: ['dorian', 'minor', 'major', 'pentmaj'], ax: { warm: .9, swing: .8, aggr: .08, dens: .3, tempo: .1 } },
+    wave: { ru: 'wave', fr: 'Wave', bk: 'wave', br: .7, w: 1, pid: 'hyperpop', world: 'mid', flags: { bright: 1 }, bpm: [135, 155], modes: ['minor', 'dorian', 'lydian'], inst: { L: 'swL', A: 'swA', P: 'swP' }, dna: { sn: [8], hb: 2, rollBase: .12 }, ax: { dream: .75, space: .75, aggr: .4, dens: .5, tempo: .6, dark: .2 } },
+    glitchcore: { ru: 'glitchcore', fr: 'Glitch', bk: 'core', br: .85, w: 1, pid: 'glitchcore', genre: 'rage', world: 'mid', flags: { glitchc: 1, crush: 1, bright: 1, fast: 1 }, bpm: [150, 175], modes: ['minor', 'harmonic', 'phrygdom', 'lydian'], xw: { gate: 2, freeze: 1.2 }, ax: { glitch: 1, dens: .85, tempo: .85, aggr: .75 } },
+    dnb: { ru: 'drum and bass', fr: 'Drum', bk: 'step', br: .75, w: 1, pid: 'dnb', world: 'mid', flags: { brkg: 1, dnb: 1 }, bpm: [168, 178], modes: ['minor', 'dorian', 'phrygian'], dna: { sn: [4, 12], hb: 2, ghostP: .3 }, ax: { dens: .85, tempo: .9, aggr: .55, dark: .4, warm: .3 } },
+    jungle: { ru: 'jungle', fr: 'Jungle', bk: 'step', br: .7, w: 1, pid: 'dnb', world: 'mid', flags: { brkg: 1, dnb: 1 }, bpm: [155, 168], modes: ['minor', 'dorian', 'phrygian', 'melmin'], dna: { sn: [4, 12], hb: 2, ghostP: .55, snExtra: .55, rollBase: .2 }, ax: { dens: .9, tempo: .8, aggr: .6, dark: .45, warm: .35 } },
+    hardstyle: { ru: 'hardstyle', fr: 'Hard', bk: 'style', br: .8, w: .9, pid: 'jump', world: 'dark', flags: { jump: 1, fast: 1 }, jflav: 'hard', bpm: [145, 155], modes: ['minor', 'phrygian', 'harmonic'] },
+    jumpstyle: { ru: 'jumpstyle', fr: 'Jump', bk: 'style', br: .8, w: .9, pid: 'jump', world: 'dark', flags: { jump: 1, fast: 1 }, jflav: 'jump', bpm: [141, 150], modes: ['minor', 'phrygian', 'harmonic', 'phrygdom'] },
+    ambient: { ru: 'ambient', fr: 'Ambient', bk: 'drift', br: .45, w: .7, pid: 'ambient', world: 'mid', flags: { amb: 1, clean: 1 }, bpm: [60, 84], modes: ['major', 'lydian', 'dorian', 'pentmaj'], ax: { dream: 1, space: 1, aggr: 0, dens: .1, tempo: .08 } } };
   const GEN_KEEP = ['den', 'dist', 'xw', 'bass', 'ax', 'flags', 'syn', 'inst', 'dna'], GEN_R = {}, GEN_IDS = [];
   for (const id of Object.keys(Object.assign({}, GEN_BASE, GEN_DEF))) {
     const r = GEN_DEF[id] || GEN_BASE[id], b = r.aes ? AES[r.aes] : null, o = Object.assign({}, b || {}, r); delete o.re;
@@ -9820,6 +9821,7 @@ shine,сияние,glow,свечение,laser,лазер,prism,призма,cry
     if (rec.dna && rec.dna.hb === 8) rec.dna.hb = 4;
     const used = new Set((H || []).slice(-10).map((h) => h && h.hy).filter(Boolean)); let nm = genNice(dom.fr) + '-' + others[0].bk;
     if (used.has(nm) && others[1]) nm = genNice(others[1].fr) + '-' + dom.bk; if (used.has(nm)) nm = genNice(dom.fr) + '-' + others[0].bk + '-' + genNice(R() < .5 ? (others[1] || others[0]).fr : 'x').toLowerCase().replace(/^x$/, 'mix');
+    rec.br = clampv(all.reduce((t, r, i) => t + wt[i] * (r.br == null ? .6 : r.br), 0), .3, 1);
     rec.ru = nm; rec.id = 'hy'; delete rec.w; return { id: dom.id, ru: nm, name: nm, hy: others.map((o) => o.id), rec };
   }
   function genPick(seed, H, choice) {   /* → GR {id, ru, name, hy, rec}; choice: 'auto' | 'new' | id жанра. Детерминированно от сида и истории */
@@ -10462,10 +10464,10 @@ shine,сияние,glow,свечение,laser,лазер,prism,призма,cry
   }
   function trimName(nm) { const p = cloneP(nm); let k = 1; for (let i = 2; i < p.L.length; i++) if (p.L[i].g < p.L[k].g) k = i; p.L.splice(k, 1); return regPreset(p); }
   function repairGenome(G) {   /* ограничения когерентности: яркость тембров рядом, слои ≤13 (запас на октавный слой хука), плотность ритма, коллизии пэда и 808; нарушивший ген правится на месте */
-    const rep = [], br = (n) => instBr(PRE[n]), main = ['lead', 'counter', 'arp', 'stab'].filter((k) => G[k] && !(PRE[G[k]] && PRE[G[k]].ik)), tgt = 1.4 + 1.2 * (1 - G.v[DI.dark]) + .25 * G.v[DI.aggr] + (G.palBias || 0);   /* v59: яркость инструментов подстраивается под яркость палитры ударных */
-    for (let it = 0; it < 3; it++) {
+    const rep = [], br = (n) => instBr(PRE[n]), main = ['lead', 'counter', 'arp', 'stab'].filter((k) => G[k] && !(PRE[G[k]] && PRE[G[k]].ik)), tgt = 1.4 + 1.2 * (1 - G.v[DI.dark]) + .25 * G.v[DI.aggr] + (G.palBias || 0) + (G.gbr != null ? .35 + 1.1 * (G.gbr - .5) : 0);   /* v59: яркость инструментов подстраивается под яркость палитры ударных; v61: у жанров цель сдвигается к br рецепта (тёмная палитра больше не тянет тембры вниз) */
+    for (let it = 0; it < (window.TS_NOPULL ? 0 : 3); it++) {
       const bs = main.map((k) => br(G[k])), mean = bs.reduce((a, b) => a + b, 0) / bs.length; let fixed = true;
-      main.forEach((k, i) => { if (Math.abs(bs[i] - mean) > .85 || Math.abs(bs[i] - tgt) > 1.7) { const want = clampv((mean + tgt) / 2 + (i % 2 ? .1 : -.1), .9, 2.6); G[k] = retune(G[k], want); rep.push('яркость ' + k); fixed = false; } });
+      main.forEach((k, i) => { if (Math.abs(bs[i] - mean) > .85 || Math.abs(bs[i] - tgt) > 1.7) { const want = clampv((mean + tgt) / 2 + (i % 2 ? .1 : -.1), .9, G.gbr != null ? 3 : 2.6); G[k] = retune(G[k], want); rep.push('яркость ' + k); fixed = false; } });
       if (fixed) break;
     }
     if (G.leadH !== G.lead && !PRE[G.leadH].ik && Math.abs(br(G.lead) - br(G.leadH)) > 1.2) { G.leadH = retune(G.leadH, br(G.lead)); rep.push('хук'); }
@@ -10507,7 +10509,7 @@ shine,сияние,glow,свечение,laser,лазер,prism,призма,cry
     const dm = (nm0, role, p0) => (PRE[nm0] && PRE[nm0].ik) || P.amb || (G.jmp && role !== 'P') ? nm0 : (RG() < p0 ? donorMix(RG, nm0, role, prof, ctx, seed * 13 + role.charCodeAt(0)) : nm0);
     if (!(G.accent || '').startsWith('C')) G.counter = dm(G.counter, 'C', .4); const l0 = G.lead; G.lead = dm(G.lead, 'L', .5); G.leadH = G.leadH === l0 ? G.lead : dm(G.leadH, 'L', .4); if (G.stab && !(G.accent || '').startsWith('S')) G.stab = dm(G.stab, 'S', .4);
     const S0 = { prof, vec: v, seed, jmp: G.jmp }; G.pal = pickPalette(RG, S0, P, prof.g); G.wild = S0.wild; G.av = av || null;   /* v59: палитра ударных выбирается ДО ремонта (RG не используется в repairGenome → поток прежний) */
-    const cf = cohFix(G, ctx, v, seed), pc = palCt(G.pal); G.palBias = pc ? clampv(.4 * Math.log2(2800 / pc), -.5, .5) : 0; repairGenome(G); G.coh = { fixed: cf, palCt: Math.round(pc), bias: r2(G.palBias) }; return G;
+    const cf = cohFix(G, ctx, v, seed), pc = palCt(G.pal); G.palBias = pc ? clampv(.4 * Math.log2(2800 / pc), -.5, .5) : 0; G.gbr = P.gen && P.gen.rec && P.gen.rec.br != null ? P.gen.rec.br : null; repairGenome(G); G.coh = { fixed: cf, palCt: Math.round(pc), bias: r2(G.palBias) }; return G;
   }
   /* ---------- план трека: геном → параметры плана. Попытки t=0.. пока геном не отличается от истории (spec.tr фиксирует попытку для повтора seed N) ---------- */
   function plan(P, seed, ev) {
@@ -11951,23 +11953,57 @@ shine,сияние,glow,свечение,laser,лазер,prism,призма,cry
     for (let i = 0; i < N; i++) { const t = i / SR; while (si < secs.length - 1 && t >= secs[si].t1) { si++; cur = dbg(adj[si]); } if (t >= secs[secs.length - 1].t1) cur = dbg(adj[adj.length - 1]); sm += (cur - sm) * .0007; L[i] *= sm; R[i] *= sm; }
     return adj;
   }
+  /* ---------- v61: яркость мастера жанровых треков (S.brt): тональный баланс к цели рецепта, ширина верхов, мягкий клиппер перед лимитером ---------- */
+  function bandDb(m, lo, hi) {   /* энергия полосы (4-й порядок на краях), дБ */
+    let x = m; if (lo) { const q = biq('hp', lo, .7071, 0); x = runBq(runBq(x, q), q); } if (hi) { const q = biq('lp', hi, .7071, 0); x = x === m ? runBq(m, q) : runBq(x, q, x); x = runBq(x, q, x); }
+    let a = 0; const n = x.length; for (let i = 0; i < n; i += 2) a += x[i] * x[i]; return 10 * Math.log10(a / (n / 2) + 1e-12);
+  }
+  function toneFinish(L, R, S) {   /* пресенс 2–5 кГц и воздух 8–16 кГц к цели жанра (дБ относительно 60–250 Гц), воздух добирает эксайтер, боковой сигнал выше 4 кГц сужается до моно-безопасного */
+    const N = L.length, br = S.brt.br, tP = -11.5 + 5 * br, tA = -19.5 + 6.5 * br, rep = S.brt.rep, mid = () => { const m = new Float32Array(N); for (let i = 0; i < N; i++) m[i] = (L[i] + R[i]) * .5; return m; };
+    const meas = () => { const m = mid(), b = bandDb(m, 60, 250); return { p: bandDb(m, 2000, 5000) - b, a: bandDb(m, 8000, 16000) - b }; };
+    let m0 = meas(); rep.before = { p: +m0.p.toFixed(1), a: +m0.a.toFixed(1) }; rep.target = { p: +tP.toFixed(1), a: +tA.toFixed(1) }; let cur = m0;
+    for (let it = 0; it < 2; it++) {
+      const gP = clampv((tP - cur.p) * (it ? .8 : .9), -2, 5.5), gA = clampv((tA - cur.a) * (it ? .8 : .9), -2, 7), qs = [];
+      if (Math.abs(gP) > .4) qs.push(biq('pk', 3400, .7, gP)); if (Math.abs(gA) > .4) qs.push(biq('hs', 9000, .7, gA));
+      for (const q of qs) { runBq(L, q, L); runBq(R, q, R); } rep['g' + it] = [+gP.toFixed(1), +gA.toFixed(1)]; if (!qs.length) break; cur = meas();
+    }
+    const short = tA - cur.a;   /* воздуха всё ещё не хватает: параллельный эксайтер (нелинейный остаток от 6 кГц+) */
+    if (short > 1.5) { const amt = clampv((short - 1.5) / 7, 0, .45), hq = biq('hp', 6000, .7071, 0); for (const X of [L, R]) { const h = runBq(X, hq); let r = 0; for (let i = 0; i < N; i += 4) r += h[i] * h[i]; r = Math.sqrt(r / (N / 4)) * 2.2 + 1e-5; for (let i = 0; i < N; i++) X[i] += amt * (sat(h[i] / r) * r - h[i]); } rep.exc = +amt.toFixed(2); cur = meas(); }
+    rep.after = { p: +cur.p.toFixed(1), a: +cur.a.toFixed(1) };
+    const sd = new Float32Array(N), md = new Float32Array(N); for (let i = 0; i < N; i++) { sd[i] = (L[i] - R[i]) * .5; md[i] = (L[i] + R[i]) * .5; }
+    const hq3 = biq('hp', 3000, .7071, 0), sh = runBq(sd, hq3), mh = runBq(md, hq3); let es = 0, em = 0; for (let i = 0; i < N; i += 3) { es += sh[i] * sh[i]; em += mh[i] * mh[i]; }
+    const sw = 10 * Math.log10(es / (em + 1e-12) + 1e-12), cut = clampv((sw + 8) * 1.1, 0, 6.5); rep.sideHF = [+sw.toFixed(1), +cut.toFixed(1)];
+    if (cut > .5) { const q = biq('hs', 4000, .7071, -cut); const s2 = runBq(sd, q); for (let i = 0; i < N; i++) { const d = s2[i] - sd[i]; L[i] += d; R[i] -= d; } }
+  }
+  function softClip(L, R, ceil) {   /* мгновенный мягкий клиппер по пику пары каналов: срезает редкие пики (снейр/хэт/кик) до лимитера, чтобы лимитер не приседал на всю смесь */
+    const kn = ceil * .6, c = ceil * 1.1, w = c - kn; for (let i = 0; i < L.length; i++) { const a = Math.max(Math.abs(L[i]), Math.abs(R[i])); if (a > kn) { const g = (kn + w * Math.tanh((a - kn) / w)) / a; L[i] *= g; R[i] *= g; } }
+  }
   function master(L, R, S, target, ceilDb, secs) {
     const N = L.length, hpq = biq('hp', 28, .7071, 0), info0 = {}, dt = S.dtame == null ? 1 : S.dtame; runBq(L, hpq, L); runBq(R, hpq, R);
+    const TP = (n) => { if (S.tapM) S.tapM.push([n, L.slice(), R.slice()]); }; TP('m0_in');
+    const MX = S.mx || {}; if (MX.nodirt) S.dirt = 0;
     const drive = 1 + S.dirt * .9 * dt, nd = sat(drive), cm = clampv((.07 + S.dirt * .1) * dt + (S.fx.crush || 0), .04, .26), q = 1 << 10;   /* грязь ДО замера громкости */
     let hL = 0, hR = 0, l1 = 0, l2 = 0, r1 = 0, r2 = 0; const lk = 1 - Math.exp(-TAU * 7000 / SR);   /* биткраш: копия с пониженной частотой дискретизации, срезанная ФНЧ, чтобы зеркала не давали межвыборочных пиков */
     for (let i = 0; i < N; i++) { const a = sat(L[i] * drive) / nd, b = sat(R[i] * drive) / nd; if ((i & 1) === 0) { hL = Math.round(a * q) / q; hR = Math.round(b * q) / q; } l1 += lk * (hL - l1); l2 += lk * (l1 - l2); r1 += lk * (hR - r1); r2 += lk * (r1 - r2); L[i] = a * (1 - cm) + l2 * cm; R[i] = b * (1 - cm) + r2 * cm; }
-    if (S.mcol) { const c = S.mcol; if (c[0] === 'cass') { distMatch('tape', c[1] * dt, L, R, .85, .4); if (!S.noise) addHiss(L, R, -46, S.seed); } else distMatch(c[0], c[1] * dt, L, R, .8 * Math.min(1, dt + .2), .2, { split: 110, pres: .8, exc: .8 }); }   /* v6: цвет мастера по профилю (до замера громкости) */
+    TP('m1_dirt');
+    if (S.mcol && !MX.nocol) { const c = S.mcol; if (c[0] === 'cass') { distMatch('tape', c[1] * dt, L, R, .85, .4); if (!S.noise) addHiss(L, R, -46, S.seed); } else distMatch(c[0], c[1] * dt, L, R, .8 * Math.min(1, dt + .2), .2, { split: 110, pres: .8, exc: .8 }); }   /* v6: цвет мастера по профилю (до замера громкости) */
+    TP('m2_color');
     if (S.noise) addHiss(L, R, -34, S.seed);
     if (S.prof.bright || S.bw1 || !S.clean) { const q = biq('hs', 5500, .7071, (S.prof.bright || 0) + (S.bw1 ? 2.2 : 0) + (S.clean ? 0 : 3.2 * S.dk * clampv(hfkOf(S.prof), .3, 1.3))); runBq(L, q, L); runBq(R, q, R); }   /* цвет мастера профиля: яркость */
     if (S.aes && S.aes.chip) { const q1 = biq('lp', 9500, .54, 0), q2 = biq('lp', 9500, 1.31, 0); for (const X of [L, R]) { runBq(X, q1, X); runBq(X, q2, X); } }   /* v56 чип: «частота дискретизации приставки» — ФНЧ 4-го порядка 9,5 кГц, зеркал выше 12 кГц почти нет */
+    TP('m3_shelf');
+    if (S.brt && !MX.notone) { toneFinish(L, R, S); TP('m3b_tone'); }
     { const mq = biq('pk', 300, .8, -(S.mastMud == null ? 1.5 : S.mastMud)); runBq(L, mq, L); runBq(R, mq, R);   /* v17: чистка «каши» 200–400 Гц */
       const lq = biq('lp', 120, .7071, 0), sd = new Float32Array(N); for (let i = 0; i < N; i++) sd[i] = (L[i] - R[i]) * .5; const sl = runBq(runBq(sd, lq), lq); for (let i = 0; i < N; i++) { L[i] -= sl[i]; R[i] += sl[i]; } }   /* бас моно <120 Гц */
+    TP('m4_mudmono');
     let env = 0; const thr = .3, ra = S.mastRatio || 1.8, kdb = 8, at = Math.exp(-1 / (SR * .03)), rl = Math.exp(-1 / (SR * .25)), rt = 1 / ra - 1;   /* v17: компрессор-склейка 1,8:1, медленный (атака 30 мс, релиз 250 мс), мягкое колено 8 дБ */
-    for (let i = 0; i < N; i++) { const a = Math.max(Math.abs(L[i]), Math.abs(R[i])); env = a > env ? at * env + (1 - at) * a : rl * env + (1 - rl) * a; const xd = 20 * Math.log10(env / thr + 1e-9); let gd = 0; if (xd > kdb / 2) gd = rt * xd; else if (xd > -kdb / 2) gd = rt * (xd + kdb / 2) * (xd + kdb / 2) / (2 * kdb); if (gd) { const gn = dbg(gd); L[i] *= gn; R[i] *= gn; } }
-    for (let i = 0; i < N; i++) { const a = Math.max(Math.abs(L[i]), Math.abs(R[i])); env = a > env ? at * env + (1 - at) * a : rl * env + (1 - rl) * a; if (env > thr) { const gn = Math.pow(env / thr, 1 / 3 - 1); L[i] *= gn; R[i] *= gn; } }
+    if (!MX.nocomp1) for (let i = 0; i < N; i++) { const a = Math.max(Math.abs(L[i]), Math.abs(R[i])); env = a > env ? at * env + (1 - at) * a : rl * env + (1 - rl) * a; const xd = 20 * Math.log10(env / thr + 1e-9); let gd = 0; if (xd > kdb / 2) gd = rt * xd; else if (xd > -kdb / 2) gd = rt * (xd + kdb / 2) * (xd + kdb / 2) / (2 * kdb); if (gd) { const gn = dbg(gd); L[i] *= gn; R[i] *= gn; } }
+    if (!MX.nocomp2) for (let i = 0; i < N; i++) { const a = Math.max(Math.abs(L[i]), Math.abs(R[i])); env = a > env ? at * env + (1 - at) * a : rl * env + (1 - rl) * a; if (env > thr) { const gn = Math.pow(env / thr, 1 / 3 - 1); L[i] *= gn; R[i] *= gn; } }
+    TP('m5_comp');
     if (secs) info0.secAdj = secShape(L, R, secs, secs.map((c) => c.db), .85, 5, !!S.loopSeam).map((a) => +a.toFixed(1));
     const ceil = dbg(ceilDb - .6), cL = L.slice(), cR = R.slice(), info = { secAdj: info0.secAdj }; let gain = dbg(target - lufs(L, R));
-    for (let it = 0; it < 4; it++) { for (let i = 0; i < N; i++) { L[i] = cL[i] * gain; R[i] = cR[i] * gain; } limiter(L, R, ceil); const m = lufs(L, R); info.lufs = m; if (Math.abs(m - target) < .35) break; gain *= dbg(target - m); }
+    for (let it = 0; it < 4; it++) { for (let i = 0; i < N; i++) { L[i] = cL[i] * gain; R[i] = cR[i] * gain; } if (S.brt && !MX.noclip) softClip(L, R, ceil); limiter(L, R, ceil); const m = lufs(L, R); info.lufs = m; if (Math.abs(m - target) < .35) break; gain *= dbg(target - m); }
+    TP('m6_final');
     let pk = 0; for (let i = 0; i < N; i++) { const a = Math.max(Math.abs(L[i]), Math.abs(R[i])); if (a > pk) pk = a; } info.peak = 20 * Math.log10(pk + 1e-9); info.tp = 20 * Math.log10(truePeak(L, R) + 1e-9); return info;
   }
 
@@ -12955,12 +12991,13 @@ shine,сияние,glow,свечение,laser,лазер,prism,призма,cry
     const UBX = opts.ub === false || UBO ? null : await ubPrep(S, E, seed).catch(() => null); if (UBX) { UBX.lvlName = opts.ubl === 'low' || opts.ubl === 'high' ? opts.ubl : 'norm'; UBX.lvl = UBX.lvlName === 'high' ? 2 : UBX.lvlName === 'low' ? 0 : 1; }   /* v29: «Мой банк» (если импортирован; иначе null — всё как раньше) */
     const dL = new Float32Array(N), dR = new Float32Array(N), mL = new Float32Array(N), mR = new Float32Array(N), bs = new Float32Array(N), snd = new Float32Array(N), dsn = new Float32Array(N), pL = new Float32Array(N), pR = new Float32Array(N);
     prog(.1, 'Барабаны…'); await tick();
-    const GAIN = { kick: .95, snare: .8, clap: .7, hat: .38, hat2: .36, ohat: .32, perc: .42, perc2: .42, crash: .5 }, kicks = [], kdL = opts.keepStems ? new Float32Array(N) : null, kdR = opts.keepStems ? new Float32Array(N) : null, kfl = [];
+    if (GR && opts.brt !== false) { const rb = GR.rec && GR.rec.br != null ? GR.rec.br : .6; S.brt = { br: rb, rep: {} }; }   /* v61: целевая яркость жанра (рецепт br) */
+    const GAIN = { kick: .95, snare: .8, clap: .7, hat: .38, hat2: .36, ohat: .32, perc: .42, perc2: .42, crash: .5 }, hk61 = S.brt ? 1.1 + .25 * S.brt.br : 1, kicks = [], kdL = opts.keepStems ? new Float32Array(N) : null, kdR = opts.keepStems ? new Float32Array(N) : null, kfl = [];
     const kTs = E.drums.filter((e) => e.id === 'kick').map((e) => e.t).sort((a, b) => a - b), kGap = (t) => { let lo = 0, hi = kTs.length; while (lo < hi) { const m = (lo + hi) >> 1; if (kTs[m] <= t + 1e-6) lo = m + 1; else hi = m; } return lo < kTs.length && kTs[lo] - t < (S.jmp ? .62 : .3) ? Math.floor((kTs[lo] - t) * SR) : 0; };   /* v32: кик монофонический — следующий кик в пределах 0,3 с (у джампа 0,62 с — длина сэмпла) «глушит» хвост предыдущего (хвосты не бьются по фазе) */
     const DKU = {}, used = new Set(), roleOf = (id) => (id === 'hat2' ? 'hat' : id === 'perc2' ? 'perc' : id === 'ohat' || id === 'clap' || id === 'crash' ? id : id);
     for (const e of E.drums) { if (e.id === 'brk') { if (kit.brk) { used.add('brk_00.ogg'); renderBrk(e, dL, dR, kit.brk, S); } continue; }
       const s = kit.by[e.f] || kit.fb[roleOf(e.id)] || (e.id === 'ohat' || e.id === 'clap' ? kit.fb.hat : null); if (!s) continue; used.add(s.f); { const rr = roleOf(e.id), u = (DKU[rr] || (DKU[rr] = {})); const sk0 = (KITC.by[s.f] && KITC.by[s.f].src) || '?'; u[sk0] = (u[sk0] || 0) + 1; if (e.ly) DKU.ly = (DKU.ly || 0) + 1; } if (e.id === 'kick') kicks.push(e.t);
-      const gn = (GAIN[e.id] || .4) * e.v; const kcp = e.id === 'kick' ? kGap(e.t) : 0; if (kdL && e.id === 'kick') kfl.push([e.t, e.f]); addHit(dL, dR, s.pcm, e.t, gn * (e.g || 1), e.r, e.p || 0, e.lp, kcp); if (kdL && e.id === 'kick') addHit(kdL, kdR, s.pcm, e.t, gn * (e.g || 1), e.r, e.p || 0, e.lp, kcp);
+      const gn = (GAIN[e.id] || .4) * e.v * (hk61 !== 1 && (e.id === 'hat' || e.id === 'hat2' || e.id === 'ohat' || e.id === 'crash') ? hk61 : 1); const kcp = e.id === 'kick' ? kGap(e.t) : 0; if (kdL && e.id === 'kick') kfl.push([e.t, e.f]); addHit(dL, dR, s.pcm, e.t, gn * (e.g || 1), e.r, e.p || 0, e.lp, kcp); if (kdL && e.id === 'kick') addHit(kdL, kdR, s.pcm, e.t, gn * (e.g || 1), e.r, e.p || 0, e.lp, kcp);
       if (e.ly) { const q = kit.by[e.ly.f]; if (q) { used.add(q.f); let ps = 1, lg = 0; if (e.id === 'kick') { const al = layAlign(s.pcm, q.pcm, e.r); ps = al.sg; lg = al.lag; } const tt = e.t + lg / SR, lcp = Math.min(Math.floor(e.ly.cap * SR), kcp || 1e9); addHit(dL, dR, q.pcm, tt, ps * gn * e.ly.v * (e.ly.g || 1), 1, e.p || 0, e.ly.lp, lcp); if (kdL && e.id === 'kick') addHit(kdL, kdR, q.pcm, tt, ps * gn * e.ly.v * (e.ly.g || 1), 1, e.p || 0, e.ly.lp, lcp); } } }
     prog(.2, '808…'); await tick(); if (S.b8 !== 'sample') render808(E.bass, bs, S, (S.b8 === 'layer' ? .55 : 1) * (S.bassG ? .45 : 1)); if (S.b8 !== 'synth') renderS808(E.bass, bs, S, kit.k808, S.b8 === 'layer' ? .8 : 1.05);
     const bty = S.bassL ? resolveTy(S.bassL) : null; for (const e of E.bl) { const x = synthSt(bty, mtof(e.m), e.d, e.v * pre(bty).lv, e, e.m); for (let i = 0; i < x[0].length && Math.floor(e.t * SR) + i < N; i++) bs[Math.floor(e.t * SR) + i] += (x[0][i] + x[1][i]) * .5; }
@@ -13007,17 +13044,19 @@ shine,сияние,glow,свечение,laser,лазер,prism,призма,cry
     try { window.TSVIZ && TSVIZ.hook(E, S); } catch (e) { }   /* TS-VIZ: события для визуала */
     { const hv = ['rage', 'darkphonk', 'glitchcore', 'jump'].includes(S.prof.id) || S.heavy, mt = opts.master;   /* v17: мастер — параметр: Мягко −11,5 / Норм −10,5 (rage и «тяжёлые» −11,5) / Громко −9,5; искажения на музыке мягче, особенно под голосом */
       S.dtame = (vx ? .6 : .85) * (hv ? .85 : 1); S.mastMud = hv ? 2.5 : 1.5; S.mastRatio = hv ? 2 : 1.7;
-      S.lufsT = opts.lufs != null ? opts.lufs : S.amb ? -13 : mt === 'soft' ? -11.5 : mt === 'loud' ? -9.5 : S.soft ? -11 : hv ? -11.5 : -10.5; }
+      S.lufsT = opts.lufs != null ? opts.lufs : S.amb ? -13 : mt === 'soft' ? -11.5 : mt === 'loud' ? -9.5 : S.soft ? -11 : hv ? -11.5 : -10.5; if (S.brt && opts.lufs == null && !S.amb && !mt) S.lufsT += 1.2; }
     if (S.bd) distMatch(S.bd[0], S.bd[1] * S.dtame, dL, dR, .7, .1, { split: 140, pres: .8, exc: .8 }); S.bbus = bassBus(bs, S);   /* v6: цвет шин ударных и 808 */
     if (opts.keepStems) window.TSL.lastBass = E.bass.map((e) => ({ t: e.t, d: e.d, m: e.m, v: e.v, leg: e.leg }));
     if (opts.keepStems) window.TSL.stems = { bs: bs.slice(), kicks: kicks.slice(), kk: kdL ? kdL.slice() : null, kf: kfl, SR };   /* тесты: стем 808 после ducking+искажений */
     S.sweepOn = !!(S.xw && S.xw.sweep && mkR(seed * 77 + 1)() < Math.min(.9, S.xw.sweep * .7)); if (S.sweepOn) busSweep(mL, mR, S);
     const rv = reverb(snd, N, S.fx, S.dark || S.vec[DI.warm] > .75); delayFx(dsn, N, S.spb / 4, mL, mR, S.fx.dfb, S.fx.dlv, .5, S.fx.dl[0], S.fx.dl[1]);
     prog(.75, 'Сведение…'); await tick();
+    if (S.brt) { const q1 = biq('pk', 320, .9, -2.2), q2 = biq('hp', 80, .7071, 0); for (const X of [mL, mR]) { runBq(X, q1, X); runBq(X, q2, X); } }   /* v61: музыкальная шина — чистка низкой середины (баланс по RMS иначе отдаёт «мутному» низу громкость, которой не хватает верхам) */
     const rms = (x) => { let a = 0; for (let i = 0; i < x.length; i += 3) a += x[i] * x[i]; return 10 * Math.log10(a / (x.length / 3) + 1e-12); }, stems = { drums: rms(dL), bass: rms(bs), music: rms(mL), verb: rms(rv[0]) };
-    const bal = (x, tg) => dbg(clampv(tg - rms(x), -9, 9)), gD = bal(dL, -15.5 + S.prof.bal[0]), gB = bal(bs, (S.heavy ? -14.5 : -16) + S.prof.bal[1] - (S.amb ? 4 : 0)), gM = bal(mL, -18.5 + S.prof.bal[2] + (UBX && UBX.used && UBX.layers.some((l) => l.role === 'mel') ? (UBX.mode === 'lead' ? 3.6 : 2.2) + (UBL[UBX.lvlName] || 0) * .4 : 0));   /* v30: с мелодией-лупом музыкальная шина получает +2…4 дБ к цели (иначе автобаланс «съедает» лупы) */   /* автобаланс шин: бит / 808 / музыка */
+    const bal = (x, tg) => dbg(clampv(tg - rms(x), -9, 9)), gD = bal(dL, -15.5 + S.prof.bal[0]), gB = bal(bs, (S.heavy ? -14.5 : -16) + S.prof.bal[1] - (S.amb ? 4 : 0) - (S.brt ? 1 : 0)), gM = bal(mL, -18.5 + S.prof.bal[2] + (UBX && UBX.used && UBX.layers.some((l) => l.role === 'mel') ? (UBX.mode === 'lead' ? 3.6 : 2.2) + (UBL[UBX.lvlName] || 0) * .4 : 0));   /* v30: с мелодией-лупом музыкальная шина получает +2…4 дБ к цели (иначе автобаланс «съедает» лупы) */   /* автобаланс шин: бит / 808 / музыка */
     stems.gain = [gD, gB, gM].map((g) => +(20 * Math.log10(g)).toFixed(1));
     const rv0 = rv[0], rv1 = rv[1];
+    if (opts.tap) window.TSL.tap = { SR, gains: [gD, gB, gM], drums: dL.slice(), music: mL.slice(), musicR: mR.slice(), bass: bs.slice(), verb: rv0.slice(), mM: [] };
     for (let i = 0; i < N; i++) { dL[i] = dL[i] * gD + (mL[i] + rv0[i] * 1.2 * S.fx.lv) * gM + bs[i] * gB; dR[i] = dR[i] * gD + (mR[i] + rv1[i] * 1.2 * S.fx.lv) * gM + bs[i] * gB; }
     if (vx && opts.keepStems) {   /* тесты: шина, к которой присоединяется голос (моно, до мастера) и энергия ревер-хвоста ТОЛЬКО от голоса */
       const mx = new Float32Array(N); for (let i = 0; i < N; i++) mx[i] = (dL[i] + dR[i]) * .5; const rvv = reverb(vx.sv, N, S.fx, S.dark || S.vec[DI.warm] > .75); let ew = 0, ed = 0; for (let i = 0; i < N; i++) { const w = (rvv[0][i] + rvv[1][i]) * .5 * 1.2 * S.fx.lv * gM, d = (vx.L[i] + vx.R[i]) * .5 * gM; ew += w * w; ed += d * d; }
@@ -13044,7 +13083,10 @@ shine,сияние,glow,свечение,laser,лазер,prism,призма,cry
     prog(.8, 'Сведение…'); await tick();
     prog(.82, 'Мастер…'); await tick();
     if (S.ref && S.ref.spectrum && S.ref.spectrum.bands && opts.refTone !== false) { try { S.ref.tone = refTone(S, L, Rr); } catch (e) { S.ref.tone = { err: String(e) }; } }
+    if (opts.tap) { S.tapM = []; window.TSL.tap.pre = [L.slice(), Rr.slice()]; }
+    S.mx = opts.mx || null;
     const mi = master(L, Rr, S, S.lufsT, -.5, EAg ? E.secs.map((c) => Object.assign({}, c, { t0: c.t0 + P0 / SR, t1: c.t1 + P0 / SR })) : E.secs); if (EAg) { L = L.slice(P0); Rr = Rr.slice(P0); }
+    if (opts.tap) window.TSL.tap.mM = S.tapM;
     if (S.ref && S.ref.mono > .02) { const w = S.ref.mono; for (let i = 0; i < L.length; i++) { const mm = (L[i] + Rr[i]) * .5; L[i] += (mm - L[i]) * w; Rr[i] += (mm - Rr[i]) * w; } }
     prog(1, 'Готово');
     const instM = { lead: S.lead, hook: S.leadH, hook2: S.leadH2, brk: S.leadB, counter: S.counter, arp: S.arp, pad: S.pad, bass: S.bassL || '-', stab: S.stab || '-' }, inst = {}; for (const k of Object.keys(instM)) inst[k] = rootOf(instM[k]); delete inst.hook2;
@@ -13073,6 +13115,7 @@ shine,сияние,glow,свечение,laser,лазер,prism,призма,cry
     info.nl = P.nl ? { no: P.nl.no, more: P.nl.more, less: P.nl.less, dens: P.nl.dens, bpm: P.nl.bpm, bpmMul: P.nl.bpmMul || null, bpmR: P.nl.bpmR, ax: P.nl.ax, found: P.nl.found.map((f) => ({ kind: f.kind, key: f.key, text: f.text })), applied: S.nlNote || [] } : null;   /* v38 */
     try { const ex = nlExplain(P, S, info); info.und = ex.lines; info.hints = ex.hints; info.ai = nlAiPrompt(P, S, info); } catch (e) { info.und = []; info.hints = []; info.ai = null; console.error(e); }
     if (S.ref) info.ref = { h: S.ref.h, k: S.ref.k, bpm: S.ref.bpm, nbars: S.ref.nbars, mono: +S.ref.mono.toFixed(2), tone: S.ref.tone || null, took: ['k', 's', 'h', 'p', 'b', 'l', 'c'].reduce((o, g) => { o[g] = S.ref.take[g].filter(Boolean).length; return o; }, {}) };
+    if (S.brt) info.bright = { br: S.brt.br, tone: S.brt.rep, lufsT: S.lufsT };
     window.TSL.lastInfo = info;
     if (!opts.noStore) { try { poolAdd(S.gene); specSave(seed, P, S.spec); histSave(S.fp); } catch (e) { } }
     return { L, R: Rr, sr: SR, info };
@@ -13201,7 +13244,7 @@ shine,сияние,glow,свечение,laser,лазер,prism,призма,cry
     e.stopImmediatePropagation(); e.preventDefault();
     const prompt = $('#prompt').value.trim();
     const own = document.body.classList.contains('ownq') && !!prompt;   /* v60: свой запрос — старый путь; иначе жанр из селектора (Авто по умолчанию) */
-    if (LM.mode === 'local') { localMake(own ? prompt : '', undefined, own ? null : ls('ts_genre', 'auto')); return; }
+    if (LM.mode === 'local') { localMake(own ? prompt : '', undefined, own ? null : ls('ts_genre', 'new')); return; }
     if (!prompt) { $('#prompt').focus(); setStatus('Напиши, какой трек нужен.', 0, false); return; }
     const msg = $('#cloudMsg'); msg.textContent = 'Проверяю сервер…'; mk.disabled = true; const st = await probeServer(); mk.disabled = false;
     if (st === 'down') { localMake(prompt, 'Сервер недоступен — собираю локально (без голоса).'); return; }
@@ -13236,9 +13279,11 @@ shine,сияние,glow,свечение,laser,лазер,prism,призма,cry
   function init() {
     const sel = $('#gnSel'); if (!sel || !window.TSL || !TSL.GEN_IDS) return false;
     const mk = (v, t) => { const o = document.createElement('option'); o.value = v; o.textContent = t; return o; };
-    sel.appendChild(mk('auto', 'Авто — случайный жанр')); sel.appendChild(mk('new', 'Новое — придумать гибрид'));
+    sel.appendChild(mk('new', 'Новое — придумать гибрид')); sel.appendChild(mk('auto', 'Авто — случайный жанр'));
     for (const id of TSL.GEN_IDS) sel.appendChild(mk(id, TSL.GEN_R[id].ru));
-    const cur = ls('ts_genre', 'auto'); sel.value = (cur === 'auto' || cur === 'new' || TSL.GEN_R[cur]) ? cur : 'auto'; ss('ts_genre', sel.value);
+    /* v61: по умолчанию «Новое». v60 сам записывал 'auto' при первом открытии, поэтому сохранённое 'auto' без метки ts_genre_v считаем «не выбирали» и один раз переводим на «Новое»; любой другой выбор остаётся */
+    let cur = ls('ts_genre', 'new'); if (ls('ts_genre_v', '') !== '61') { if (cur === 'auto') cur = 'new'; ss('ts_genre_v', '61'); }
+    sel.value = (cur === 'auto' || cur === 'new' || TSL.GEN_R[cur]) ? cur : 'new'; ss('ts_genre', sel.value);
     sel.onchange = () => { ss('ts_genre', sel.value); hint(); };
     const own = $('#gnOwn'), setOwn = (v) => { document.body.classList.toggle('ownq', v); own.setAttribute('aria-pressed', v ? 'true' : 'false'); own.textContent = v ? 'без запроса' : 'свой запрос'; ss('ts_own', v ? '1' : '0'); hint(); };
     own.onclick = () => setOwn(!document.body.classList.contains('ownq')); setOwn(ls('ts_own', '0') === '1');
