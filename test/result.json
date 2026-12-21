@@ -1,0 +1,1800 @@
+{
+ "steps": [
+  {
+   "name": "env",
+   "value": {
+    "href": "https://appassets.androidplatform.net/index.html",
+    "secure": true,
+    "caches": "object",
+    "idb": "object",
+    "ua": "Mozilla/5.0 (Linux; Android 15; sdk_gphone64_x86_64 Build/AE3A.240806.043; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/124.0.6367.219 Mobile Safari/537.36 TrackStudioApp/1",
+    "bridge": "object",
+    "platform": "android 35",
+    "sw": false,
+    "title": "Трек Студия",
+    "analyze": "function",
+    "installHidden": true,
+    "inApp": true,
+    "w": 320,
+    "h": 592,
+    "dpr": 1
+   },
+   "t": 0.1
+  },
+  {
+   "name": "understood",
+   "value": "Понял: Хардстайл · 150 bpm · пение ~3,3 слога/с в такт",
+   "t": 1.1
+  },
+  {
+   "name": "beat_started",
+   "value": 1,
+   "t": 4.1
+  },
+  {
+   "name": "beat",
+   "value": {
+    "seconds": null,
+    "status": "",
+    "dur": null
+   },
+   "t": 908.7
+  },
+  {
+   "name": "save_link",
+   "value": "Сохранено: Загрузки/TrackStudio/ci-test.txt",
+   "t": 911.3
+  },
+  {
+   "name": "save_wav",
+   "value": "нет кнопки",
+   "t": 911.3
+  },
+  {
+   "name": "downloads_after_beat",
+   "value": "total 8\n-rwxrwx--- 1 u0_a196 media_rw 16 2026-12-21 12:17 ci-test.txt\n",
+   "t": 911.3
+  },
+  {
+   "name": "ds_install",
+   "value": {
+    "status": "{\"state\":\"ready\",\"progress\":1,\"loaded\":true,\"pitch\":\"installed\",\"renri\":\"none\",\"rprogress\":0,\"ru\":\"none\",\"ruprogress\":0,\"sil\":\"none\",\"pprogress\":1}",
+    "seconds": 40
+   },
+   "t": 951.3
+  },
+  {
+   "name": "voice_ds_started",
+   "value": {
+    "attempt": 1,
+    "after_s": 3.0,
+    "snap": {
+     "status": "",
+     "busy": true,
+     "ready": "",
+     "line": "Аниме · милая · энергичная",
+     "kv2": {
+      "mode": "",
+      "sing": false,
+      "busy": false,
+      "q": 0,
+      "genMs": 0
+     },
+     "mem": 179
+    }
+   },
+   "t": 954.4
+  },
+  {
+   "name": "voice_ds",
+   "value": {
+    "seconds": null,
+    "status": "",
+    "voxInfo": null,
+    "voxFail": null,
+    "kv2": "{\"w\":null,\"on\":false,\"sing\":false,\"failed\":false,\"nid\":0,\"pend\":{},\"q\":[],\"busy\":false,\"mode\":\"\",\"info\":\"\",\"initP\":null,\"from\":\"\"}",
+    "dur": null,
+    "lineDiag": "null"
+   },
+   "t": 2752.6
+  },
+  {
+   "name": "ds_used",
+   "value": "{\"status\":\"{\\\"state\\\":\\\"ready\\\",\\\"progress\\\":1,\\\"loaded\\\":true,\\\"pitch\\\":\\\"installed\\\",\\\"renri\\\":\\\"none\\\",\\\"rprogress\\\":0,\\\"ru\\\":\\\"none\\\",\\\"ruprogress\\\":0,\\\"sil\\\":\\\"none\\\",\\\"pprogress\\\":1}\",\"kit\":null,\"bank\":773}",
+   "t": 2752.7
+  },
+  {
+   "name": "voice_started",
+   "value": {
+    "attempt": 1,
+    "after_s": 3.1,
+    "snap": {
+     "status": "",
+     "busy": true,
+     "ready": "",
+     "line": "Аниме · обычная",
+     "kv2": {
+      "mode": "",
+      "sing": false,
+      "busy": false,
+      "q": 0,
+      "genMs": 0
+     },
+     "mem": 190
+    }
+   },
+   "t": 2755.9
+  },
+  {
+   "name": "voice",
+   "value": {
+    "seconds": null,
+    "status": "Скачиваю голос: 100% (только первый раз)",
+    "voxInfo": null,
+    "voxFail": null,
+    "kv2": "{\"w\":null,\"on\":true,\"sing\":true,\"failed\":false,\"nid\":1,\"pend\":{},\"q\":[],\"busy\":false,\"mode\":\"native\",\"info\":\"/encoder/Cast_output_0 / /encoder/F0_proj/Conv_output_0 · nan0×1 · нативно\",\"initP\":{},\"from\":\"файл приложения\",\"native\":true}",
+    "dur": null,
+    "lineDiag": "null"
+   },
+   "t": 4556.9
+  },
+  {
+   "name": "voice_sing_started",
+   "value": {
+    "attempt": 1,
+    "after_s": 3.0,
+    "snap": {
+     "status": "Скачиваю голос: 100% (только первый раз)",
+     "busy": true,
+     "ready": "",
+     "line": "Аниме · милая · энергичная · поёт нотами ✓",
+     "kv2": {
+      "mode": "native",
+      "sing": true,
+      "busy": false,
+      "q": 0,
+      "genMs": 0
+     },
+     "mem": 228
+    }
+   },
+   "t": 4560.0
+  }
+ ],
+ "console": [
+  "48 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "48 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "48 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "48 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "48 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "48 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "48 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "48 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "48 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "48 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "48 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: Render count or primcount is 0. https://appassets.androidplatform.net/index.html",
+  "48 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: Render count or primcount is 0. https://appassets.androidplatform.net/index.html",
+  "48 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: Render count or primcount is 0. https://appassets.androidplatform.net/index.html",
+  "48 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "48 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "48 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "48 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "48 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "48 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "48 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "48 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "48 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "48 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "48 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "48 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "48 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "48 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "48 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "48 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: Render count or primcount is 0. https://appassets.androidplatform.net/index.html",
+  "48 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: Render count or primcount is 0. https://appassets.androidplatform.net/index.html",
+  "48 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: Render count or primcount is 0. https://appassets.androidplatform.net/index.html",
+  "965 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "965 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "965 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "965 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "965 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "965 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "965 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "965 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "965 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "965 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "965 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "965 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "965 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "965 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "965 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "965 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: Render count or primcount is 0. https://appassets.androidplatform.net/index.html",
+  "965 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: Render count or primcount is 0. https://appassets.androidplatform.net/index.html",
+  "965 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: Render count or primcount is 0. https://appassets.androidplatform.net/index.html",
+  "971 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "971 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "971 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "971 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "971 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "971 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "971 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "971 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "971 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "971 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "971 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "971 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "971 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "971 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "971 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "971 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: Render count or primcount is 0. https://appassets.androidplatform.net/index.html",
+  "971 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: Render count or primcount is 0. https://appassets.androidplatform.net/index.html",
+  "971 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: Render count or primcount is 0. https://appassets.androidplatform.net/index.html",
+  "971 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "971 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "971 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "971 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "971 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "971 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "971 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "971 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "971 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "971 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "971 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "971 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "971 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "971 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "971 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "971 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: Render count or primcount is 0. https://appassets.androidplatform.net/index.html",
+  "971 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: Render count or primcount is 0. https://appassets.androidplatform.net/index.html",
+  "971 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: Render count or primcount is 0. https://appassets.androidplatform.net/index.html",
+  "971 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "971 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "971 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "971 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "971 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "971 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "971 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "971 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "971 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "971 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "971 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "971 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "971 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "971 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "971 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "971 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: Render count or primcount is 0. https://appassets.androidplatform.net/index.html",
+  "971 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: Render count or primcount is 0. https://appassets.androidplatform.net/index.html",
+  "971 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: Render count or primcount is 0. https://appassets.androidplatform.net/index.html",
+  "971 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "971 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "971 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "971 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "971 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "971 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "971 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "971 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "971 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "971 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "971 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "971 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "971 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "971 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "971 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "971 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: Render count or primcount is 0. https://appassets.androidplatform.net/index.html",
+  "971 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: Render count or primcount is 0. https://appassets.androidplatform.net/index.html",
+  "971 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: Render count or primcount is 0. https://appassets.androidplatform.net/index.html",
+  "977 log warning: Canvas2D: Multiple readback operations using getImageData are faster with the willReadFrequently attribute set to true. See: https://html.spec.whatwg.org/multipage/canvas.html#concept-canvas-will-read-frequently blob:https://appassets.androidplatform.net/f8b55a4c-c417-4c5c-b43d-7f7febb70d51",
+  "2774 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "2774 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "2774 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "2774 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "2774 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "2774 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "2774 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "2774 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "2774 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "2774 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "2774 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "2774 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "2774 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "2774 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "2774 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "2774 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "2774 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "2774 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "2774 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "2774 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "2774 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "2774 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "2774 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "2774 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "2774 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "2774 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "2774 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "2774 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "2774 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "2774 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "2779 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "2779 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "2779 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "2779 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "2779 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "2779 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "2779 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "2779 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "2779 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "2779 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "2779 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "2779 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "2779 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "2779 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "2779 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "2779 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "2779 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "2779 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "2779 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "2779 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "2779 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "2779 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "2779 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "2779 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "2779 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "2779 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "2779 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "2779 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "2779 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "2779 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "2779 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "2779 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "2779 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "2779 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "2779 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "2779 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "2779 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "2779 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "2779 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "2779 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "2779 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "2779 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "2779 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "2779 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "2779 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "2779 log warning: [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0 https://appassets.androidplatform.net/index.html",
+  "2779 log warning: WebGL: too many errors, no more errors will be reported to the console for this context. https://appassets.androidplatform.net/index.html",
+  "2801 log: голос Kokoro: нативно на процессоре телефона"
+ ],
+ "voice_ds_snaps": [
+  [
+   3,
+   {
+    "status": "",
+    "busy": true,
+    "ready": "",
+    "line": "Аниме · милая · энергичная",
+    "kv2": {
+     "mode": "",
+     "sing": false,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 179
+   }
+  ],
+  [
+   65,
+   {
+    "status": "",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · милая · энергичная",
+    "kv2": {
+     "mode": "",
+     "sing": false,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 179
+   }
+  ],
+  [
+   125,
+   {
+    "status": "",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · милая · энергичная",
+    "kv2": {
+     "mode": "",
+     "sing": false,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 179
+   }
+  ],
+  [
+   185,
+   {
+    "status": "",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · милая · энергичная",
+    "kv2": {
+     "mode": "",
+     "sing": false,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 179
+   }
+  ],
+  [
+   245,
+   {
+    "status": "",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · милая · энергичная",
+    "kv2": {
+     "mode": "",
+     "sing": false,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 179
+   }
+  ],
+  [
+   305,
+   {
+    "status": "",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · милая · энергичная",
+    "kv2": {
+     "mode": "",
+     "sing": false,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 179
+   }
+  ],
+  [
+   366,
+   {
+    "status": "",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · милая · энергичная",
+    "kv2": {
+     "mode": "",
+     "sing": false,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 179
+   }
+  ],
+  [
+   426,
+   {
+    "status": "",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · милая · энергичная",
+    "kv2": {
+     "mode": "",
+     "sing": false,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 179
+   }
+  ],
+  [
+   486,
+   {
+    "status": "",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · милая · энергичная",
+    "kv2": {
+     "mode": "",
+     "sing": false,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 179
+   }
+  ],
+  [
+   546,
+   {
+    "status": "",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · милая · энергичная",
+    "kv2": {
+     "mode": "",
+     "sing": false,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 179
+   }
+  ],
+  [
+   606,
+   {
+    "status": "",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · милая · энергичная",
+    "kv2": {
+     "mode": "",
+     "sing": false,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 179
+   }
+  ],
+  [
+   666,
+   {
+    "status": "",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · милая · энергичная",
+    "kv2": {
+     "mode": "",
+     "sing": false,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 179
+   }
+  ],
+  [
+   726,
+   {
+    "status": "",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · милая · энергичная",
+    "kv2": {
+     "mode": "",
+     "sing": false,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 179
+   }
+  ],
+  [
+   786,
+   {
+    "status": "",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · милая · энергичная",
+    "kv2": {
+     "mode": "",
+     "sing": false,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 179
+   }
+  ],
+  [
+   846,
+   {
+    "status": "",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · милая · энергичная",
+    "kv2": {
+     "mode": "",
+     "sing": false,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 179
+   }
+  ],
+  [
+   906,
+   {
+    "status": "",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · милая · энергичная",
+    "kv2": {
+     "mode": "",
+     "sing": false,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 179
+   }
+  ],
+  [
+   966,
+   {
+    "status": "",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · милая · энергичная",
+    "kv2": {
+     "mode": "",
+     "sing": false,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 179
+   }
+  ],
+  [
+   1026,
+   {
+    "status": "",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · милая · энергичная",
+    "kv2": {
+     "mode": "",
+     "sing": false,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 179
+   }
+  ],
+  [
+   1086,
+   {
+    "status": "",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · милая · энергичная",
+    "kv2": {
+     "mode": "",
+     "sing": false,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 179
+   }
+  ],
+  [
+   1146,
+   {
+    "status": "",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · милая · энергичная",
+    "kv2": {
+     "mode": "",
+     "sing": false,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 179
+   }
+  ],
+  [
+   1206,
+   {
+    "status": "",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · милая · энергичная",
+    "kv2": {
+     "mode": "",
+     "sing": false,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 190
+   }
+  ],
+  [
+   1266,
+   {
+    "status": "",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · милая · энергичная",
+    "kv2": {
+     "mode": "",
+     "sing": false,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 190
+   }
+  ],
+  [
+   1326,
+   {
+    "status": "",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · милая · энергичная",
+    "kv2": {
+     "mode": "",
+     "sing": false,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 190
+   }
+  ],
+  [
+   1386,
+   {
+    "status": "",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · милая · энергичная",
+    "kv2": {
+     "mode": "",
+     "sing": false,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 190
+   }
+  ],
+  [
+   1446,
+   {
+    "status": "",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · милая · энергичная",
+    "kv2": {
+     "mode": "",
+     "sing": false,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 190
+   }
+  ],
+  [
+   1506,
+   {
+    "status": "",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · милая · энергичная",
+    "kv2": {
+     "mode": "",
+     "sing": false,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 190
+   }
+  ],
+  [
+   1566,
+   {
+    "status": "",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · милая · энергичная",
+    "kv2": {
+     "mode": "",
+     "sing": false,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 190
+   }
+  ],
+  [
+   1626,
+   {
+    "status": "",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · милая · энергичная",
+    "kv2": {
+     "mode": "",
+     "sing": false,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 190
+   }
+  ],
+  [
+   1686,
+   {
+    "status": "",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · милая · энергичная",
+    "kv2": {
+     "mode": "",
+     "sing": false,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 190
+   }
+  ],
+  [
+   1746,
+   {
+    "status": "",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · милая · энергичная",
+    "kv2": {
+     "mode": "",
+     "sing": false,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 190
+   }
+  ]
+ ],
+ "voice_snaps": [
+  [
+   3,
+   {
+    "status": "",
+    "busy": true,
+    "ready": "",
+    "line": "Аниме · обычная",
+    "kv2": {
+     "mode": "",
+     "sing": false,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 190
+   }
+  ],
+  [
+   63,
+   {
+    "status": "Скачиваю голос: 100% (только первый раз)",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · обычная · поёт нотами ✓",
+    "kv2": {
+     "mode": "native",
+     "sing": true,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 190
+   }
+  ],
+  [
+   123,
+   {
+    "status": "Скачиваю голос: 100% (только первый раз)",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · обычная · поёт нотами ✓",
+    "kv2": {
+     "mode": "native",
+     "sing": true,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 190
+   }
+  ],
+  [
+   183,
+   {
+    "status": "Скачиваю голос: 100% (только первый раз)",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · обычная · поёт нотами ✓",
+    "kv2": {
+     "mode": "native",
+     "sing": true,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 190
+   }
+  ],
+  [
+   243,
+   {
+    "status": "Скачиваю голос: 100% (только первый раз)",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · обычная · поёт нотами ✓",
+    "kv2": {
+     "mode": "native",
+     "sing": true,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 190
+   }
+  ],
+  [
+   303,
+   {
+    "status": "Скачиваю голос: 100% (только первый раз)",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · обычная · поёт нотами ✓",
+    "kv2": {
+     "mode": "native",
+     "sing": true,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 190
+   }
+  ],
+  [
+   363,
+   {
+    "status": "Скачиваю голос: 100% (только первый раз)",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · обычная · поёт нотами ✓",
+    "kv2": {
+     "mode": "native",
+     "sing": true,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 190
+   }
+  ],
+  [
+   423,
+   {
+    "status": "Скачиваю голос: 100% (только первый раз)",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · обычная · поёт нотами ✓",
+    "kv2": {
+     "mode": "native",
+     "sing": true,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 190
+   }
+  ],
+  [
+   483,
+   {
+    "status": "Скачиваю голос: 100% (только первый раз)",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · обычная · поёт нотами ✓",
+    "kv2": {
+     "mode": "native",
+     "sing": true,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 190
+   }
+  ],
+  [
+   543,
+   {
+    "status": "Скачиваю голос: 100% (только первый раз)",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · обычная · поёт нотами ✓",
+    "kv2": {
+     "mode": "native",
+     "sing": true,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 190
+   }
+  ],
+  [
+   603,
+   {
+    "status": "Скачиваю голос: 100% (только первый раз)",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · обычная · поёт нотами ✓",
+    "kv2": {
+     "mode": "native",
+     "sing": true,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 190
+   }
+  ],
+  [
+   664,
+   {
+    "status": "Скачиваю голос: 100% (только первый раз)",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · обычная · поёт нотами ✓",
+    "kv2": {
+     "mode": "native",
+     "sing": true,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 228
+   }
+  ],
+  [
+   724,
+   {
+    "status": "Скачиваю голос: 100% (только первый раз)",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · обычная · поёт нотами ✓",
+    "kv2": {
+     "mode": "native",
+     "sing": true,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 228
+   }
+  ],
+  [
+   784,
+   {
+    "status": "Скачиваю голос: 100% (только первый раз)",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · обычная · поёт нотами ✓",
+    "kv2": {
+     "mode": "native",
+     "sing": true,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 228
+   }
+  ],
+  [
+   844,
+   {
+    "status": "Скачиваю голос: 100% (только первый раз)",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · обычная · поёт нотами ✓",
+    "kv2": {
+     "mode": "native",
+     "sing": true,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 228
+   }
+  ],
+  [
+   904,
+   {
+    "status": "Скачиваю голос: 100% (только первый раз)",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · обычная · поёт нотами ✓",
+    "kv2": {
+     "mode": "native",
+     "sing": true,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 228
+   }
+  ],
+  [
+   964,
+   {
+    "status": "Скачиваю голос: 100% (только первый раз)",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · обычная · поёт нотами ✓",
+    "kv2": {
+     "mode": "native",
+     "sing": true,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 228
+   }
+  ],
+  [
+   1024,
+   {
+    "status": "Скачиваю голос: 100% (только первый раз)",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · обычная · поёт нотами ✓",
+    "kv2": {
+     "mode": "native",
+     "sing": true,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 228
+   }
+  ],
+  [
+   1084,
+   {
+    "status": "Скачиваю голос: 100% (только первый раз)",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · обычная · поёт нотами ✓",
+    "kv2": {
+     "mode": "native",
+     "sing": true,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 228
+   }
+  ],
+  [
+   1144,
+   {
+    "status": "Скачиваю голос: 100% (только первый раз)",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · обычная · поёт нотами ✓",
+    "kv2": {
+     "mode": "native",
+     "sing": true,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 228
+   }
+  ],
+  [
+   1204,
+   {
+    "status": "Скачиваю голос: 100% (только первый раз)",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · обычная · поёт нотами ✓",
+    "kv2": {
+     "mode": "native",
+     "sing": true,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 228
+   }
+  ],
+  [
+   1264,
+   {
+    "status": "Скачиваю голос: 100% (только первый раз)",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · обычная · поёт нотами ✓",
+    "kv2": {
+     "mode": "native",
+     "sing": true,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 228
+   }
+  ],
+  [
+   1324,
+   {
+    "status": "Скачиваю голос: 100% (только первый раз)",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · обычная · поёт нотами ✓",
+    "kv2": {
+     "mode": "native",
+     "sing": true,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 228
+   }
+  ],
+  [
+   1384,
+   {
+    "status": "Скачиваю голос: 100% (только первый раз)",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · обычная · поёт нотами ✓",
+    "kv2": {
+     "mode": "native",
+     "sing": true,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 228
+   }
+  ],
+  [
+   1444,
+   {
+    "status": "Скачиваю голос: 100% (только первый раз)",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · обычная · поёт нотами ✓",
+    "kv2": {
+     "mode": "native",
+     "sing": true,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 228
+   }
+  ],
+  [
+   1504,
+   {
+    "status": "Скачиваю голос: 100% (только первый раз)",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · обычная · поёт нотами ✓",
+    "kv2": {
+     "mode": "native",
+     "sing": true,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 228
+   }
+  ],
+  [
+   1564,
+   {
+    "status": "Скачиваю голос: 100% (только первый раз)",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · обычная · поёт нотами ✓",
+    "kv2": {
+     "mode": "native",
+     "sing": true,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 228
+   }
+  ],
+  [
+   1624,
+   {
+    "status": "Скачиваю голос: 100% (только первый раз)",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · обычная · поёт нотами ✓",
+    "kv2": {
+     "mode": "native",
+     "sing": true,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 228
+   }
+  ],
+  [
+   1684,
+   {
+    "status": "Скачиваю голос: 100% (только первый раз)",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · обычная · поёт нотами ✓",
+    "kv2": {
+     "mode": "native",
+     "sing": true,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 228
+   }
+  ],
+  [
+   1744,
+   {
+    "status": "Скачиваю голос: 100% (только первый раз)",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · обычная · поёт нотами ✓",
+    "kv2": {
+     "mode": "native",
+     "sing": true,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 228
+   }
+  ]
+ ],
+ "voice_sing_snaps": [
+  [
+   3,
+   {
+    "status": "Скачиваю голос: 100% (только первый раз)",
+    "busy": true,
+    "ready": "",
+    "line": "Аниме · милая · энергичная · поёт нотами ✓",
+    "kv2": {
+     "mode": "native",
+     "sing": true,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 228
+   }
+  ],
+  [
+   64,
+   {
+    "status": "Скачиваю голос: 100% (только первый раз)",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · милая · энергичная · поёт нотами ✓",
+    "kv2": {
+     "mode": "native",
+     "sing": true,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 257
+   }
+  ],
+  [
+   124,
+   {
+    "status": "Скачиваю голос: 100% (только первый раз)",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · милая · энергичная · поёт нотами ✓",
+    "kv2": {
+     "mode": "native",
+     "sing": true,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 257
+   }
+  ],
+  [
+   184,
+   {
+    "status": "Скачиваю голос: 100% (только первый раз)",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · милая · энергичная · поёт нотами ✓",
+    "kv2": {
+     "mode": "native",
+     "sing": true,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 257
+   }
+  ],
+  [
+   244,
+   {
+    "status": "Скачиваю голос: 100% (только первый раз)",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · милая · энергичная · поёт нотами ✓",
+    "kv2": {
+     "mode": "native",
+     "sing": true,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 257
+   }
+  ],
+  [
+   304,
+   {
+    "status": "Скачиваю голос: 100% (только первый раз)",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · милая · энергичная · поёт нотами ✓",
+    "kv2": {
+     "mode": "native",
+     "sing": true,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 257
+   }
+  ],
+  [
+   364,
+   {
+    "status": "Скачиваю голос: 100% (только первый раз)",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · милая · энергичная · поёт нотами ✓",
+    "kv2": {
+     "mode": "native",
+     "sing": true,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 257
+   }
+  ],
+  [
+   424,
+   {
+    "status": "Скачиваю голос: 100% (только первый раз)",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · милая · энергичная · поёт нотами ✓",
+    "kv2": {
+     "mode": "native",
+     "sing": true,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 257
+   }
+  ],
+  [
+   484,
+   {
+    "status": "Скачиваю голос: 100% (только первый раз)",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · милая · энергичная · поёт нотами ✓",
+    "kv2": {
+     "mode": "native",
+     "sing": true,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 257
+   }
+  ],
+  [
+   545,
+   {
+    "status": "Скачиваю голос: 100% (только первый раз)",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · милая · энергичная · поёт нотами ✓",
+    "kv2": {
+     "mode": "native",
+     "sing": true,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 257
+   }
+  ],
+  [
+   605,
+   {
+    "status": "Скачиваю голос: 100% (только первый раз)",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · милая · энергичная · поёт нотами ✓",
+    "kv2": {
+     "mode": "native",
+     "sing": true,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 257
+   }
+  ],
+  [
+   665,
+   {
+    "status": "Скачиваю голос: 100% (только первый раз)",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · милая · энергичная · поёт нотами ✓",
+    "kv2": {
+     "mode": "native",
+     "sing": true,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 257
+   }
+  ],
+  [
+   725,
+   {
+    "status": "Скачиваю голос: 100% (только первый раз)",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · милая · энергичная · поёт нотами ✓",
+    "kv2": {
+     "mode": "native",
+     "sing": true,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 257
+   }
+  ],
+  [
+   785,
+   {
+    "status": "Скачиваю голос: 100% (только первый раз)",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · милая · энергичная · поёт нотами ✓",
+    "kv2": {
+     "mode": "native",
+     "sing": true,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 257
+   }
+  ],
+  [
+   845,
+   {
+    "status": "Скачиваю голос: 100% (только первый раз)",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · милая · энергичная · поёт нотами ✓",
+    "kv2": {
+     "mode": "native",
+     "sing": true,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 257
+   }
+  ],
+  [
+   905,
+   {
+    "status": "Скачиваю голос: 100% (только первый раз)",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · милая · энергичная · поёт нотами ✓",
+    "kv2": {
+     "mode": "native",
+     "sing": true,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 257
+   }
+  ],
+  [
+   965,
+   {
+    "status": "Скачиваю голос: 100% (только первый раз)",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · милая · энергичная · поёт нотами ✓",
+    "kv2": {
+     "mode": "native",
+     "sing": true,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 257
+   }
+  ],
+  [
+   1025,
+   {
+    "status": "Скачиваю голос: 100% (только первый раз)",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · милая · энергичная · поёт нотами ✓",
+    "kv2": {
+     "mode": "native",
+     "sing": true,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 257
+   }
+  ],
+  [
+   1085,
+   {
+    "status": "Скачиваю голос: 100% (только первый раз)",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · милая · энергичная · поёт нотами ✓",
+    "kv2": {
+     "mode": "native",
+     "sing": true,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 257
+   }
+  ],
+  [
+   1145,
+   {
+    "status": "Скачиваю голос: 100% (только первый раз)",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · милая · энергичная · поёт нотами ✓",
+    "kv2": {
+     "mode": "native",
+     "sing": true,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 257
+   }
+  ],
+  [
+   1205,
+   {
+    "status": "Скачиваю голос: 100% (только первый раз)",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · милая · энергичная · поёт нотами ✓",
+    "kv2": {
+     "mode": "native",
+     "sing": true,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 257
+   }
+  ],
+  [
+   1265,
+   {
+    "status": "Скачиваю голос: 100% (только первый раз)",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · милая · энергичная · поёт нотами ✓",
+    "kv2": {
+     "mode": "native",
+     "sing": true,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 242
+   }
+  ],
+  [
+   1325,
+   {
+    "status": "Скачиваю голос: 100% (только первый раз)",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · милая · энергичная · поёт нотами ✓",
+    "kv2": {
+     "mode": "native",
+     "sing": true,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 242
+   }
+  ],
+  [
+   1385,
+   {
+    "status": "Скачиваю голос: 100% (только первый раз)",
+    "busy": false,
+    "ready": "",
+    "line": "Аниме · милая · энергичная · поёт нотами ✓",
+    "kv2": {
+     "mode": "native",
+     "sing": true,
+     "busy": false,
+     "q": 0,
+     "genMs": 0
+    },
+    "mem": 242
+   }
+  ]
+ ]
+}

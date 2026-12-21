@@ -1,0 +1,400 @@
+12-21 12:02:54.539  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:02:54.539  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:02:54.539  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:02:54.539  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:02:54.539  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:02:54.539  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:02:54.539  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:02:54.539  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:02:54.539  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:02:54.539  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:02:54.539  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:02:54.539  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:02:54.539  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:02:54.539  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:02:54.539  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: Render count or primcount is 0.", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:02:54.539  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: Render count or primcount is 0.", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:02:54.539  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: Render count or primcount is 0.", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:03:05.253  1469  1483 W gle.android.gms: ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~XP_8LjWM0Kp-3DXHrjOiWQ==/com.trackstudio.app-ZsSjk9vY0abLhEWu1kRCuw==/base.apk' with 1 weak references
+12-21 12:03:10.217  1095  1104 W ndroid.settings: ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~XP_8LjWM0Kp-3DXHrjOiWQ==/com.trackstudio.app-ZsSjk9vY0abLhEWu1kRCuw==/base.apk' with 1 weak references
+12-21 12:03:23.135   555   660 D ActivityManager: freezing 3700 com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0
+12-21 12:04:31.939   555   653 D ActivityManager: sync unfroze 3700 com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0 for 6
+12-21 12:04:31.953   555  1577 W ProcessStats: Tracking association SourceState{a36834e com.google.android.googlequicksearchbox:search/10143 ImpBg #6114} whose proc state 6 is better than process ProcessState{e931b1f com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/10143 pkg=com.google.android.googlequicksearchbox} proc state 14 (1 skipped)
+12-21 12:04:42.065   555   660 D ActivityManager: freezing 3700 com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0
+12-21 12:07:50.754   555   653 D ActivityManager: sync unfroze 3700 com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0 for 6
+12-21 12:07:51.297   555   661 I RescueParty: Starting to observe: [android], updated namespace: lmkd_native
+12-21 12:07:51.473     0     0 I init    : processing action (persist.device_config.lmkd_native.thrashing_limit_critical=*) from (/system/etc/init/lmkd.rc:47)
+12-21 12:07:51.478     0     0 I init    : processing action (lmkd.reinit=1) from (/system/etc/init/lmkd.rc:10)
+12-21 12:07:51.481     0     0 I init    : starting service 'exec 24 (/system/bin/lmkd --reinit)'...
+12-21 12:07:51.503     0     0 I init    : ... started service 'exec 24 (/system/bin/lmkd --reinit)' has pid 4363
+12-21 12:07:51.339   144   144 I lowmemorykiller: lmkd data connection established
+12-21 12:07:51.369   144   144 I lowmemorykiller: Using psi monitors for memory pressure detection
+12-21 12:07:51.369   144   144 I lowmemorykiller: Properties reinitilized
+12-21 12:07:51.369  4363  4363 I lowmemorykiller: lmkd updated properties successfully
+12-21 12:07:51.369   144   144 I lowmemorykiller: lmkd data connection dropped
+12-21 12:07:51.369   144   144 I lowmemorykiller: closing lmkd data connection
+12-21 12:07:51.544     0     0 I init    : Service 'exec 24 (/system/bin/lmkd --reinit)' (pid 4363) exited with status 0 oneshot service took 0.059000 seconds in background
+12-21 12:07:51.546     0     0 I init    : Sending signal 9 to service 'exec 24 (/system/bin/lmkd --reinit)' (pid 4363) process group...
+12-21 12:08:00.881   555   660 D ActivityManager: freezing 3700 com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0
+12-21 12:11:48.357   555  2922 W ActivityManager: Scheduling restart of crashed service com.google.android.webview/org.chromium.android_webview.services.MetricsBridgeService in 1000ms for connection
+12-21 12:12:19.510   555   653 D ActivityManager: sync unfroze 3700 com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0 for 6
+12-21 12:12:19.518   555  1426 W ProcessStats: Tracking association SourceState{a36834e com.google.android.googlequicksearchbox:search/10143 ImpBg #6453} whose proc state 6 is better than process ProcessState{e931b1f com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/10143 pkg=com.google.android.googlequicksearchbox} proc state 14 (0 skipped)
+12-21 12:12:29.582   555   660 D ActivityManager: freezing 3700 com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0
+12-21 12:17:17.418  1407  1440 I MediaProvider: Open with lower FS for /storage/emulated/0/Download/TrackStudio/ci-test.txt. Uid: 10209
+12-21 12:17:56.151  2074  4633 D nativeloader: Load /data/app/~~XP_8LjWM0Kp-3DXHrjOiWQ==/com.trackstudio.app-ZsSjk9vY0abLhEWu1kRCuw==/base.apk!/lib/x86_64/libonnxruntime4j_jni.so using ns clns-7 from class loader (caller=/data/app/~~XP_8LjWM0Kp-3DXHrjOiWQ==/com.trackstudio.app-ZsSjk9vY0abLhEWu1kRCuw==/base.apk): ok
+12-21 12:17:56.166  2074  4633 I TrackStudio: ds load, free mem 192 MB
+12-21 12:17:56.879  2074  4633 I TrackStudio: ds ready
+12-21 12:18:10.894   555  1426 I MediaFocusControl: abandonAudioFocus() from uid/pid 10209/2074 clientId=android.media.AudioManager@d20539borg.chromium.content.browser.AudioFocusDelegate@51f0338
+12-21 12:18:12.116  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:18:12.116  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:18:12.116  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:18:12.116  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:18:12.116  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:18:12.116  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:18:12.116  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:18:12.116  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:18:12.116  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:18:12.116  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:18:12.116  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:18:12.116  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:18:12.116  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:18:12.116  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:18:12.117  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:18:12.117  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(10084)] [.WebGL-0x2cb604c84700]RENDER WARNING: Render count or primcount is 0.
+12-21 12:18:12.117  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(10084)] [.WebGL-0x2cb604c84700]RENDER WARNING: Render count or primcount is 0.
+12-21 12:18:12.117  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(10084)] [.WebGL-0x2cb604c84700]RENDER WARNING: Render count or primcount is 0.
+12-21 12:18:12.627  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:18:12.628  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:18:12.628  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:18:12.628  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:18:12.628  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:18:12.628  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:18:12.632  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:18:12.632  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:18:12.632  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:18:12.632  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:18:12.632  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:18:12.633  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:18:12.633  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:18:12.633  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:18:12.633  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:18:12.633  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: Render count or primcount is 0.", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:18:12.633  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: Render count or primcount is 0.", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:18:12.640  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: Render count or primcount is 0.", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:18:14.059  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:18:14.060  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:18:14.060  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:18:14.060  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:18:14.060  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:18:14.060  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:18:14.060  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:18:14.060  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:18:14.060  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:18:14.060  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:18:14.060  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:18:14.060  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:18:14.060  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:18:14.060  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:18:14.060  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:18:14.060  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(10084)] [.WebGL-0x2cb604c84700]RENDER WARNING: Render count or primcount is 0.
+12-21 12:18:14.060  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(10084)] [.WebGL-0x2cb604c84700]RENDER WARNING: Render count or primcount is 0.
+12-21 12:18:14.060  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(10084)] [.WebGL-0x2cb604c84700]RENDER WARNING: Render count or primcount is 0.
+12-21 12:18:14.671  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:18:14.672  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:18:14.673  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:18:14.674  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:18:14.674  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:18:14.675  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:18:14.675  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:18:14.675  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:18:14.676  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:18:14.676  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:18:14.676  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:18:14.677  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:18:14.677  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:18:14.677  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:18:14.678  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:18:14.678  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: Render count or primcount is 0.", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:18:14.678  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: Render count or primcount is 0.", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:18:14.679  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: Render count or primcount is 0.", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:18:15.623  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:18:15.623  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:18:15.623  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:18:15.623  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:18:15.623  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:18:15.623  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:18:15.623  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:18:15.623  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:18:15.623  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:18:15.624  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:18:15.624  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:18:15.624  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:18:15.624  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:18:15.624  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:18:15.624  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:18:15.624  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(10084)] [.WebGL-0x2cb604c84700]RENDER WARNING: Render count or primcount is 0.
+12-21 12:18:15.624  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(10084)] [.WebGL-0x2cb604c84700]RENDER WARNING: Render count or primcount is 0.
+12-21 12:18:15.624  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(10084)] [.WebGL-0x2cb604c84700]RENDER WARNING: Render count or primcount is 0.
+12-21 12:18:16.131  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:18:16.131  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:18:16.131  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:18:16.131  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:18:16.131  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:18:16.131  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:18:16.131  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:18:16.131  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:18:16.131  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:18:16.131  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:18:16.131  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:18:16.131  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:18:16.131  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:18:16.131  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:18:16.131  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:18:16.131  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: Render count or primcount is 0.", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:18:16.131  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: Render count or primcount is 0.", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:18:16.131  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: Render count or primcount is 0.", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:18:16.138  2074  2145 D trackstudio.app: PlayerBase::PlayerBase()
+12-21 12:18:17.143   555  1426 I MediaFocusControl: requestAudioFocus() from uid/pid 10209/2074 AA=USAGE_MEDIA/CONTENT_TYPE_UNKNOWN clientId=android.media.AudioManager@d20539borg.chromium.content.browser.AudioFocusDelegate@51f0338 callingPack=com.trackstudio.app req=1 flags=0x0 sdk=34
+12-21 12:18:17.152  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:18:17.152  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:18:17.152  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:18:17.152  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:18:17.153  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:18:17.153  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:18:17.153  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:18:17.153  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:18:17.153  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:18:17.153  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:18:17.153  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:18:17.153  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:18:17.153  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:18:17.153  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:18:17.153  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:18:17.153  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(10084)] [.WebGL-0x2cb604c84700]RENDER WARNING: Render count or primcount is 0.
+12-21 12:18:17.153  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(10084)] [.WebGL-0x2cb604c84700]RENDER WARNING: Render count or primcount is 0.
+12-21 12:18:17.153  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(10084)] [.WebGL-0x2cb604c84700]RENDER WARNING: Render count or primcount is 0.
+12-21 12:18:17.652  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:18:17.652  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:18:17.652  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:18:17.652  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:18:17.652  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:18:17.652  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:18:17.652  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:18:17.652  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:18:17.652  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:18:17.652  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:18:17.652  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:18:17.653  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:18:17.653  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:18:17.653  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:18:17.653  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:18:17.653  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: Render count or primcount is 0.", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:18:17.658  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: Render count or primcount is 0.", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:18:17.658  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: Render count or primcount is 0.", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:18:18.700  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:18:18.700  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:18:18.700  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:18:18.700  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:18:18.700  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:18:18.700  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:18:18.700  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:18:18.700  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:18:18.700  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:18:18.700  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:18:18.700  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:18:18.700  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:18:18.700  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:18:18.700  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:18:18.701  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:18:18.701  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(10084)] [.WebGL-0x2cb604c84700]RENDER WARNING: Render count or primcount is 0.
+12-21 12:18:18.701  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(10084)] [.WebGL-0x2cb604c84700]RENDER WARNING: Render count or primcount is 0.
+12-21 12:18:18.701  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(10084)] [.WebGL-0x2cb604c84700]RENDER WARNING: Render count or primcount is 0.
+12-21 12:18:19.207  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:18:19.207  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:18:19.207  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:18:19.207  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:18:19.207  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:18:19.207  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:18:19.207  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:18:19.207  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:18:19.207  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:18:19.207  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:18:19.207  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:18:19.207  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:18:19.207  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:18:19.207  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:18:19.207  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:18:19.208  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: Render count or primcount is 0.", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:18:19.208  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: Render count or primcount is 0.", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:18:19.208  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: Render count or primcount is 0.", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:18:20.478  2074  2074 I chromium: [INFO:CONSOLE(362)] "Canvas2D: Multiple readback operations using getImageData are faster with the willReadFrequently attribute set to true. See: https://html.spec.whatwg.org/multipage/canvas.html#concept-canvas-will-read-frequently", source: blob:https://appassets.androidplatform.net/f8b55a4c-c417-4c5c-b43d-7f7febb70d51 (362)
+12-21 12:22:37.853   555   653 D ActivityManager: sync unfroze 3700 com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0 for 6
+12-21 12:22:47.949   555   660 D ActivityManager: freezing 3700 com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0
+12-21 12:38:55.793   555   653 D ActivityManager: sync unfroze 3700 com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0 for 6
+12-21 12:39:05.928   555   660 D ActivityManager: freezing 3700 com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0
+12-21 12:48:05.662  2074  2079 W trackstudio.app: Reducing the number of considered missed Gc histogram windows from 181 to 100
+12-21 12:48:20.466   555  1426 I MediaFocusControl: abandonAudioFocus() from uid/pid 10209/2074 clientId=android.media.AudioManager@d20539borg.chromium.content.browser.AudioFocusDelegate@51f0338
+12-21 12:48:20.889  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:48:20.889  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:48:20.889  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:48:20.889  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:48:20.889  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:48:20.890  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:48:20.890  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:48:20.890  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:48:20.890  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:48:20.890  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:48:20.890  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:48:20.890  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:48:20.890  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:48:20.890  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:48:20.890  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:48:20.891  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:48:20.891  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:48:20.891  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:48:20.891  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:48:20.891  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:48:20.891  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:48:20.891  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:48:20.891  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:48:20.891  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:48:20.891  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:48:20.891  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:48:20.892  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:48:20.892  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:48:20.892  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:48:20.892  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:48:22.854  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:48:22.854  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:48:22.855  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:48:22.855  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:48:22.855  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:48:22.855  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:48:22.855  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:48:22.855  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:48:22.855  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:48:22.855  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:48:22.855  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:48:22.855  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:48:22.855  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:48:22.855  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:48:22.855  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:48:22.855  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:48:22.855  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:48:22.855  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:48:22.855  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:48:22.855  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:48:22.856  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:48:22.856  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:48:22.856  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:48:22.856  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:48:22.856  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:48:22.856  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:48:22.856  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:48:22.856  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:48:22.856  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:48:22.856  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:48:24.194  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:48:24.194  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:48:24.194  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:48:24.194  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:48:24.194  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:48:24.194  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:48:24.194  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:48:24.194  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:48:24.194  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:48:24.194  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:48:24.194  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:48:24.194  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:48:24.195  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:48:24.195  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:48:24.195  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:48:24.195  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:48:24.195  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:48:24.195  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:48:24.195  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:48:24.195  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:48:24.195  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:48:24.195  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:48:24.195  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:48:24.195  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:48:24.195  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:48:24.195  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:48:24.195  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:48:24.195  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:48:24.195  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:48:24.195  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:48:24.902  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:48:24.902  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:48:24.902  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:48:24.902  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:48:24.902  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:48:24.902  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:48:24.902  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:48:24.902  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:48:24.902  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:48:24.902  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:48:24.902  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:48:24.902  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:48:24.903  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:48:24.903  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:48:24.903  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:48:24.903  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:48:24.903  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:48:24.903  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:48:24.903  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:48:24.903  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:48:24.903  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:48:24.903  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:48:24.903  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:48:24.903  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:48:24.903  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:48:24.903  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:48:24.903  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:48:24.903  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:48:24.903  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:48:24.903  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:48:25.784  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:48:25.784  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:48:25.784  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:48:25.784  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:48:25.784  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:48:25.784  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:48:25.784  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:48:25.784  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:48:25.784  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:48:25.784  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:48:25.784  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:48:25.784  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:48:25.784  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:48:25.784  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:48:25.784  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:48:25.784  2074  2209 E chromium: [ERROR:gles2_cmd_decoder.cc(9583)] [.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0
+12-21 12:48:25.784  2074  2209 E chromium: [ERROR:logger.cc(46)] Too many GL errors, not reporting any more for this context. use --disable-gl-error-limit to see all errors.
+12-21 12:48:26.407  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:48:26.407  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:48:26.407  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:48:26.407  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:48:26.408  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:48:26.408  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:48:26.408  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:48:26.408  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:48:26.408  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:48:26.408  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:48:26.408  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:48:26.408  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:48:26.408  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:48:26.408  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:48:26.408  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:48:26.408  2074  2074 I chromium: [INFO:CONSOLE(0)] "[.WebGL-0x2cb604c84700]RENDER WARNING: there is no texture bound to the unit 0", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:48:26.408  2074  2074 I chromium: [INFO:CONSOLE(0)] "WebGL: too many errors, no more errors will be reported to the console for this context.", source: https://appassets.androidplatform.net/index.html (0)
+12-21 12:48:26.416  2074  2145 D trackstudio.app: PlayerBase::PlayerBase()
+12-21 12:48:27.817   555  1426 I MediaFocusControl: requestAudioFocus() from uid/pid 10209/2074 AA=USAGE_MEDIA/CONTENT_TYPE_UNKNOWN clientId=android.media.AudioManager@d20539borg.chromium.content.browser.AudioFocusDelegate@51f0338 callingPack=com.trackstudio.app req=1 flags=0x0 sdk=34
+12-21 12:48:37.047  2074  2079 I trackstudio.app: Background concurrent mark compact GC freed 64KB AllocSpace bytes, 6(11MB) LOS objects, 49% free, 6938KB/13MB, paused 86us,5.893ms total 14.923ms
+12-21 12:48:41.562  2074  4633 I TrackStudio: kokoro native ready, elem 10, dur /encoder/Cast_output_0__pred
+12-21 12:48:45.589  2074  2074 I chromium: [INFO:CONSOLE(246)] "голос Kokoro: нативно на процессоре телефона", source: https://appassets.androidplatform.net/index.html (246)
+12-21 13:12:51.306   555   653 D ActivityManager: sync unfroze 3700 com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0 for 6
+12-21 13:12:51.329   555   967 W ProcessStats: Tracking association SourceState{a36834e com.google.android.googlequicksearchbox:search/10143 ImpBg #7106} whose proc state 6 is better than process ProcessState{e931b1f com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/10143 pkg=com.google.android.googlequicksearchbox} proc state 14 (1 skipped)
+12-21 13:13:01.422   555   660 D ActivityManager: freezing 3700 com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0
+12-21 13:18:16.686   555   970 I MediaFocusControl: abandonAudioFocus() from uid/pid 10209/2074 clientId=android.media.AudioManager@d20539borg.chromium.content.browser.AudioFocusDelegate@51f0338
+12-21 13:18:21.790   555   967 I MediaFocusControl: requestAudioFocus() from uid/pid 10209/2074 AA=USAGE_MEDIA/CONTENT_TYPE_UNKNOWN clientId=android.media.AudioManager@d20539borg.chromium.content.browser.AudioFocusDelegate@51f0338 callingPack=com.trackstudio.app req=1 flags=0x0 sdk=34
