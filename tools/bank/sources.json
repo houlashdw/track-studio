@@ -1011,7 +1011,189 @@
         ],
         "role": "inst",
         "kind": "note"
+      },
+      {
+        "q": "phonk cowbell",
+        "tags": [
+          "cowbell",
+          "phonk"
+        ],
+        "role": "perc",
+        "kind": "hit"
+      },
+      {
+        "q": "trap 808 sub",
+        "tags": [
+          "808",
+          "trap"
+        ],
+        "role": "808",
+        "kind": "note"
+      },
+      {
+        "q": "808 distorted",
+        "tags": [
+          "808"
+        ],
+        "role": "808",
+        "kind": "note"
+      },
+      {
+        "q": "trap kick",
+        "tags": [
+          "kick",
+          "trap"
+        ],
+        "role": "kick",
+        "kind": "hit"
+      },
+      {
+        "q": "hardstyle kick",
+        "tags": [
+          "kick",
+          "hardstyle"
+        ],
+        "role": "kick",
+        "kind": "hit"
+      },
+      {
+        "q": "drill hi hat",
+        "tags": [
+          "hihat",
+          "drill"
+        ],
+        "role": "hat",
+        "kind": "hit"
+      },
+      {
+        "q": "trap hi hat",
+        "tags": [
+          "hihat",
+          "trap"
+        ],
+        "role": "hat",
+        "kind": "hit"
+      },
+      {
+        "q": "open hat",
+        "tags": [
+          "ohat"
+        ],
+        "role": "ohat",
+        "kind": "hit"
+      },
+      {
+        "q": "trap snare",
+        "tags": [
+          "snare",
+          "trap"
+        ],
+        "role": "snare",
+        "kind": "hit"
+      },
+      {
+        "q": "dnb snare",
+        "tags": [
+          "snare",
+          "dnb"
+        ],
+        "role": "snare",
+        "kind": "hit"
+      },
+      {
+        "q": "trap clap",
+        "tags": [
+          "clap",
+          "trap"
+        ],
+        "role": "clap",
+        "kind": "hit"
+      },
+      {
+        "q": "crash cymbal",
+        "tags": [
+          "crash"
+        ],
+        "role": "crash",
+        "kind": "hit"
+      },
+      {
+        "q": "amen break",
+        "tags": [
+          "break",
+          "amen"
+        ],
+        "role": "fx",
+        "kind": "hit"
+      },
+      {
+        "q": "breakcore break",
+        "tags": [
+          "break"
+        ],
+        "role": "fx",
+        "kind": "hit"
+      },
+      {
+        "q": "jersey club bed squeak",
+        "tags": [
+          "squeak",
+          "jersey"
+        ],
+        "role": "fx",
+        "kind": "hit"
+      },
+      {
+        "q": "reverse cymbal",
+        "tags": [
+          "reverse"
+        ],
+        "role": "fx",
+        "kind": "hit"
+      },
+      {
+        "q": "riser",
+        "tags": [
+          "riser"
+        ],
+        "role": "fx",
+        "kind": "hit"
+      },
+      {
+        "q": "vinyl crackle",
+        "tags": [
+          "vinyl"
+        ],
+        "role": "fx",
+        "kind": "hit"
+      },
+      {
+        "q": "tape stop",
+        "tags": [
+          "tape"
+        ],
+        "role": "fx",
+        "kind": "hit"
+      },
+      {
+        "q": "siren",
+        "tags": [
+          "siren"
+        ],
+        "role": "fx",
+        "kind": "hit"
+      },
+      {
+        "q": "rage synth stab",
+        "tags": [
+          "stab",
+          "rage"
+        ],
+        "role": "inst",
+        "kind": "note"
       }
-    ]
+    ],
+    "max_requests": 40,
+    "page_size": 30
   }
 }

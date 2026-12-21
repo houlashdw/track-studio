@@ -6,7 +6,7 @@
 Лицензия проверяется ПО ТЕКСТУ LICENSE закреплённого коммита (license_must + запрет NC/ND/SA) - иначе источник пропускается.
 Freesound - только если задан FREESOUND_API_KEY (ключ не печатается): license == CC0, без голосов/речи, превью-OGG.
 index.json - то, что читает движок (компактно); registry.json - что уже взято/отброшено (seen), источники, счётчики."""
-import sys, os, re, json, hashlib, subprocess, argparse, time, shutil, urllib.request, urllib.parse
+import sys, os, re, json, hashlib, subprocess, argparse, time, shutil, urllib.request, urllib.parse, urllib.error
 import numpy as np, soundfile as sf
 from scipy.signal import resample_poly
 from fractions import Fraction
@@ -178,25 +178,43 @@ def fdist(a, b):
     return float(np.hypot.reduce([lg(a['ct'], b['ct']) / .5, lg(a['dc'] + 1, b['dc'] + 1) / .6, (a['lo'] - b['lo']) / .15, (a['br'] - b['br']) / .1, (a['rm'] - b['rm']) / 4, lg(a['len'] * 1000, b['len'] * 1000) / .5]))
 
 # ---------------------------------------------------------------- Freesound
-def freesound_search(cfg, key, seen, limit):
-    """-> список кандидатов {id, url(preview), name, user, tags, role, kind, tg}; ключ только в query-параметре запроса, не печатается"""
-    out = []; ex = set(cfg['exclude_tags']); exre = re.compile(r'(?i)\b(voice|vocal|speech|sing|singer|choir|talk|human|scream|whisper|vox)\b')
+FS_API = 'https://freesound.org/apiv2/'
+FS_UA = 'track-studio-bankgrow'
+FS_KEEP = ('guitar', 'brass', 'cowbell', 'chiptune', '8bit', 'trumpet', 'pad', 'bell', 'phonk', 'trap', 'drill', 'break', 'amen', 'squeak', 'jersey', 'hardstyle', 'riser', 'impact', 'vinyl', 'tape', 'glitch', 'reverse', 'zap', 'siren')
+class FsLimit(Exception): pass
+def fs_get(url, key, kind='json', timeout=30):
+    """GET к Freesound. Ключ - только в заголовке Authorization: Token <key> (не в URL, не в логах). 429 -> FsLimit (прогон Freesound останавливаем)."""
+    rq = urllib.request.Request(url, headers={'User-Agent': FS_UA, 'Authorization': 'Token ' + key})
+    try:
+        d = urllib.request.urlopen(rq, timeout=timeout).read()
+    except urllib.error.HTTPError as e:
+        if e.code == 429: raise FsLimit('429 too many requests')
+        if e.code in (401, 403): raise FsLimit('%d: ключ не принят' % e.code)
+        raise
+    return json.loads(d) if kind == 'json' else d
+def fs_query_url(cfg, q, page_size):
+    flt = 'license:"Creative Commons 0" duration:[0.05 TO %s]' % cfg['max_duration']
+    return FS_API + 'search/text/?' + urllib.parse.urlencode({'query': q['q'], 'filter': flt, 'fields': 'id,name,tags,license,duration,previews,username,type', 'page_size': page_size, 'sort': 'rating_desc'})
+def freesound_search(cfg, key, seen, limit, pause=1.1, sleep=time.sleep):
+    """-> список кандидатов {id, url(preview), name, user, tags, role, kind, tg}.
+    Документация APIv2: лимит 60 запросов/мин и 2000/день (429 при превышении) -> пауза >= 1,1 с между запросами и потолок cfg['max_requests'] (по умолчанию 40) за прогон;
+    лицензия фильтруется на сервере (license:"Creative Commons 0") и ещё раз по полю license; превью без OAuth (preview-hq-ogg, запасной preview-hq-mp3)."""
+    out = []; ex = set(cfg['exclude_tags']); exre = re.compile(r'(?i)\b(voice|vocal|speech|sing|singer|choir|talk|human|scream|whisper|vox|rap|spoken)\b'); nreq = 0; maxreq = cfg.get('max_requests', 40)
     for q in cfg['queries']:
-        if len(out) >= limit: break
-        flt = 'license:"Creative Commons 0" duration:[0.05 TO %s]' % cfg['max_duration']
-        url = 'https://freesound.org/apiv2/search/text/?' + urllib.parse.urlencode({'query': q['q'], 'filter': flt, 'fields': 'id,name,tags,license,duration,previews,username,type', 'page_size': 30, 'sort': 'rating_desc', 'token': key})
-        try:
-            r = json.loads(urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent': 'track-studio-bankgrow'}), timeout=30).read())
-        except Exception as e:
-            log('freesound: запрос не удался (%s)' % type(e).__name__); continue
+        if len(out) >= limit or nreq >= maxreq: break
+        if nreq: sleep(pause)
+        nreq += 1
+        try: r = fs_get(fs_query_url(cfg, q, cfg.get('page_size', 30)), key)
+        except FsLimit as e: log('freesound: остановлено (%s)' % e); break
+        except Exception as e: log('freesound: запрос не удался (%s)' % type(e).__name__); continue
         n = 0
         for it in r.get('results', []):
             if it.get('license') != cfg['license_url']: continue                       # строго CC0
             tg = [t.lower() for t in it.get('tags', [])]
-            if ex & set(tg) or exre.search(it.get('name', '')): continue
+            if ex & set(tg) or exre.search(it.get('name', '')) or exre.search(' '.join(tg)): continue
             sidv = 'fs:%s' % it['id']
             if sidv in seen: continue
-            pv = (it.get('previews') or {}).get('preview-hq-ogg')
+            pr = it.get('previews') or {}; pv = pr.get('preview-hq-ogg') or pr.get('preview-hq-mp3')
             if not pv: continue
             out.append(dict(id=sidv, url=pv, name=it.get('name', ''), user=it.get('username', ''), fid=it['id'], tg=tg, role=q['role'], kind=q['kind'], tags=q['tags'])); n += 1
             if n >= cfg['per_query']: break
@@ -323,7 +341,7 @@ def main():
             if len(added) >= RUN_FILES or spent >= room: break
             tmp = os.path.join(a.work, 'fs_%s.ogg' % c['fid'])
             try:
-                open(tmp, 'wb').write(urllib.request.urlopen(urllib.request.Request(c['url'], headers={'User-Agent': 'track-studio-bankgrow'}), timeout=40).read()); x = load_mono(tmp)
+                time.sleep(.4); open(tmp, 'wb').write(urllib.request.urlopen(urllib.request.Request(c['url'], headers={'User-Agent': FS_UA}), timeout=40).read()); x = load_mono(tmp)   # превью не требуют авторизации (ключ не отправляем)
             except Exception as e: seen.add(c['id']); rej('freesound загрузка'); continue
             finally:
                 if os.path.exists(tmp): os.remove(tmp)
@@ -337,7 +355,7 @@ def main():
             else: role, _ = classify(role0, f, f['len'], c['name'], {})
             if role != role0: x2, why = prep(x, role, c['kind'])
             if x2 is None: seen.add(c['id']); continue
-            r = accept(x2, role, c['kind'], list(dict.fromkeys(c['tags'] + [t for t in c['tg'] if t in ('guitar', 'brass', 'cowbell', 'chiptune', '8bit', 'trumpet', 'pad', 'bell')])), 'freesound', c['id'], '%s (id %s, %s)' % (c['name'][:60], c['fid'], c['user']), hz, {'fid': c['fid'], 'u': c['user']})
+            r = accept(x2, role, c['kind'], list(dict.fromkeys(c['tags'] + [t for t in c['tg'] if t in FS_KEEP])), 'freesound', c['id'], '%s (id %s, %s)' % (c['name'][:60], c['fid'], c['user']), hz, {'fid': c['fid'], 'u': c['user']})
             if r is None: break
             seen.add(c['id']); nfs += 1
         log('freesound: +%d' % nfs)

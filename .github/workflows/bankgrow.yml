@@ -27,6 +27,8 @@ jobs:
         run: |
           sudo apt-get -qq update && sudo apt-get -qq install -y ffmpeg >/dev/null
           pip install -q numpy scipy soundfile
+      - name: Тест пути Freesound (подставные ответы, без сети)
+        run: python3 tools/test_fs_mock.py
       - name: Прогон grow.py
         env:
           INP_ONLY: '${{ inputs.only }}'
