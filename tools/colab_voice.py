@@ -136,6 +136,10 @@ def cmd_pull(a):
     for n in ('stats.json',):
         colab('download', '-s', a.s, R + '/ckpt/' + n, os.path.join(CKPT_DIR, n))
     colab('download', '-s', a.s, R + '/config.json', os.path.join(CKPT_DIR, 'config.json'))
+    pk = os.path.join(CKPT_DIR, 'pack_v1.tar')
+    if not os.path.exists(pk) and shutil.disk_usage(CKPT_DIR).free > 900e6:
+        colab('download', '-s', a.s, R + '/data/pack_v1.tar', pk)
+        colab('download', '-s', a.s, R + '/data/pack_stats.json', os.path.join(CKPT_DIR, 'pack_stats.json'))
     open(os.path.join(CKPT_DIR, 'step.txt'), 'w').write('step %d, %s\n' % (step, time.strftime('%Y-%m-%d %H:%M')))
     rsh(a.s, 'rm -f %s/ckpt/pull.pt' % R)
     print('чекпойнт: шаг %d, %.0f МБ -> %s/last.pt' % (step, os.path.getsize(os.path.join(CKPT_DIR, 'last.pt')) / 1e6, CKPT_DIR))
@@ -144,9 +148,6 @@ def cmd_pull(a):
 
 def cmd_resume(a):
     lp = os.path.join(CKPT_DIR, 'last.pt')
-    if not os.path.exists(lp):
-        print('нет локального чекпойнта — сначала pull')
-        return 1
     if alive(a.s):
         print('сессия %s ещё жива: resume не нужен (или сначала stop)' % a.s)
         return 1
@@ -155,8 +156,15 @@ def cmd_resume(a):
     if not alive(a.s):
         print('colab new не удалось')
         return 1
-    rsh(a.s, 'mkdir -p %s/ckpt' % R)
-    colab('upload', '-s', a.s, lp, R + '/ckpt/last.pt', check=True)
+    rsh(a.s, 'mkdir -p %s/ckpt %s/data' % (R, R))
+    if os.path.exists(lp):
+        colab('upload', '-s', a.s, lp, R + '/ckpt/last.pt', check=True)
+    pk = os.path.join(CKPT_DIR, 'pack_v1.tar')      # готовый пак (~370 МБ) — экономит ~45 мин подготовки данных
+    if os.path.exists(pk):
+        colab('upload', '-s', a.s, pk, R + '/data/pack_v1.tar', check=True)
+        colab('upload', '-s', a.s, os.path.join(CKPT_DIR, 'pack_stats.json'), R + '/data/pack_stats.json')
+    # keepalive внутри ядра (поток): не зависит от этой машины
+    colab('exec', '-s', a.s, '-f', os.path.join(HERE, 'colab_kernel_keepalive.py'), '--timeout', '60')
     for n, rp in (('stats.json', R + '/ckpt/stats.json'), ('config.json', R + '/config.json')):
         p = os.path.join(CKPT_DIR, n)
         if os.path.exists(p):
